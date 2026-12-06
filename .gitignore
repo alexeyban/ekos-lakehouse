@@ -5,3 +5,6 @@ deploy/fixtures/.cache/
 
 # Release builds (scripts/release.sh)
 /dist/
+
+# Local corpora and fixtures (EKOS RFC 0278): fetched, never vendored
+/.local/

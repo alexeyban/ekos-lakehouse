@@ -21,6 +21,7 @@ members = [
     "crates/trino",
     "crates/lakehouse-ext",
     "crates/ekos-lakehouse",
+    "tools/corpus-eval",
 ]
 
 [workspace.package]

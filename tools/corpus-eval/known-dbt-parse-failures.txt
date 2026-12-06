@@ -1,0 +1,20 @@
+# Corpus packages that fail `dbt parse` on 2026-12-06 (EKOS RFC 0278). A ratchet: the gate in
+# tests/dbt_parse.rs fails on an unlisted failure and on a listed package that parses. S2 empties it.
+# D1 (an enabled model reads a disabled one): breadboard, cgiar-result-dashboard, marlo-bi, motech-bi
+# D2 (two models, one relation): fixture-e · D3 (YAML null source name): the three AODN projects
+# D5 (`group: gold` is never defined): monitoramentopde, siconv-analytics
+pentaho-pg/breadboard
+pentaho-pg/cgiar-result-dashboard
+pentaho-pg/marlo-bi
+pentaho-pg/monitoramentopde
+pentaho-pg/motech-bi
+pentaho-pg/siconv-analytics
+pentaho/cgiar-result-dashboard
+pentaho/marlo-bi
+pentaho/monitoramentopde
+pentaho/motech-bi
+pentaho/siconv-analytics
+talend/aodn-harvesters/workspace/AODN_CSIRO_CMAR
+talend/aodn-harvesters/workspace/AUV_VIEWER_TRACKS
+talend/aodn-harvesters/workspace/SRS_LJCO_AERONET_TS
+talend/fixture-e/POC_DATACLOUD

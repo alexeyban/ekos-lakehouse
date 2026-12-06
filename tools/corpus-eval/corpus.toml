@@ -1,0 +1,239 @@
+# The corpus the Talend / Pentaho translators are measured on (EKOS RFC 0278).
+# Third-party projects: fetched by commit with scripts/corpus-fetch.sh, never vendored.
+# `licence` is the licence file found at that commit ("none" = no licence file: never quoted in
+# public material, counts and table names only). `role`: corpus | fixture (EKOS Talend fixtures).
+# `path`: only this directory of the checkout is the project.
+# `relay`: read job items of the export layout as if they were under process/ (until D4, S2).
+[[project]]
+name    = "ovirt-dwh"
+repo    = "oVirt/ovirt-dwh"
+commit  = "8c1478f743d9306ea449f7b09c68a34510f76e0e"
+engine  = "talend"
+role    = "corpus"
+licence = "Apache-2.0"
+
+[[project]]
+name    = "aodn-harvesters"
+repo    = "aodn/harvesters"
+commit  = "3a1431f7f7bdf1ab1e16c4b666199c63011a2c03"
+engine  = "talend"
+role    = "corpus"
+licence = "GPL-3.0"
+
+[[project]]
+name    = "nms-mis"
+repo    = "motech-implementations/nms-mis"
+commit  = "1228f13293d10f6123ece9bfaca278c4c9feeac6"
+engine  = "talend"
+role    = "corpus"
+licence = "BSD-3-Clause"
+
+[[project]]
+name    = "packt-talend-cookbook"
+repo    = "PacktPublishing/Talend-Open-Studio-Cookbook"
+commit  = "570a00ce4ff3e2d05e61e654cdb46fb5dd4f272d"
+engine  = "talend"
+role    = "corpus"
+licence = "MIT"
+relay   = true
+
+[[project]]
+name    = "packt-talend-getting-started"
+repo    = "PacktPublishing/Getting-Started-with-Talend-Open-Studio-for-Data-Integration"
+commit  = "53b4db7a03c8982c9eeecec48fc29dd7425a314a"
+engine  = "talend"
+role    = "corpus"
+licence = "MIT"
+
+[[project]]
+name    = "openiz"
+repo    = "MohawkMEDIC/openiz"
+commit  = "bc39bbf02e566246b1956005fde6acf43a64687f"
+engine  = "talend"
+role    = "corpus"
+licence = "Apache-2.0"
+
+[[project]]
+name    = "ex-talend-utbm"
+repo    = "PC-Scol/ex-talend-utbm"
+commit  = "e83caca555d351e6e5200d8a1648aff261677411"
+engine  = "talend"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "societe-orion"
+repo    = "alfahami/societe_orion"
+commit  = "07837e5f876c8d8b97c78cb7525b4db85e2d2ad2"
+engine  = "talend"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "world-bank-talend"
+repo    = "datasifaw/world-bank-talend-studio"
+commit  = "52da7b0966795dd20cec67e961bc4b2c964fff71"
+engine  = "talend"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "eea-rancher-parity"
+repo    = "eea/eea.rancher.parity"
+commit  = "54c793270b86e9cf7ebae2c6b5be968530b8c3e4"
+engine  = "talend"
+role    = "corpus"
+licence = "GPL-2.0"
+
+[[project]]
+name    = "opengeoportal-metadata-extractor"
+repo    = "OpenGeoportal/DesktopMetadataExtractorTalend"
+commit  = "065d77a068a62dabbe16d6026621770e5089ccc3"
+engine  = "talend"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "ienergy-talend-etl"
+repo    = "iEnergy/talendEtl"
+commit  = "f490f3e7a03c9a978a05e5802ccf85ae8ae7118c"
+engine  = "talend"
+role    = "corpus"
+licence = "GPL-3.0"
+
+[[project]]
+name    = "fixture-b"
+repo    = "BelkacemYerfa/talend-project-big-data"
+commit  = "3d46b6f22ebbc42d43565fca2c45222bec4a23d1"
+engine  = "talend"
+role    = "fixture"
+licence = "none"
+
+[[project]]
+name    = "fixture-c"
+repo    = "KompallyAkhil/Talend2"
+commit  = "8e8887c0b503bc29f8d8aceffe2ad31a56599c7c"
+engine  = "talend"
+role    = "fixture"
+licence = "none"
+
+[[project]]
+name    = "fixture-d"
+repo    = "singhSurajsehwag/Talend_SQL"
+commit  = "3f98d69965a29a8c9a29704649643a737a98aa3d"
+engine  = "talend"
+role    = "fixture"
+licence = "none"
+
+[[project]]
+name    = "fixture-e"
+repo    = "magrcrsdg/POC_DataCloudTalend"
+commit  = "facebc7cf8375707e159ab01c7d43cd0cbbedf20"
+engine  = "talend"
+role    = "fixture"
+licence = "none"
+
+[[project]]
+name    = "transmart-etl"
+repo    = "transmart/tranSMART-ETL"
+commit  = "4e088f46504cf35009fc3ff4cdecceaf4b89e21d"
+engine  = "pentaho"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "motech-bi"
+repo    = "motech/motech-bi"
+commit  = "4623f966076d2afa95a31451c9c359f3acc93fdb"
+engine  = "pentaho"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "tpcdi-pdi"
+repo    = "AKartashoff/TPCDI-PDI"
+commit  = "73a53c985322d1bc145ed2e1362d47b91f49d861"
+engine  = "pentaho"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "marlo-bi"
+repo    = "CCAFS/MARLO-BI"
+commit  = "615c70dfaee5b8a94290481f1ed91a8cb4087560"
+engine  = "pentaho"
+role    = "corpus"
+licence = "GPL-3.0"
+
+[[project]]
+name    = "siconv-analytics"
+repo    = "IT4DGroup/SICONV-Analytics"
+commit  = "e238881b858adae5e502c4991e7c191392326ce3"
+engine  = "pentaho"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "eawag-sdwh"
+repo    = "Eawag-DataWareHouse/SDWH"
+commit  = "407af2a278f6abde446c89346bc389bc7afbbe8d"
+engine  = "pentaho"
+role    = "corpus"
+licence = "GPL-3.0"
+
+[[project]]
+name    = "national-voter-file"
+repo    = "national-voter-file/national-voter-file"
+commit  = "2c9960c76af494ea27917837d021df39ff4295e9"
+engine  = "pentaho"
+role    = "corpus"
+licence = "MIT"
+
+[[project]]
+name    = "breadboard"
+repo    = "breadboard-bi/breadboard"
+commit  = "85ee75e72fa9b175450f6ce5782b7cefb3191c95"
+engine  = "pentaho"
+role    = "corpus"
+licence = "Apache-2.0"
+
+[[project]]
+name    = "monitoramentopde"
+repo    = "smdu-sp/monitoramentopde"
+commit  = "0e902f958fc6a6dbc754cb814388e1d2c87dc5e7"
+engine  = "pentaho"
+role    = "corpus"
+licence = "none"
+
+[[project]]
+name    = "rir-gov-bg"
+repo    = "governmentbg/rir-gov-bg"
+commit  = "62d217f3d397e08f8fe6356195c352440bd98cfc"
+engine  = "pentaho"
+role    = "corpus"
+licence = "AGPL-3.0"
+
+[[project]]
+name    = "packt-learning-pdi8"
+repo    = "PacktPublishing/Learning-Pentaho-Data-Integration-8-CE-Third-Edition"
+commit  = "91b28a7ad6802d9d4e912ce9614e0a0bac562d8e"
+engine  = "pentaho"
+role    = "corpus"
+licence = "MIT"
+
+[[project]]
+name    = "cgiar-result-dashboard"
+repo    = "CCAFS/cgiar_result_dashboard"
+commit  = "b723aaeb3146e9a2fbd25e2f23a093909bc0f413"
+engine  = "pentaho"
+role    = "corpus"
+licence = "GPL-3.0"
+
+[[project]]
+name    = "pentaho-kettle"
+repo    = "pentaho/pentaho-kettle"
+commit  = "a53f75e8641e395a59cabc7238b2bda53f0579a1"
+engine  = "pentaho"
+role    = "corpus"
+licence = "BUSL-1.1"
+path    = "assemblies/samples"

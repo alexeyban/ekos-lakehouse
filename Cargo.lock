@@ -1544,6 +1544,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "ekos-lakehouse-corpus-eval"
+version = "0.1.1"
+dependencies = [
+ "anyhow",
+ "ekos-lakehouse-bronze",
+ "ekos-lakehouse-etl-dbt",
+ "ekos-lakehouse-etl-expr",
+ "ekos-lakehouse-etl-rel",
+ "ekos-lakehouse-kettle",
+ "ekos-lakehouse-kettle-expr",
+ "ekos-lakehouse-pentaho-dbt",
+ "ekos-lakehouse-silver",
+ "ekos-lakehouse-talend-dbt",
+ "ekos-lakehouse-talend-rel",
+ "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?rev=859708c427cff150495084de8fdf7cbb43a53af5)",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "ekos-lakehouse-etl-dbt"
 version = "0.1.1"
 dependencies = [
