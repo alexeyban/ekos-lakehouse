@@ -5,7 +5,7 @@
 pub mod cascade;
 pub mod catalog;
 pub mod draft;
-pub mod pgsql;
+pub mod source_sql;
 
 use ekos_lakehouse_bronze::plan::Plan;
 use ekos_lakehouse_etl_expr::quote_ident as q;

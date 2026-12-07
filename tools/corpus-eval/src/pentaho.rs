@@ -2,11 +2,10 @@
 //! counts, with root causes separated from cascades.
 
 use crate::score::{GATES, Score, top};
-use crate::synth::{Reads, key};
+use crate::synth::{Sources, key};
 use crate::talend::{Output, Run};
 use crate::{panic_message, rootcause};
 use ekos_lakehouse_bronze::plan::{PlanSettings, plan};
-use ekos_lakehouse_etl_dbt::catalog::is_postgres;
 use ekos_lakehouse_etl_rel::{Op, SourceQuery};
 use ekos_lakehouse_kettle::{SourceFile, read_package};
 use ekos_lakehouse_kettle_expr::semantics::Fidelity;
@@ -167,9 +166,9 @@ pub fn run(name: &str, files: &[SourceFile]) -> Run {
             empty_string_is_null: true,
             ..Settings::default()
         };
-        // Pass 1: what each transformation reads from PostgreSQL and writes.
+        // Pass 1: what each transformation reads, per engine, and writes.
         let empty = plan(&[], &PlanSettings::default());
-        let mut reads = Reads::default();
+        let mut reads = Sources::default();
         for (_, ir) in build_irs(&package, &empty, &settings) {
             for n in &ir.nodes {
                 match &n.op {
@@ -181,12 +180,12 @@ pub fn run(name: &str, files: &[SourceFile]) -> Run {
                     Op::Source {
                         query: SourceQuery::Sql { tables, .. },
                     } => {
-                        for t in tables.iter().filter(|t| {
-                            t.connection
-                                .as_ref()
-                                .is_some_and(|c| is_postgres(&c.db_type))
+                        for (t, engine) in tables.iter().filter_map(|t| {
+                            let e = t.connection.as_ref()?.engine().lakehouse()?;
+                            Some((t, e))
                         }) {
                             reads.add_read(
+                                engine,
                                 key(t.schema.as_deref(), &t.table),
                                 n.schema.iter().map(|f| (f.name.clone(), f.ty)),
                             );
@@ -196,8 +195,12 @@ pub fn run(name: &str, files: &[SourceFile]) -> Run {
                 }
             }
         }
-        let p = reads.plan();
-        (translate(&package, &p, &settings), p)
+        let synth = reads.plans();
+        let settings = Settings {
+            sources: synth.extras,
+            ..settings
+        };
+        (translate(&package, &synth.own, &settings), synth.union)
     });
     let (t, plan) = match res {
         Ok(x) => x,

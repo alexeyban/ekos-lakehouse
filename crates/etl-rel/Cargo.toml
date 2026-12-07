@@ -11,3 +11,4 @@ rust-version.workspace = true
 ekos-lakehouse-etl-expr.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sqlparser.workspace = true

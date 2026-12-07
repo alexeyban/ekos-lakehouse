@@ -25,8 +25,10 @@ cargo test -p ekos-lakehouse-corpus-eval                       # the dbt parse g
 | `dbt-parse <out>` | `dbt parse` of every package under `<out>` |
 | `compare <old> <new>` | exit 1 when a project is missing, panics, reads or translates less, enables fewer models, or stops passing `dbt parse` (a package that failed `dbt parse` and passes now: fewer models or translated components are listed, not failed — the old counts were models dbt refused) |
 
-`--pg-mode` (and the `pentaho-pg/…` rows) treat every connection as PostgreSQL, in memory: what the
-translator would do once every engine has a lakehouse source (RFC 0280).
+`--pg-mode` (and the `pentaho-pg/…` rows) treat every connection as PostgreSQL, in memory. Since RFC 0280
+native mode binds one synthetic lakehouse source per engine a package reads (`synth.rs`); pg mode stays as a
+reference — it reads MySQL text as PostgreSQL, so it can be below native (MARLO-BI 609 vs 808) as well as above
+(breadboard: a table read through two engines lands in one synthetic source only, as `etl-sources` requires).
 
 `known-dbt-parse-failures.txt` lists the corpus packages that do not parse. Empty since S2 (every corpus
 package parses); the gate fails on an unlisted failure and on a listed package that parses: the list only shrinks.

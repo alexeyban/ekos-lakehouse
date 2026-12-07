@@ -2,7 +2,7 @@
 //! synthetic plan → `talend-dbt` → counts.
 
 use crate::score::{GATES, Score, top};
-use crate::synth::{Reads, key};
+use crate::synth::{Sources, Synth, key};
 use crate::{panic_message, rootcause};
 use ekos_lakehouse_bronze::plan::Plan;
 use ekos_lakehouse_etl_expr::Fidelity;
@@ -91,8 +91,8 @@ pub fn projects(root: &Path) -> Vec<(String, Vec<ProjectFile>)> {
     out
 }
 
-fn synthetic_plan(p: &Project) -> Plan {
-    let mut reads = Reads::default();
+fn synthetic_plans(p: &Project) -> Synth {
+    let mut reads = Sources::default();
     for job in p.jobs.iter().filter(|j| j.latest) {
         let l = lower_job(&p.expand(job).job, &p.routines, &NoCatalog);
         for n in &l.ir.nodes {
@@ -105,12 +105,12 @@ fn synthetic_plan(p: &Project) -> Plan {
                 Op::Source {
                     query: SourceQuery::Sql { tables, .. },
                 } => {
-                    for t in tables.iter().filter(|t| {
-                        t.connection
-                            .as_ref()
-                            .is_some_and(|c| c.db_type.eq_ignore_ascii_case("postgresql"))
+                    for (t, engine) in tables.iter().filter_map(|t| {
+                        let e = t.connection.as_ref()?.engine().lakehouse()?;
+                        Some((t, e))
                     }) {
                         reads.add_read(
+                            engine,
                             key(t.schema.as_deref(), &t.table),
                             n.schema.iter().map(|f| (f.name.clone(), f.ty)),
                         );
@@ -120,7 +120,7 @@ fn synthetic_plan(p: &Project) -> Plan {
             }
         }
     }
-    reads.plan()
+    reads.plans()
 }
 
 /// Read one project and count what was read.
@@ -156,13 +156,14 @@ pub fn run(rel: &str, files: &[ProjectFile]) -> Run {
         };
     }
     let res = std::panic::catch_unwind(|| {
-        let plan = synthetic_plan(&p);
+        let synth = synthetic_plans(&p);
         let settings = Settings {
             project: p.technical_label.clone(),
+            sources: synth.extras,
             ..Settings::default()
         };
-        let t = translate(&p, &plan, &settings);
-        (t, plan)
+        let t = translate(&p, &synth.own, &settings);
+        (t, synth.union)
     });
     let (t, plan) = match res {
         Ok(x) => x,

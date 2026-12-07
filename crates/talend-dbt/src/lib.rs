@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ekos_lakehouse_bronze::plan::Plan;
 use ekos_lakehouse_etl_dbt::catalog::{Resolution, Resolver, TableKey, key};
-use ekos_lakehouse_etl_dbt::{engine_sql, parses_as_trino, pgsql, slug};
+use ekos_lakehouse_etl_dbt::{engine_sql, parses_as_trino, slug, source_sql};
 use ekos_lakehouse_etl_expr::{Fidelity, Gap, quote_ident as q, quote_str};
 use ekos_lakehouse_etl_rel::{
     Connection, Field, Ir, NoCatalog, NodeId, Op, SinkMode, SourceQuery, TableRef, render,
@@ -38,6 +38,9 @@ pub struct Settings {
     pub project: String,
     /// The lakehouse source database (`[extensions.lakehouse] source-database`).
     pub source_database: Option<String>,
+    /// Other lakehouse sources, each bound to connections (EKOS RFC 0280
+    /// `[[extensions.lakehouse.etl-sources]]`); the project's own source is always bound last.
+    pub sources: Vec<ekos_lakehouse_etl_dbt::catalog::ExtraSource>,
     /// Jobs translated without pattern recognition, one model per output (`--faithful`; `*` is
     /// every job). RFC 0268 phase 2.
     pub faithful: BTreeSet<String>,
@@ -398,8 +401,11 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
         }
     }
     let resolver = Resolver {
-        plan,
-        source_database: s.source_database.clone(),
+        sources: ekos_lakehouse_etl_dbt::catalog::SourceMap::with_extras(
+            &s.sources,
+            plan,
+            s.source_database.as_deref(),
+        ),
         written,
     };
     // Tables read as data, by any job: a statement on any other table is bookkeeping.
@@ -1005,6 +1011,7 @@ fn translate_job(
     let job = &l.job.name;
     let jslug = slug(job);
     let mut source_sql: BTreeMap<NodeId, String> = BTreeMap::new();
+    let mut rewritten_sources: Vec<(NodeId, Vec<String>)> = Vec::new();
     // A self-reading source's SQL in the model that writes its table (`{{ this }}`).
     let mut self_sql: BTreeMap<NodeId, String> = BTreeMap::new();
     let mut blocked: BTreeMap<NodeId, String> = BTreeMap::new();
@@ -1202,7 +1209,10 @@ fn translate_job(
                 )
             });
         let r = if readable {
-            pgsql::to_trino(text, &resolve)
+            let engine = conn
+                .as_ref()
+                .map_or(ekos_lakehouse_etl_rel::SqlEngine::Postgres, |c| c.engine());
+            source_sql::to_trino(&engine, text, &resolve)
         } else {
             let why = tables
                 .iter()
@@ -1246,22 +1256,46 @@ fn translate_job(
                     None => r.sql,
                 };
                 source_sql.insert(n.id, sql);
+                if let Some(c) = conn
+                    .as_ref()
+                    .filter(|c| c.engine().compares_text_without_case())
+                {
+                    let q = ekos_lakehouse_etl_dbt::catalog::collation_question(c);
+                    if !report.questions.iter().any(|x| x.question == q) {
+                        question(report, &n.step, "source", q);
+                    }
+                }
+                if !r.notes.is_empty() {
+                    rewritten_sources.push((n.id, r.notes));
+                }
             }
             Err(g) => {
-                if g.reason.contains("not the lakehouse source")
-                    || g.reason.contains("not a table of the lakehouse plan")
-                {
-                    question(
-                        report,
-                        &n.step,
-                        "source",
-                        format!("{} — which lakehouse table holds this data?", g.reason),
-                    );
+                if let Some(q) = ekos_lakehouse_etl_dbt::catalog::source_question(&g.reason) {
+                    question(report, &n.step, "source", q);
                 }
                 blocked.insert(n.id, g.reason);
             }
         }
     }
+    // EKOS RFC 0280: a source query rewritten for Trino makes its node `rewritten`, with why.
+    let rewritten_ir;
+    let ir = if rewritten_sources.is_empty() {
+        ir
+    } else {
+        let mut copy = ir.clone();
+        for (id, notes) in rewritten_sources {
+            if let Some(node) = copy.nodes.iter_mut().find(|x| x.id == id) {
+                node.fidelity = node.fidelity.max(Fidelity::Rewritten);
+                for note in notes {
+                    if !node.notes.contains(&note) {
+                        node.notes.push(note);
+                    }
+                }
+            }
+        }
+        rewritten_ir = copy;
+        &rewritten_ir
+    };
     // A node is blocked when it is a gap or reads a blocked node.
     for n in &ir.nodes {
         if let Op::Gap { reason } = &n.op {

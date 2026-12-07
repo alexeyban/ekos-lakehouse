@@ -1573,6 +1573,7 @@ dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
  "ekos-lakehouse-silver",
+ "ekos-lakehouse-trino",
  "ekos-plugin-sql-dialect-trino",
  "ekos-sql-dialect-sdk",
  "serde",
@@ -1595,6 +1596,7 @@ dependencies = [
  "ekos-lakehouse-etl-expr",
  "serde",
  "serde_json",
+ "sqlparser",
 ]
 
 [[package]]

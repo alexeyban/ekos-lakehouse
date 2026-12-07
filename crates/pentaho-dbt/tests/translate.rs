@@ -212,12 +212,11 @@ fn a_package_becomes_silver_gold_snapshot_and_test_files() {
         let sql = engine_sql(&t.files[&m.path], &locations, &plan);
         parses_as_trino(&sql).unwrap_or_else(|e| panic!("{}: {e}\n{sql}", m.name));
     }
-    // The CRM branch is a question, and its gold model is disabled.
+    // The CRM branch is a question naming its connection, and its gold model is disabled.
     assert!(
-        t.report
-            .questions
-            .iter()
-            .any(|q| q.question.contains("not the lakehouse source")),
+        t.report.questions.iter().any(|q| q.question.starts_with(
+            "connection `crm` (SQL Server crm) is not mapped to a lakehouse source — which lakehouse source holds this connection?"
+        )),
         "{:#?}",
         t.report.questions
     );
@@ -301,4 +300,67 @@ fn every_enabled_model_has_plannable_sql_over_silver_tables_only() {
             "package models are inlined:\n{sql}"
         );
     }
+}
+
+/// EKOS RFC 0280: the CRM connection bound by name to a SQL Server lakehouse source.
+#[test]
+fn a_sql_server_connection_bound_by_name_is_translated_and_rewritten() {
+    use ekos_lakehouse_etl_dbt::catalog::{ConnectionMatch, ExtraSource};
+    let mut crm = plan(
+        &[table("leads", vec![col("id", "integer", "integer")])],
+        &PlanSettings::default(),
+    );
+    crm.settings.source_engine = ekos_lakehouse_bronze::SourceEngine::new("sqlserver").unwrap();
+    let own = shop();
+    let t = translate(
+        &read_package(&package(), &[]),
+        &own,
+        &Settings {
+            package: "shop".into(),
+            source_database: Some("shop".into()),
+            sources: vec![ExtraSource {
+                label: "crm_src".into(),
+                matches: ConnectionMatch::Name("crm".into()),
+                plan: crm,
+            }],
+            empty_string_is_null: true,
+            ..Settings::default()
+        },
+    );
+    let leads = t
+        .report
+        .models
+        .iter()
+        .find(|m| m.name == "gold__leads")
+        .unwrap();
+    assert!(leads.enabled, "{:?}", leads.gaps);
+    let step = t.report.steps.iter().find(|s| s.step == "leads").unwrap();
+    assert_eq!(step.fidelity, Fidelity::Rewritten);
+    assert!(
+        step.notes
+            .iter()
+            .any(|n| n.contains("SQL Server compares text without regard to case")),
+        "{:?}",
+        step.notes
+    );
+    let collation: Vec<_> = t
+        .report
+        .questions
+        .iter()
+        .filter(|q| q.question.contains("is its collation case-sensitive"))
+        .collect();
+    assert_eq!(collation.len(), 1, "{:#?}", t.report.questions);
+    assert!(
+        collation[0]
+            .question
+            .starts_with("connection `crm` (SQL Server)")
+    );
+    assert!(
+        !t.report
+            .questions
+            .iter()
+            .any(|q| q.question.contains("not mapped")),
+        "{:#?}",
+        t.report.questions
+    );
 }

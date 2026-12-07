@@ -415,3 +415,80 @@ fn a_file_name_without_a_value_is_a_question_not_a_source() {
     assert!(!model(&t, "talend__shop__jfiles__tdboutput_1").enabled);
     assert!(model(&t, "talend__shop__jfiles__tdboutput_3").enabled);
 }
+
+/// EKOS RFC 0280: a `tMysqlInput` read through a MySQL lakehouse source bound by engine.
+#[test]
+fn a_mysql_input_bound_to_a_mysql_source_is_translated_and_rewritten() {
+    use ekos_lakehouse_etl_dbt::catalog::{ConnectionMatch, ExtraSource};
+    let mysql_input = node(
+        "tMysqlInput",
+        "tDBInput_1",
+        &format!(
+            "{}{}{}",
+            param("TABLE", "\"orders\""),
+            param(
+                "QUERY",
+                "\"SELECT `id`, IFNULL(qty, 0) AS qty FROM orders\""
+            ),
+            meta(&[("id", "id_Integer", false), ("qty", "id_Integer", false)])
+        ),
+    );
+    let files = [job(
+        "process/jMy_0.1.item",
+        &[
+            mysql_input,
+            output("tDBOutput_1", "orders_dwh", "INSERT", true),
+            link("row1", "tDBInput_1", "tDBOutput_1"),
+        ]
+        .concat(),
+    )];
+    let p = read_project("", &files);
+    let settings = |sources| Settings {
+        project: "Shop".into(),
+        sources,
+        ..Settings::default()
+    };
+    // Unmapped: a question naming the connection.
+    let t = translate(&p, &lakehouse(), &settings(vec![]));
+    assert!(!model(&t, "talend__shop__jmy__tdbinput_1").enabled);
+    assert!(
+        t.report.questions.iter().any(|q| q.kind == "source"
+            && q.question.contains("MySQL")
+            && q.question.contains("etl-sources")),
+        "{:#?}",
+        t.report.questions
+    );
+    // Bound by engine to a MySQL source holding `orders`.
+    let mut mysql = lakehouse();
+    mysql.settings.source_engine = ekos_lakehouse_bronze::SourceEngine::new("mysql").unwrap();
+    let t = translate(
+        &p,
+        &plan(&[], &PlanSettings::default()),
+        &settings(vec![ExtraSource {
+            label: "mysql_src".into(),
+            matches: ConnectionMatch::Engine {
+                engine: "mysql".into(),
+                database: None,
+            },
+            plan: mysql,
+        }]),
+    );
+    let m = model(&t, "talend__shop__jmy__tdbinput_1");
+    assert!(m.enabled, "{:?}", m.gaps);
+    assert_eq!(m.fidelity, ekos_lakehouse_etl_expr::Fidelity::Rewritten);
+    let sql = &t.files[&m.path];
+    assert!(
+        sql.contains("coalesce(qty, 0)") && sql.contains("\"id\""),
+        "{sql}"
+    );
+    assert_eq!(
+        t.report
+            .questions
+            .iter()
+            .filter(|q| q.question.contains("is its collation case-sensitive"))
+            .count(),
+        1,
+        "{:#?}",
+        t.report.questions
+    );
+}

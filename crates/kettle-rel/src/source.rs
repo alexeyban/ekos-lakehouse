@@ -3,36 +3,24 @@
 
 use crate::Catalog;
 use crate::model::{Field, TableRef};
+use ekos_lakehouse_etl_rel::SqlEngine;
 use ekos_lakehouse_kettle::Connection;
 use ekos_lakehouse_kettle_expr::{Gap, KType};
 use sqlparser::ast::{
     Expr as SqlExpr, Ident, ObjectName, Query, SelectItem, SetExpr, Statement, TableFactor,
     visit_relations,
 };
-use sqlparser::dialect::{
-    Dialect, GenericDialect, MsSqlDialect, MySqlDialect, PostgreSqlDialect, SnowflakeDialect,
-};
+use sqlparser::dialect::Dialect;
 use std::ops::ControlFlow;
 
-/// The sqlparser dialect for a Kettle database type.
+/// The sqlparser dialect for a Kettle database type (EKOS RFC 0280: one engine type for both tools).
 pub fn dialect(db_type: &str) -> Box<dyn Dialect> {
-    match db_type.to_ascii_uppercase().as_str() {
-        "POSTGRESQL" | "GREENPLUM" | "REDSHIFT" | "VERTICA" | "VERTICA5" => {
-            Box::new(PostgreSqlDialect {})
-        }
-        "MSSQL" | "MSSQLNATIVE" | "SYBASE" => Box::new(MsSqlDialect {}),
-        "MYSQL" | "MARIADB" => Box::new(MySqlDialect {}),
-        "SNOWFLAKE" => Box::new(SnowflakeDialect {}),
-        _ => Box::new(GenericDialect {}),
-    }
+    SqlEngine::named(db_type).parser()
 }
 
 /// Whether unquoted identifiers fold to lower case on this database (PostgreSQL family).
 fn folds_lower(db_type: &str) -> bool {
-    matches!(
-        db_type.to_ascii_uppercase().as_str(),
-        "POSTGRESQL" | "GREENPLUM" | "REDSHIFT" | "VERTICA" | "VERTICA5"
-    )
+    SqlEngine::named(db_type).folds_lower()
 }
 
 /// What a Table input returns.

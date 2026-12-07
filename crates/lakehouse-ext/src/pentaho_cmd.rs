@@ -466,6 +466,7 @@ pub async fn translate(
     let mut tr_settings = ekos_lakehouse_pentaho_dbt::Settings {
         package: o.package.clone(),
         source_database: settings.source_database.clone(),
+        sources: crate::settings::etl_sources(settings, ctx.cwd, &plan)?,
         empty_string_is_null: settings.pentaho_empty_string_is_null.unwrap_or(true),
         plugin_code: plugin_code(&dir.path, &package, ctx),
         drafts: Default::default(),

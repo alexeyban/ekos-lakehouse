@@ -3,9 +3,9 @@
 
 pub mod catalog;
 pub mod draft;
-pub mod pgsql;
 pub mod proposal;
 pub mod render;
+pub mod source_sql;
 
 use catalog::{Resolution, Resolver, TableKey, key};
 use ekos_lakehouse_bronze::plan::Plan;
@@ -30,6 +30,9 @@ pub struct Settings {
     /// The package's name (a `[[sources]]` entry or `pentaho-packages` key).
     pub package: String,
     pub source_database: Option<String>,
+    /// Other lakehouse sources, each bound to connections (EKOS RFC 0280
+    /// `[[extensions.lakehouse.etl-sources]]`); the project's own source is always bound last.
+    pub sources: Vec<ekos_lakehouse_etl_dbt::catalog::ExtraSource>,
     /// Kettle reads `''` as null (RFC 0202): silver models apply `nullif(c, '')`.
     pub empty_string_is_null: bool,
     /// Decompiled `processRow` source per plugin step type, from a `JavaDecompiler`
@@ -346,8 +349,11 @@ pub fn translate(package: &Package, plan: &Plan, s: &Settings) -> Translation {
     let (irs, written) = resolve_fixpoint(package, plan, s, &targets);
     let mut irs = irs;
     let resolver = Resolver {
-        plan,
-        source_database: s.source_database.clone(),
+        sources: ekos_lakehouse_etl_dbt::catalog::SourceMap::with_extras(
+            &s.sources,
+            plan,
+            s.source_database.as_deref(),
+        ),
         written,
     };
 
@@ -445,8 +451,11 @@ fn resolve_fixpoint(
     let mut irs: Vec<Ir> = Vec::new();
     for _ in 0..5 {
         let resolver = Resolver {
-            plan,
-            source_database: s.source_database.clone(),
+            sources: ekos_lakehouse_etl_dbt::catalog::SourceMap::with_extras(
+                &s.sources,
+                plan,
+                s.source_database.as_deref(),
+            ),
             written: written.clone(),
         };
         irs = targets
@@ -703,18 +712,20 @@ fn translate_one(
                 Resolution::Unknown(why) => Err(Gap::new(why)),
             }
         };
-        let rewritten = if conn
-            .as_ref()
-            .is_some_and(|c| catalog::is_postgres(&c.db_type))
-            || tables
-                .iter()
-                .any(|t| matches!(resolver.resolve(t), Resolution::Gold { .. }))
-        {
-            pgsql::to_trino(text, &resolve)
+        let rewritten = if tables.iter().any(|t| {
+            matches!(
+                resolver.resolve(t),
+                Resolution::Silver { .. } | Resolution::Gold { .. }
+            )
+        }) {
+            let engine = conn
+                .as_ref()
+                .map_or(ekos_lakehouse_etl_rel::SqlEngine::Postgres, |c| c.engine());
+            source_sql::to_trino(&engine, text, &resolve)
         } else {
             let why = tables.first().map(|t| match resolver.resolve(t) {
                 Resolution::Unknown(w) => w,
-                _ => "the source is not PostgreSQL".into(),
+                _ => "the source is not a lakehouse source".into(),
             });
             Err(Gap::new(
                 why.unwrap_or_else(|| "the query reads no table".into()),
@@ -741,18 +752,29 @@ fn translate_one(
                     sql = format!("SELECT {} FROM ({sql}) AS s", items.join(", "));
                 }
                 source_sql.insert(n.id, sql);
+                if let Some(c) = conn
+                    .as_ref()
+                    .filter(|c| c.engine().compares_text_without_case())
+                {
+                    let question = catalog::collation_question(c);
+                    if !report.questions.iter().any(|q| q.question == question) {
+                        report.questions.push(Question {
+                            transformation: t.path.clone(),
+                            step: n.step.clone(),
+                            question,
+                        });
+                    }
+                }
                 if !r.notes.is_empty() {
                     rewrite_notes.insert(n.id, r.notes);
                 }
             }
             Err(g) => {
-                if g.reason.contains("not the lakehouse source")
-                    || g.reason.contains("not a table of the lakehouse plan")
-                {
+                if let Some(question) = catalog::source_question(&g.reason) {
                     report.questions.push(Question {
                         transformation: t.path.clone(),
                         step: n.step.clone(),
-                        question: format!("{} — which lakehouse table holds this data?", g.reason),
+                        question,
                     });
                 }
                 blocked.insert(n.id, g.reason);

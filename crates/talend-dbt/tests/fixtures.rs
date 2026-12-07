@@ -106,9 +106,9 @@ fn synthetic_plan(p: &Project) -> ekos_lakehouse_bronze::plan::Plan {
                     query: SourceQuery::Sql { tables, .. },
                 } => {
                     for t in tables.iter().filter(|t| {
-                        t.connection
-                            .as_ref()
-                            .is_some_and(|c| c.db_type.eq_ignore_ascii_case("postgresql"))
+                        t.connection.as_ref().is_some_and(|c| {
+                            c.engine() == ekos_lakehouse_etl_rel::SqlEngine::Postgres
+                        })
                     }) {
                         let k = (
                             t.schema

@@ -1,10 +1,12 @@
-//! The synthetic bronze plan a corpus project is translated against: every PostgreSQL table its
-//! jobs read and no job writes, with the columns the jobs read from it. A real run plans from the
+//! The synthetic bronze plans a corpus project is translated against: one lakehouse source per
+//! engine the jobs read (EKOS RFC 0280), each holding every table its jobs read through that
+//! engine and no job writes, with the columns the jobs read from it. A real run plans from the
 //! source database's catalog; the corpus has none, so this is the plan the translator would get
 //! if the source held exactly what the jobs use.
 
 use ekos_lakehouse_bronze::plan::{Plan, PlanSettings, plan};
-use ekos_lakehouse_bronze::{SourceColumn, SourceTable, TypeKind};
+use ekos_lakehouse_bronze::{SourceColumn, SourceEngine, SourceTable, TypeKind};
+use ekos_lakehouse_etl_dbt::catalog::{ConnectionMatch, ExtraSource};
 use ekos_lakehouse_etl_expr::KType;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,7 +15,6 @@ pub type TableKey = (String, String);
 
 #[derive(Default)]
 pub struct Reads {
-    pub written: BTreeSet<TableKey>,
     pub read: BTreeMap<TableKey, Vec<(String, KType)>>,
 }
 
@@ -33,15 +34,80 @@ impl Reads {
             }
         }
     }
+}
 
-    pub fn plan(self) -> Plan {
-        let tables: Vec<SourceTable> = self
-            .read
-            .into_iter()
-            .filter(|(k, _)| !self.written.contains(k))
-            .map(|((schema, name), cols)| table(schema, name, &cols))
-            .collect();
-        plan(&tables, &PlanSettings::default())
+/// Tables read per lakehouse engine (`postgres`, `mysql`, …).
+#[derive(Default)]
+pub struct Sources {
+    pub written: BTreeSet<TableKey>,
+    pub read: BTreeMap<String, Reads>,
+}
+
+/// The plans a project is translated against.
+pub struct Synth {
+    /// The project's own source: PostgreSQL.
+    pub own: Plan,
+    /// One per other engine, bound by engine.
+    pub extras: Vec<ExtraSource>,
+    /// Every table of every source, for the silver models `dbt parse` needs.
+    pub union: Plan,
+}
+
+impl Sources {
+    pub fn add_read(
+        &mut self,
+        engine: &str,
+        k: TableKey,
+        cols: impl IntoIterator<Item = (String, KType)>,
+    ) {
+        // A name folded from code with a run-time hole (`{{"…"}}`): no catalog holds it.
+        if k.0.contains("{{") || k.1.contains("{{") {
+            return;
+        }
+        self.read
+            .entry(engine.to_string())
+            .or_default()
+            .add_read(k, cols);
+    }
+
+    /// A table two engines both hold stays with the first (PostgreSQL, then by name): one
+    /// silver model name per table, as `etl-sources` requires.
+    pub fn plans(mut self) -> Synth {
+        let mut taken: BTreeSet<TableKey> = self.written.clone();
+        let mut engines: Vec<String> = self.read.keys().cloned().collect();
+        engines.sort_by_key(|e| (e != "postgres", e.clone()));
+        let mut own = plan(&[], &PlanSettings::default());
+        let mut extras = Vec::new();
+        let mut all: Vec<SourceTable> = Vec::new();
+        for e in engines {
+            let reads = self.read.remove(&e).unwrap_or_default();
+            let tables: Vec<SourceTable> = reads
+                .read
+                .into_iter()
+                .filter(|(k, _)| taken.insert(k.clone()))
+                .map(|((schema, name), cols)| table(schema, name, &cols))
+                .collect();
+            all.extend(tables.iter().cloned());
+            let mut p = plan(&tables, &PlanSettings::default());
+            if e == "postgres" {
+                own = p;
+                continue;
+            }
+            p.settings.source_engine = SourceEngine::new(e.clone()).expect("engine name");
+            extras.push(ExtraSource {
+                label: format!("synthetic {e} source"),
+                matches: ConnectionMatch::Engine {
+                    engine: e,
+                    database: None,
+                },
+                plan: p,
+            });
+        }
+        Synth {
+            own,
+            extras,
+            union: plan(&all, &PlanSettings::default()),
+        }
     }
 }
 

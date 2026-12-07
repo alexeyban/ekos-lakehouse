@@ -6,14 +6,13 @@
 //! differ, the rule is named in the result's notes and the result is `rewritten`.
 
 use ekos_lakehouse_etl_expr::{BinOp, Expr, Func, Gap, KType, Lit, Lowered, UnOp};
+use ekos_lakehouse_etl_rel::SqlEngine;
 use sqlparser::ast::{
     BinaryOperator, CastKind, DataType, DuplicateTreatment, Expr as SqlExpr, FunctionArg,
     FunctionArgExpr, FunctionArguments, GroupByExpr, ObjectName, OrderByExpr, SelectItem, SetExpr,
     Statement, TrimWhereField, UnaryOperator, Value,
 };
-use sqlparser::dialect::{
-    Dialect, GenericDialect, MsSqlDialect, MySqlDialect, PostgreSqlDialect, SnowflakeDialect,
-};
+use sqlparser::dialect::Dialect;
 
 use crate::expr::ColumnLookup;
 
@@ -31,23 +30,12 @@ pub const NOTE_DECODE: &str = "`DECODE` matches null with null; lowered with IS 
 
 /// The sqlparser dialect for an engine name (`snowflake`, `postgresql`, …); generic otherwise.
 pub fn dialect(engine: Option<&str>) -> Box<dyn Dialect> {
-    match engine.unwrap_or_default().to_ascii_lowercase().as_str() {
-        "snowflake" => Box::new(SnowflakeDialect {}),
-        "postgresql" | "postgres" | "greenplum" | "redshift" | "vertica" => {
-            Box::new(PostgreSqlDialect {})
-        }
-        "mssql" | "sqlserver" | "sybase" => Box::new(MsSqlDialect {}),
-        "mysql" | "mariadb" => Box::new(MySqlDialect {}),
-        _ => Box::new(GenericDialect {}),
-    }
+    SqlEngine::named(engine.unwrap_or_default()).parser()
 }
 
 /// Whether the engine's `/` on two integers truncates, as the target's does.
 fn integer_division_truncates(engine: Option<&str>) -> bool {
-    matches!(
-        engine.unwrap_or_default().to_ascii_lowercase().as_str(),
-        "postgresql" | "postgres" | "greenplum" | "redshift" | "mssql" | "sqlserver" | "sybase"
-    )
+    SqlEngine::named(engine.unwrap_or_default()).integer_division_truncates()
 }
 
 /// Parses one SQL expression.

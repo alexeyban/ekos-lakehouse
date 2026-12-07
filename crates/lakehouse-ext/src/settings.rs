@@ -76,6 +76,9 @@ pub struct Settings {
     /// Kettle reads `''` as null; silver models apply `nullif(c, '')` to text (RFC 0202).
     /// Default true; false for a Kettle run with `KETTLE_EMPTY_STRING_DIFFERS_FROM_NULL=Y`.
     pub pentaho_empty_string_is_null: Option<bool>,
+    /// EKOS RFC 0280: other lakehouse sources the Talend and Pentaho translators may read, each
+    /// bound to connections by name or by engine.
+    pub etl_sources: Vec<EtlSource>,
     /// EKOS RFC 0213: `generate`, `sync` and `gold draft` refuse to run until every review
     /// subject of the source model has a valid sign-off. Default false.
     pub require_signoff: Option<bool>,
@@ -110,6 +113,91 @@ pub struct Settings {
     /// `ekos.toml`: `source-engine` names one of them.
     #[serde(skip)]
     pub engines: crate::engines::Engines,
+}
+
+/// `[[extensions.lakehouse.etl-sources]]` (EKOS RFC 0280): connections a translated job reads,
+/// bound to another lakehouse project's plan.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+pub struct EtlSource {
+    /// The Kettle or Talend connection's name. Either this or `engine`.
+    pub connection: Option<String>,
+    /// Any connection to this engine (`mysql`, `sqlserver`, `oracle`, `postgres`).
+    pub engine: Option<String>,
+    /// With `engine`: only connections to this database.
+    pub database: Option<String>,
+    /// The other project's `lakehouse.lock.json` (or its pipeline repository), relative to the
+    /// workspace.
+    pub lock: String,
+}
+
+impl EtlSource {
+    /// The binding, its plan read from `lock` under `root`.
+    pub fn load(
+        &self,
+        root: &std::path::Path,
+    ) -> anyhow::Result<ekos_lakehouse_etl_dbt::catalog::ExtraSource> {
+        use ekos_lakehouse_etl_dbt::catalog::{ConnectionMatch, ExtraSource};
+        let mut path = root.join(&self.lock);
+        if path.is_dir() {
+            path = path.join("lakehouse.lock.json");
+        }
+        let text = std::fs::read_to_string(&path)
+            .map_err(|e| anyhow::anyhow!("etl-sources: {}: {e}", path.display()))?;
+        let plan: ekos_lakehouse_bronze::plan::Plan = serde_json::from_str(&text)
+            .map_err(|e| anyhow::anyhow!("etl-sources: {}: {e}", path.display()))?;
+        let matches = match (&self.connection, &self.engine) {
+            (Some(c), None) => ConnectionMatch::Name(c.clone()),
+            (None, Some(e)) => {
+                if !e.eq_ignore_ascii_case(plan.settings.source_engine.as_str()) {
+                    anyhow::bail!(
+                        "etl-sources: engine `{e}`, but {} is landed from `{}`",
+                        path.display(),
+                        plan.settings.source_engine
+                    );
+                }
+                ConnectionMatch::Engine {
+                    engine: e.to_ascii_lowercase(),
+                    database: self.database.clone(),
+                }
+            }
+            _ => anyhow::bail!(
+                "etl-sources: give exactly one of `connection` and `engine` (lock `{}`)",
+                self.lock
+            ),
+        };
+        Ok(ExtraSource {
+            label: self.connection.clone().unwrap_or_else(|| self.lock.clone()),
+            matches,
+            plan,
+        })
+    }
+}
+
+/// Every configured `etl-sources` entry with its plan, refused when two sources would produce
+/// one silver model name.
+pub fn etl_sources(
+    s: &Settings,
+    root: &std::path::Path,
+    own: &ekos_lakehouse_bronze::plan::Plan,
+) -> anyhow::Result<Vec<ekos_lakehouse_etl_dbt::catalog::ExtraSource>> {
+    let extras = s
+        .etl_sources
+        .iter()
+        .map(|e| e.load(root))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let map = ekos_lakehouse_etl_dbt::catalog::SourceMap::with_extras(
+        &extras,
+        own,
+        s.source_database.as_deref(),
+    );
+    if let Some((model, a, b)) = map.collisions().into_iter().next() {
+        anyhow::bail!(
+            "etl-sources: `{a}` and `{b}` both land the silver model `{model}`; give one a \
+             different namespace or leave the table out"
+        );
+    }
+    Ok(extras)
 }
 
 /// `[extensions.lakehouse.gold]` (EKOS RFC 0259). Endpoints and variable names only.
@@ -405,5 +493,113 @@ owners = ["ADEMPIERE"]
 
         let none = load(&ekos_compiler_core::EkosConfig::default()).unwrap();
         assert_eq!(none, Settings::default());
+    }
+
+    fn lock(dir: &std::path::Path, name: &str, engine: &str, tables: &[&str]) {
+        use ekos_lakehouse_bronze::{SourceColumn, SourceTable, TypeKind};
+        let tables: Vec<SourceTable> = tables
+            .iter()
+            .map(|t| SourceTable {
+                schema: "public".into(),
+                oid: 0,
+                name: t.to_string(),
+                primary_key: vec!["id".into()],
+                columns: vec![SourceColumn {
+                    name: "id".into(),
+                    pg_type: "bigint".into(),
+                    kind: TypeKind::Base,
+                    not_null: true,
+                    trino_type: Some("bigint".into()),
+                    numeric_used: None,
+                    comment: None,
+                    enum_labels: vec![],
+                    pii_candidate: None,
+                    infinite_values: None,
+                    attnum: 1,
+                    has_default: false,
+                }],
+                row_estimate: 1,
+                update_triggers: vec![],
+                foreign_keys: vec![],
+                comment: None,
+            })
+            .collect();
+        let mut p = ekos_lakehouse_bronze::plan::plan(&tables, &Default::default());
+        p.settings.source_engine = ekos_lakehouse_bronze::SourceEngine::new(engine).unwrap();
+        std::fs::create_dir_all(dir.join(name)).unwrap();
+        std::fs::write(
+            dir.join(name).join("lakehouse.lock.json"),
+            serde_json::to_string(&p).unwrap(),
+        )
+        .unwrap();
+    }
+
+    /// EKOS RFC 0280: `[[extensions.lakehouse.etl-sources]]`.
+    #[test]
+    fn etl_sources_bind_other_lock_files_and_refuse_what_cannot_be_bound() {
+        use ekos_lakehouse_etl_dbt::catalog::ConnectionMatch;
+        let root = tempfile::tempdir().unwrap();
+        lock(root.path(), "marlo", "mysql", &["projects"]);
+        lock(root.path(), "crm", "sqlserver", &["orders"]);
+        let own = ekos_lakehouse_bronze::plan::plan(&[], &Default::default());
+        let s: Settings = toml::from_str(
+            r#"
+            [[etl-sources]]
+            connection = "ORI"
+            lock = "marlo"
+
+            [[etl-sources]]
+            engine = "sqlserver"
+            database = "crm"
+            lock = "crm/lakehouse.lock.json"
+            "#,
+        )
+        .unwrap();
+        let got = etl_sources(&s, root.path(), &own).unwrap();
+        assert_eq!(got[0].matches, ConnectionMatch::Name("ORI".into()));
+        assert_eq!(got[0].plan.settings.source_engine.as_str(), "mysql");
+        assert_eq!(
+            got[1].matches,
+            ConnectionMatch::Engine {
+                engine: "sqlserver".into(),
+                database: Some("crm".into())
+            }
+        );
+        let refused = |toml_text: &str, own: &ekos_lakehouse_bronze::plan::Plan| {
+            let s: Settings = toml::from_str(toml_text).unwrap();
+            etl_sources(&s, root.path(), own).unwrap_err().to_string()
+        };
+        assert!(refused("[[etl-sources]]\nlock = \"marlo\"", &own).contains("exactly one"));
+        assert!(
+            refused(
+                "[[etl-sources]]\nconnection = \"A\"\nengine = \"mysql\"\nlock = \"marlo\"",
+                &own
+            )
+            .contains("exactly one")
+        );
+        assert!(
+            refused(
+                "[[etl-sources]]\nengine = \"oracle\"\nlock = \"marlo\"",
+                &own
+            )
+            .contains("is landed from `mysql`")
+        );
+        assert!(
+            refused(
+                "[[etl-sources]]\nconnection = \"A\"\nlock = \"nowhere\"",
+                &own
+            )
+            .contains("nowhere")
+        );
+        // The project's own source lands `public.projects` too: one silver model name, refused.
+        let mut own_projects = own.clone();
+        own_projects.tables = got[0].plan.tables.clone();
+        assert!(
+            refused(
+                "[[etl-sources]]\nconnection = \"ORI\"\nlock = \"marlo\"",
+                &own_projects
+            )
+            .contains("both land the silver model `public__projects`")
+        );
     }
 }

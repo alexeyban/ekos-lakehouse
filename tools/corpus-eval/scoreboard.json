@@ -13,8 +13,8 @@
     },
     "pentaho": {
       "projects": 13,
-      "translated": 2071,
-      "of": 5860
+      "translated": 3562,
+      "of": 6802
     },
     "dbt_parse": {
       "pentaho": {
@@ -1641,16 +1641,16 @@
         "all": 68
       },
       "fidelity": {
-        "exact": 75,
-        "gap": 2457,
-        "rewritten": 8
+        "exact": 317,
+        "gap": 1975,
+        "rewritten": 258
       },
-      "translated": 83,
-      "root_cause": 866,
+      "translated": 575,
+      "root_cause": 629,
       "root_cause_types": [
         [
           "TableInput",
-          473
+          236
         ],
         [
           "SystemInfo",
@@ -1715,10 +1715,6 @@
           179
         ],
         [
-          "`…` is read through connection `…` (MSSQL pf890), which is not the lakehouse source",
-          168
-        ],
-        [
           "run-time values are not translated yet (RFC 0285)",
           131
         ],
@@ -1727,23 +1723,19 @@
           125
         ],
         [
-          "`…` is read through connection `…` (MYSQL rds), which is not the lakehouse source",
-          40
-        ],
-        [
           "connection `…` is not defined in the file or shared.xml",
           32
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL mdw), which is not the lakehouse source",
-          29
         ],
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
           22
         ],
         [
-          "`…` is read through connection `…` (ORACLE compiere), which is not the lakehouse sour",
+          "`…` is not a table of the lakehouse plan of `…` (refused, or not in the configured sc",
+          22
+        ],
+        [
+          "the expression `…`",
           18
         ],
         [
@@ -1755,49 +1747,62 @@
           10
         ],
         [
-          "`…` is read through connection `…` (MSSQL ?), which is not the lakehouse source",
-          9
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL mdw_mysql), which is not the lakehouse sour",
-          9
-        ],
-        [
           "the sub-transformation `…` is not fully translated",
           9
         ],
         [
-          "`…` is read through connection `…` (MSSQL hcm890), which is not the lakehouse source",
+          "key `…` is not in the step's input",
           6
+        ],
+        [
+          "a set operation whose first branch is not a SELECT",
+          5
+        ],
+        [
+          "connection `…` is not defined",
+          5
+        ],
+        [
+          "method getString/0 on Str",
+          5
+        ],
+        [
+          "the sub-transformation is not in the package",
+          5
         ]
       ],
       "models": {
         "gold": {
           "total": 165,
-          "enabled": 13
+          "enabled": 89
         },
         "silver": {
           "total": 321,
-          "enabled": 31
+          "enabled": 268
         }
       },
-      "questions": 310,
+      "gate_hits": 31,
+      "questions": 53,
       "dbt_parse": "pass"
     },
     "pentaho/cgiar-result-dashboard": {
       "jobs": 233,
       "components": 849,
       "fidelity": {
-        "exact": 84,
-        "gap": 727,
-        "rewritten": 61
+        "exact": 104,
+        "gap": 602,
+        "rewritten": 167
       },
-      "translated": 145,
-      "root_cause": 207,
+      "translated": 271,
+      "root_cause": 168,
       "root_cause_types": [
         [
           "TableInput",
-          201
+          158
+        ],
+        [
+          "SortRows",
+          5
         ],
         [
           "RowsFromResult",
@@ -1816,10 +1821,6 @@
           1
         ],
         [
-          "SortRows",
-          1
-        ],
-        [
           "TableOutput",
           1
         ]
@@ -1827,19 +1828,11 @@
       "gap_reasons": [
         [
           "`…` over `…`, whose columns are not known",
-          105
+          101
         ],
         [
           "START_YEAR, END_YEAR",
           32
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL ${ORI_DBNAME}), which is not the lakehouse ",
-          31
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL ${DES_DBNAME}), which is not the lakehouse ",
-          12
         ],
         [
           "END_YEAR",
@@ -1850,8 +1843,16 @@
           6
         ],
         [
+          "sort field `…` is not in the step's input",
+          4
+        ],
+        [
           "the step is on a cycle of hops",
           4
+        ],
+        [
+          "the expression `…`",
+          3
         ],
         [
           "V_TABLE_NAME",
@@ -1874,29 +1875,29 @@
           1
         ],
         [
+          "`…` is selected but not grouped (MySQL returns any row's value)",
+          1
+        ],
+        [
           "run-time values are not translated yet (RFC 0285)",
           1
         ],
         [
           "sql parser error: Expected: an expression, found: ! at Line: 22, Column: 5",
           1
-        ],
-        [
-          "sql parser error: Expected: an expression, found: ! at Line: 6, Column: 7",
-          1
         ]
       ],
       "models": {
         "gold": {
           "total": 65,
-          "enabled": 0
+          "enabled": 49
         },
         "silver": {
-          "total": 80,
-          "enabled": 1
+          "total": 84,
+          "enabled": 72
         }
       },
-      "questions": 44,
+      "questions": 3,
       "dbt_parse": "pass"
     },
     "pentaho/eawag-sdwh": {
@@ -1904,19 +1905,15 @@
       "components": 103,
       "fidelity": {
         "exact": 12,
-        "gap": 86,
-        "rewritten": 8
+        "gap": 81,
+        "rewritten": 13
       },
-      "translated": 20,
-      "root_cause": 30,
+      "translated": 25,
+      "root_cause": 26,
       "root_cause_types": [
         [
           "getXMLData",
           7
-        ],
-        [
-          "TableInput",
-          4
         ],
         [
           "CombinationLookup",
@@ -1977,10 +1974,6 @@
           5
         ],
         [
-          "`…` is read through connection `…` (MYSQL WaterResearch), which is not the lakehouse ",
-          3
-        ],
-        [
           "Concat fields is not translated yet",
           2
         ],
@@ -1990,10 +1983,6 @@
         ],
         [
           "Combination lookup/update is not translated yet",
-          1
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL temp), which is not the lakehouse source",
           1
         ],
         [
@@ -2008,7 +1997,7 @@
         },
         "silver": {
           "total": 14,
-          "enabled": 10
+          "enabled": 14
         }
       },
       "questions": 8,
@@ -2021,16 +2010,16 @@
         "all": 21
       },
       "fidelity": {
-        "exact": 11,
-        "gap": 1424,
-        "rewritten": 8
+        "exact": 228,
+        "gap": 661,
+        "rewritten": 580
       },
-      "translated": 19,
-      "root_cause": 405,
+      "translated": 808,
+      "root_cause": 176,
       "root_cause_types": [
         [
           "TableInput",
-          364
+          130
         ],
         [
           "SplitFieldToRows3",
@@ -2038,7 +2027,7 @@
         ],
         [
           "SelectValues",
-          5
+          6
         ],
         [
           "SetVariable",
@@ -2046,7 +2035,11 @@
         ],
         [
           "SortRows",
-          4
+          5
+        ],
+        [
+          "SetValueField",
+          3
         ],
         [
           "RowsFromResult",
@@ -2079,16 +2072,12 @@
       ],
       "gap_reasons": [
         [
-          "`…` is read through connection `…` (MYSQL ${DES_DBNAME}), which is not the lakehouse ",
-          180
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL ${ORI_DBNAME}), which is not the lakehouse ",
-          87
-        ],
-        [
           "`…` over `…`, whose columns are not known",
-          38
+          31
+        ],
+        [
+          "function group_concat(…) has no checked Trino equivalent",
+          24
         ],
         [
           "START_YEAR, END_YEAR",
@@ -2097,6 +2086,10 @@
         [
           "Split field to rows is not translated yet",
           18
+        ],
+        [
+          "`…` is selected but not grouped (MySQL returns any row's value)",
+          13
         ],
         [
           "a set operation whose first branch is not a SELECT",
@@ -2111,11 +2104,11 @@
           5
         ],
         [
-          "`…` is read through connection `…` (MYSQL ${ORI_DBNAME_AICCRA}), which is not the lak",
-          4
+          "field `…` is not in the step's input",
+          5
         ],
         [
-          "field `…` is not in the step's input",
+          "sort field `…` is not in the step's input",
           4
         ],
         [
@@ -2123,7 +2116,7 @@
           4
         ],
         [
-          "sort field `…` is not in the step's input",
+          "Set field value is not translated yet",
           3
         ],
         [
@@ -2142,14 +2135,14 @@
       "models": {
         "gold": {
           "total": 127,
-          "enabled": 3
+          "enabled": 82
         },
         "silver": {
-          "total": 279,
-          "enabled": 5
+          "total": 286,
+          "enabled": 239
         }
       },
-      "questions": 276,
+      "questions": 7,
       "dbt_parse": "pass"
     },
     "pentaho/monitoramentopde": {
@@ -2314,16 +2307,16 @@
         "all": 16
       },
       "fidelity": {
-        "exact": 13,
-        "gap": 63,
-        "rewritten": 3
+        "exact": 15,
+        "gap": 59,
+        "rewritten": 6
       },
-      "translated": 16,
-      "root_cause": 19,
+      "translated": 21,
+      "root_cause": 18,
       "root_cause_types": [
         [
           "TableInput",
-          13
+          12
         ],
         [
           "DBLookup",
@@ -2332,15 +2325,19 @@
       ],
       "gap_reasons": [
         [
-          "`…` is read through connection `…` (MYSQL MotechOltpDb), which is not the lakehouse s",
-          8
-        ],
-        [
           "Database lookup key condition `…`",
           5
         ],
         [
-          "`…` is read through connection `…` (MYSQL MotechMobileDb), which is not the lakehouse",
+          "function date(…) has no checked Trino equivalent",
+          4
+        ],
+        [
+          "`…` is selected but not grouped (MySQL returns any row's value)",
+          2
+        ],
+        [
+          "cast to SIGNED",
           2
         ],
         [
@@ -2354,19 +2351,23 @@
         [
           "connection `…` is not defined in the file or shared.xml",
           1
+        ],
+        [
+          "the expression `…`",
+          1
         ]
       ],
       "models": {
         "gold": {
           "total": 7,
-          "enabled": 2
+          "enabled": 3
         },
         "silver": {
           "total": 14,
-          "enabled": 3
+          "enabled": 4
         }
       },
-      "questions": 11,
+      "questions": 3,
       "dbt_parse": "pass"
     },
     "pentaho/national-voter-file": {
@@ -2757,20 +2758,24 @@
         "all": 1
       },
       "fidelity": {
-        "exact": 18,
-        "gap": 1197,
-        "rewritten": 7
+        "exact": 25,
+        "gap": 1133,
+        "rewritten": 64
       },
-      "translated": 25,
-      "root_cause": 148,
+      "translated": 89,
+      "root_cause": 119,
       "root_cause_types": [
         [
           "TableInput",
-          82
+          42
         ],
         [
           "ExcelInput",
           21
+        ],
+        [
+          "SystemInfo",
+          11
         ],
         [
           "GetVariable",
@@ -2781,6 +2786,10 @@
           7
         ],
         [
+          "MergeRows",
+          5
+        ],
+        [
           "AddXML",
           4
         ],
@@ -2789,16 +2798,12 @@
           4
         ],
         [
-          "MergeRows",
-          4
-        ],
-        [
-          "SystemInfo",
-          4
-        ],
-        [
           "XMLInputStream",
           3
+        ],
+        [
+          "DBLookup",
+          2
         ],
         [
           "ExecSQL",
@@ -2819,32 +2824,24 @@
         [
           "Janino",
           1
-        ],
-        [
-          "RegexEval",
-          1
         ]
       ],
       "gap_reasons": [
         [
           "`…` over `…`, whose columns are not known",
-          48
+          35
         ],
         [
           "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
           21
         ],
         [
-          "`…` is read through connection `…` (MYSQL ${ITOP_NAME}), which is not the lakehouse s",
-          20
+          "system information `…`",
+          10
         ],
         [
           "no enabled hop leads into the step",
           9
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL ${STAGING_NAME}), which is not the lakehous",
-          8
         ],
         [
           "run-time values are not translated yet (RFC 0285)",
@@ -2859,6 +2856,10 @@
           5
         ],
         [
+          "Merge rows (diff) is not translated yet",
+          5
+        ],
+        [
           "decompiling it needs the ekos-binary build (RFC 0203)",
           5
         ],
@@ -2867,15 +2868,7 @@
           4
         ],
         [
-          "Merge rows (diff) is not translated yet",
-          4
-        ],
-        [
           "XML input stream (StAX) is not translated (RFC 0279 scope)",
-          3
-        ],
-        [
-          "system information `…`",
           3
         ],
         [
@@ -2883,17 +2876,25 @@
           2
         ],
         [
+          "key `…` is not in the step's input",
+          2
+        ],
+        [
           "HTTP post is not translated yet",
+          1
+        ],
+        [
+          "Set variables is run-time plumbing, not a data transformation",
           1
         ]
       ],
       "models": {
         "silver": {
-          "total": 41,
-          "enabled": 13
+          "total": 54,
+          "enabled": 53
         }
       },
-      "questions": 37,
+      "questions": 11,
       "dbt_parse": "pass"
     },
     "pentaho/siconv-analytics": {
@@ -3076,12 +3077,12 @@
         "all": 41
       },
       "fidelity": {
-        "exact": 222,
-        "gap": 14021,
-        "rewritten": 58
+        "exact": 226,
+        "gap": 14011,
+        "rewritten": 64
       },
-      "translated": 280,
-      "root_cause": 1447,
+      "translated": 290,
+      "root_cause": 1437,
       "root_cause_types": [
         [
           "TextFileInput",
@@ -3097,7 +3098,7 @@
         ],
         [
           "TableInput",
-          127
+          117
         ],
         [
           "RowsFromResult",
@@ -3182,11 +3183,11 @@
           12
         ],
         [
-          "`…` is read through connection `…` (ORACLE ${TM_LZ_DB_NAME}), which is not the lakeho",
-          7
+          "Text file output reads or writes files, which are outside the lakehouse",
+          6
         ],
         [
-          "Text file output reads or writes files, which are outside the lakehouse",
+          "`…` is not a table of the lakehouse plan of `…` (refused, or not in the configured sc",
           6
         ],
         [
@@ -3213,10 +3214,10 @@
         },
         "silver": {
           "total": 168,
-          "enabled": 143
+          "enabled": 153
         }
       },
-      "questions": 29,
+      "questions": 19,
       "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/AATAMS_SATTAG_QC": {
@@ -8489,9 +8490,9 @@
         "sql_patterns": 68
       },
       "fidelity": {
-        "exact": 3,
+        "exact": 1,
         "gap": 3,
-        "rewritten": 9
+        "rewritten": 11
       },
       "translated": 12,
       "gap_reasons": [
@@ -8511,7 +8512,7 @@
         },
         "silver": {
           "total": 6,
-          "enabled": 4
+          "enabled": 6
         }
       },
       "rules": {
@@ -8521,7 +8522,7 @@
         },
         "Chain": {
           "total": 6,
-          "enabled": 4
+          "enabled": 6
         },
         "File": {
           "total": 3,
@@ -8591,9 +8592,9 @@
         "sql_patterns": 68
       },
       "fidelity": {
-        "exact": 15,
+        "exact": 13,
         "gap": 5,
-        "rewritten": 22
+        "rewritten": 24
       },
       "translated": 37,
       "gap_reasons": [
@@ -8617,21 +8618,21 @@
       "models": {
         "gold": {
           "total": 9,
-          "enabled": 2
+          "enabled": 3
         },
         "silver": {
           "total": 14,
-          "enabled": 12
+          "enabled": 14
         }
       },
       "rules": {
         "Append": {
           "total": 4,
-          "enabled": 2
+          "enabled": 3
         },
         "Chain": {
           "total": 14,
-          "enabled": 12
+          "enabled": 14
         },
         "File": {
           "total": 5,
@@ -8726,9 +8727,9 @@
         "unplaced": 1
       },
       "fidelity": {
-        "exact": 16,
+        "exact": 10,
         "gap": 10,
-        "rewritten": 10
+        "rewritten": 16
       },
       "translated": 26,
       "gap_reasons": [
@@ -8772,7 +8773,7 @@
         },
         "silver": {
           "total": 16,
-          "enabled": 7
+          "enabled": 12
         }
       },
       "rules": {
@@ -8782,14 +8783,14 @@
         },
         "Chain": {
           "total": 16,
-          "enabled": 7
+          "enabled": 12
         },
         "File": {
           "total": 2,
           "enabled": 0
         }
       },
-      "questions": 13,
+      "questions": 10,
       "dbt_parse": "pass"
     },
     "talend/fixture-e/POC_DATACLOUD": {
@@ -8837,7 +8838,7 @@
           "enabled": 0
         }
       },
-      "questions": 133,
+      "questions": 132,
       "dbt_parse": "pass"
     },
     "talend/fixture-e/POC_DATACLOUD_GITHUB": {
@@ -8904,9 +8905,9 @@
         "system_routines": 8
       },
       "fidelity": {
-        "exact": 155,
+        "exact": 106,
         "gap": 147,
-        "rewritten": 196
+        "rewritten": 245
       },
       "translated": 351,
       "gap_reasons": [
@@ -8938,7 +8939,7 @@
         },
         "silver": {
           "total": 185,
-          "enabled": 52
+          "enabled": 55
         }
       },
       "rules": {
@@ -8948,7 +8949,7 @@
         },
         "Chain": {
           "total": 185,
-          "enabled": 52
+          "enabled": 55
         },
         "Merge": {
           "total": 31,
@@ -8963,8 +8964,8 @@
           "enabled": 0
         }
       },
-      "gate_hits": 2,
-      "questions": 235,
+      "gate_hits": 45,
+      "questions": 180,
       "dbt_parse": "pass"
     },
     "talend/opengeoportal-metadata-extractor/METADATA_GENERATOR": {
@@ -9186,9 +9187,9 @@
         "TALEND003": 2
       },
       "fidelity": {
-        "exact": 43,
+        "exact": 35,
         "gap": 73,
-        "rewritten": 100
+        "rewritten": 108
       },
       "translated": 143,
       "gap_reasons": [
@@ -9260,7 +9261,7 @@
         },
         "silver": {
           "total": 85,
-          "enabled": 76
+          "enabled": 77
         }
       },
       "rules": {
@@ -9270,7 +9271,7 @@
         },
         "Chain": {
           "total": 85,
-          "enabled": 76
+          "enabled": 77
         },
         "Delete": {
           "total": 1,
@@ -9285,7 +9286,8 @@
           "enabled": 1
         }
       },
-      "questions": 70,
+      "gate_hits": 3,
+      "questions": 67,
       "dbt_parse": "pass"
     },
     "talend/packt-talend-getting-started/ExampleJobs/GETTINGSTARTEDTOS": {
@@ -9296,9 +9298,9 @@
         "system_routines": 8
       },
       "fidelity": {
-        "exact": 15,
+        "exact": 5,
         "gap": 13,
-        "rewritten": 78
+        "rewritten": 88
       },
       "translated": 93,
       "gap_reasons": [
@@ -9350,21 +9352,21 @@
       "models": {
         "gold": {
           "total": 30,
-          "enabled": 1
+          "enabled": 2
         },
         "silver": {
           "total": 43,
-          "enabled": 29
+          "enabled": 39
         }
       },
       "rules": {
         "Append": {
           "total": 1,
-          "enabled": 0
+          "enabled": 1
         },
         "Chain": {
           "total": 43,
-          "enabled": 29
+          "enabled": 39
         },
         "File": {
           "total": 28,
@@ -9375,7 +9377,7 @@
           "enabled": 1
         }
       },
-      "questions": 32,
+      "questions": 28,
       "dbt_parse": "pass"
     },
     "talend/societe-orion/ORION_PROJECT": {

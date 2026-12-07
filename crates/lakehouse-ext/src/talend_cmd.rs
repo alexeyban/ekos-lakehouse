@@ -477,6 +477,7 @@ pub fn verify(
     let s = ekos_lakehouse_talend_dbt::Settings {
         project: o.project.clone(),
         source_database: settings.source_database.clone(),
+        sources: Vec::new(),
         faithful: o.faithful.clone(),
         locale,
         // The drafts `translate` kept, so what is verified is what it produced.
@@ -1347,6 +1348,7 @@ pub async fn translate(
     let mut s = ekos_lakehouse_talend_dbt::Settings {
         project: o.project.clone(),
         source_database: settings.source_database.clone(),
+        sources: crate::settings::etl_sources(settings, ctx.cwd, &plan)?,
         faithful: o.faithful.clone(),
         locale,
         drafts: Default::default(),

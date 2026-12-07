@@ -6,9 +6,11 @@
 //! How a tool's steps become nodes stays with the tool: Kettle's in `kettle-rel`, Talend's in
 //! RFC 0267.
 
+pub mod engine;
 pub mod model;
 pub mod render;
 
+pub use engine::SqlEngine;
 pub use model::*;
 
 use serde::{Deserialize, Serialize};
