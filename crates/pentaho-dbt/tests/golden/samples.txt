@@ -155,132 +155,132 @@ file dbt/models/silver/pentaho/samples/pentaho__samples__xml_input_stream_stax_t
 file dbt/models/silver/pentaho/samples/pentaho__samples__xml_input_stream_stax_test_5_performance_test_data_for_element_blocks__generate_rows.sql e038b7175d6a14f3f5a163cbce513ac12195d58197dc4cef0251b311bb774124
 file dbt/models/silver/pentaho/samples/pentaho__samples__xml_input_stream_stax_test_5_performance_test_data_for_element_blocks__generate_rows_2.sql 32dd200b83d254b08ef2a374acc49683ca154d99f5b0341e855f91e7cb55919a
 file dbt/models/silver/pentaho/samples/pentaho__samples__xml_input_stream_stax_test_5_performance_test_data_for_element_blocks__products_tail.sql e1a46112eae1c5b1319228b2206a2e50427addbc761db6acbe8740f4e75bf5eb
-file pentaho/samples/translation.json 1bceadad75b96c16e2402b6ca032536af4732f6239e7aaa0643a8e66b94a3559
-file proposals/pentaho-samples.md 21088d97c4ee0c2a82d49ac08c1c0d6e43ea8d73ee06bba4ec1626d52eda711b
-report 6d3c701bb7f31a1fec58aae144eb87857d868110525b6749094895950c04eb81
+file pentaho/samples/translation.json 66370bf2d58fc32daa5bb50c831bd7978e899e62019bc6688ac47fd3f63af5b4
+file proposals/pentaho-samples.md 18c06dcd6f51500ba5266587ddc74fae4e0c481cedd3e36bbd2764d6485ecbe5
+report 6c439c84bd7d20a116a740bf8fe8fa5c7c6feee00aec3cc9d643367db6760b66
 ir src/main/resources/jobs/Slowly Changing Dimension/DimensionLookup - update dimension table 2.ktr 537b74747c4478d79a84e76832f0d4257dbe2a3793530ffef2c0a4e0f4fbe9d0
 ir src/main/resources/jobs/Slowly Changing Dimension/DimensionLookup - update dimension table.ktr 2776520850e985f04e491a200f261c77a3c40193c236ffccdb8b129b61a4dec5
-ir src/main/resources/jobs/arguments/Run transformation.ktr e782e97f873025f8ce0256b19f560a90b7ac312bea8c6bbcb96f118f16db2ba4
-ir src/main/resources/jobs/arguments2/writeback.ktr ab61c8756daa0ac2c0eb30512fcf0162ae1070e475b52194f3df32db586f653b
-ir src/main/resources/jobs/changelog-groups/process per group.ktr 0c47a6a42ff1098100155382c092a7609493fc30511ec678420fbe03635f3b91
+ir src/main/resources/jobs/arguments/Run transformation.ktr 2812b447a88db28006faccc589cc64847f8c6ba143378320542fd3fe6501d429
+ir src/main/resources/jobs/arguments2/writeback.ktr 8f712dec0a3cf1442e172a56a80b8e4167e13b3c64e4324c7c79e7a00d0b1c88
+ir src/main/resources/jobs/changelog-groups/process per group.ktr 4a2aab0efb0a2204748baf146ac920c9eb3fad5649d4709bd31d5a58ea125f78
 ir src/main/resources/jobs/evaluate-result-rows/Create result rows.ktr 7599794323956e32fea8b2ff9c6253704f046e8e393a71449b9913586477a5dd
 ir src/main/resources/jobs/process all tables/Get list of tables.ktr acff1ded7bbb5d153c8687f74b271f5621a0fd8311e9f6c55c35d667ce273a9f
 ir src/main/resources/jobs/process all tables/Process one table.ktr a87c74c5e2132391eacc3e29af41e72c05e35378e1998d69db7533fa2239e1df
-ir src/main/resources/jobs/process all tables/save list of all result files.ktr 749f13841a8305d58faee837928c7b6ee499377fa2f2eb75e35859187651b228
-ir src/main/resources/jobs/process all tables/set variables.ktr a7482a5a9d77116ee42b239f416426d1245e431eabe4a60fd92a3adde7c7c80c
+ir src/main/resources/jobs/process all tables/save list of all result files.ktr 30d8f2470301ada5afcb436de6e9ab48cc47e9e27ceae4f133e7f16e8f7d75c0
+ir src/main/resources/jobs/process all tables/set variables.ktr bb60b8c695f9c8e4650fb20aa8ef50257bdf2a5b9c9e925ef3738141fdbdc0a1
 ir src/main/resources/jobs/process flow with adding streams/process flow step 2a - input1.ktr 6dd73376f6026b3a1c741fd489bb24df728ce3fd0667df0d3f3d244bcaa34fda
-ir src/main/resources/jobs/process flow with adding streams/process flow step 2b - input2.ktr eff05b8e37252f53ea2ac7b9c5d71048132a1c70371fb307d2849b1609240ce2
-ir src/main/resources/jobs/process flow with adding streams/process flow step 3 - output.ktr fc6ca954f48a5a744cefb296becc70e8b5625dde4a130bcf30aa3ee84bb4575b
-ir src/main/resources/jobs/run_all/Set Variable.ktr 0c8b3b0eaf996d6e9f7e6c072c25184f59c4e5300b08896077b3ac3f388c9e28
+ir src/main/resources/jobs/process flow with adding streams/process flow step 2b - input2.ktr fede2d1c3d8c98dac6c6c514ea51a3ad793774cc9b5f6cb5ef05616ab8046215
+ir src/main/resources/jobs/process flow with adding streams/process flow step 3 - output.ktr 9f64dcc61e36ef0dc36dde5bba1a503688e319d465f24dfdbaa2ce66b32acbb2
+ir src/main/resources/jobs/run_all/Set Variable.ktr 8180d1249acd7ee2d01a9a25ccd9df55c84bc846e43adc2cf7b5dad5972df008
 ir src/main/resources/jobs/shell for every row/shell for every row - testdata.ktr 687ccabb7f1a8db4d9462cf5eb5c7974d57f5901cfd5c81e65c9751d73c9fcf8
 ir src/main/resources/transformations/Add a checksum - Basic CRC32 example.ktr 091299610145fcea5bca31a92032a92241118a5a6ccb1bd3670f092ff29750e1
 ir src/main/resources/transformations/Add a sequence - Basic example.ktr b4f55d64bf81c8fe9e467a8710691cc9b83d111cc0060d84a06f3b87fa6112ed
 ir src/main/resources/transformations/Add sequence - specify a common counter.ktr b3ceabac6d389e841c0557da9d6aed343f1cb264f8b07d25ddb49680ec50e719
 ir src/main/resources/transformations/Add value fields changing sequence - basic example.ktr c9feada30cdf5b265250eedfce6e3186b4f198647d51ff9f7f11d5466981d5b8
-ir src/main/resources/transformations/Analytic Query - Lead One Example.ktr fc2002be1670f258a21551f4df766ec37bf87e7ab7a8803af6c5d45a1f8877f8
+ir src/main/resources/transformations/Analytic Query - Lead One Example.ktr 010b6d5ee7535b38b2011a3ca5af8bfdb660e4c84b115efde070f8e40958c207
 ir src/main/resources/transformations/Analytic Query - Random Value Example.ktr 6e837285e09f63d820d713a7d687759b85478d4c640ec7ede0b1764aa00f85bd
 ir src/main/resources/transformations/Append streams - Basic example.ktr cc7c08f55e54602c4cc85df76c6c1a220498f7705ef9d790422c1703b94dc034
-ir src/main/resources/transformations/CSV Input - Reading customer data with error logging.ktr f85ab35015982beba5f5a26b4c78876c7c7be69774432c5cb7e5333f2fa3b861
-ir src/main/resources/transformations/CSV Input - Reading customer data.ktr b211025bded5fd8917090b550eaefa332b856fcee6c62c89ad86b4060963f4bc
+ir src/main/resources/transformations/CSV Input - Reading customer data with error logging.ktr c5180751ea424e633ab96f6656df7522ffdf203f86bd9365d809a9cca148bb12
+ir src/main/resources/transformations/CSV Input - Reading customer data.ktr 45d7b2ae6641f23f356fd5c5b58cc86898a7293dc559ac0850b5717c9be7633b
 ir src/main/resources/transformations/Calculate median and percentiles using the group by steps.ktr 640b72d3c963b64c1b5efcf8251bcebebc9203f619df8f790a1c9dfcf5447c78
 ir src/main/resources/transformations/Calculator - Substract constant value one from a number.ktr 118d3e10e2742ef686d0b023de411cbde35ccf184dac856016963b4ed6d8843e
 ir src/main/resources/transformations/Check if a column exists - Basic example.ktr c4b5787f0255820e8b57ddde67e37a941d6f99b6bbe1315887dfc2fde912f10d
 ir src/main/resources/transformations/Clone row - Basic example.ktr d450026389e4f7c1de3b6f0fb80e615114592547185e7b9312b7c5d2df4de9fb
-ir src/main/resources/transformations/Closure generator - standard mondrian sample.ktr bcfbd3d0eac5723e5db3ca0a8fc8bd80e53dacff8597d5a64b12d716691987a1
-ir src/main/resources/transformations/Combination Lookup - Create new ids.ktr d4ac31a304453fb5166961a78f1ac0b24377b77efd3c0c5fd799f68b06eccc49
+ir src/main/resources/transformations/Closure generator - standard mondrian sample.ktr 030dedbc5efdc2168406f8c601cbddd30ab3b0f810d65fddd1576e2310f590f4
+ir src/main/resources/transformations/Combination Lookup - Create new ids.ktr a8eccd03b1a4689d04f71ffc77a5f2e2472fe0c2f5d75034415db3c61400afc2
 ir src/main/resources/transformations/Data Validator - all usecases with error handling.ktr c71faab5e3bdcde115dfc7805de103ebd12ee4c0fb822d68035d310156f333f4
-ir src/main/resources/transformations/Data Validator - validate data against external reference data.ktr 8ab82c2373dcd06c4fa7d558052ba48bdfe7ae35c67bcfa13655376d61268659
+ir src/main/resources/transformations/Data Validator - validate data against external reference data.ktr 3b8ea90d738d4640a24e00ea1073833a26843762f40d7cb8b205177b173248f2
 ir src/main/resources/transformations/Database - generic driver usage.ktr 6c7e4c1e1bbe80856e389d469ff0e9d3d931a1cb9c5a4addefa0b6449e6b88fc
 ir src/main/resources/transformations/Delay row - Basic example.ktr a82909bcfe7c54335e217a2af8256ad6776e10673e70d40e4945eab2433c788c
-ir src/main/resources/transformations/Denormaliser - 2 series of key-value pairs.ktr 9fa2187473480b749c95be72ca244bbdc53e3aa81164d4d6ea54b4629c54fdbc
+ir src/main/resources/transformations/Denormaliser - 2 series of key-value pairs.ktr 7905155e8162e27b0263e66ed8b63f941418adf91524a608d03781ee65e5a0bc
 ir src/main/resources/transformations/Denormaliser - Data conversion and aggregation.ktr 6026d10efee0a5870dc25a403faf28dc02ccbfa87bc367e38de617f988b601fe
 ir src/main/resources/transformations/Denormaliser - Simple example.ktr 9a91f2a22bfe65d49b40825d12b8ec1285409ddae1a8bc9197a48f0c1cb53351
 ir src/main/resources/transformations/Denormaliser - capturing last state timestamp.ktr 6c891bf65496fca5ab1a4697fea66c79f40e7b884d23ac125543de04a080146f
 ir src/main/resources/transformations/DistinctCount.ktr c73f02e91d645972ca5f2829d866df8e248d982a61fa51e298aa1aaf0573152f
-ir src/main/resources/transformations/Edifact - using the Edi2XML step.ktr 3dd408ff5909a5ee966e36f887ade2cfcd10467c611a749152a308882f0d135d
-ir src/main/resources/transformations/Excel Input - XLS - XLSX - ODS reading.ktr 207cece560e444d956eb523549e1cdcaa37d7e417afa7845b1e8a82aacd80be2
+ir src/main/resources/transformations/Edifact - using the Edi2XML step.ktr 2cb6f39cd43ef921332fc7aea35bf5e558cfbd0aabf76c6dac7ad8016abb206f
+ir src/main/resources/transformations/Excel Input - XLS - XLSX - ODS reading.ktr 30ee77f29a8aa4dd44a6ddf201f318ab51ded0d733d48d9964ca34e3f420713c
 ir src/main/resources/transformations/Excel Output - Write different data types.ktr 42ddb62a04129d75d4a4de5e309616d44e38a80a4b8746b1bce666524fb9381a
-ir src/main/resources/transformations/Excel and Row Normaliser - basics.ktr 4831095273ded84824672f57e32d335af3af2523a622f1421da202010885e790
+ir src/main/resources/transformations/Excel and Row Normaliser - basics.ktr 74566593e305bb3ef616b6ba523f250b6d7899b804c7e737ac656fb5ea012c1b
 ir src/main/resources/transformations/Exchange_lastname_firstname.ktr 7d65d383cb691bfe070d28e2c8e361defc5a21c7375f3c00ad1ea5abbda7bb50
 ir src/main/resources/transformations/File exists - VFS example.ktr d1d3038f62a9409e61257993cbded1e06ee799415bb2735f06bfdf6d7f2543d9
-ir src/main/resources/transformations/Fixed Input - fixed length reading .ktr 2d37a19d729f41054127e96a603503271d801df177088db4ee8c1aaa259b09f8
+ir src/main/resources/transformations/Fixed Input - fixed length reading .ktr 302c419f4b1298e1cba8b27a23e118939aa9ee79d441465533401d5afc2957ea
 ir src/main/resources/transformations/Fuzzy match.ktr 419621bdcb7a6dc2f76f30cb3d1acc5a15e36cd07b35bb596f4da1eb3e090de8
-ir src/main/resources/transformations/General - Change log processing 2.ktr 98468288aa68b6b9a1a3d3e9bcbec3bd3f86d8b6b7317b0b7ca5f2ae9ac556e5
-ir src/main/resources/transformations/General - Change log processing.ktr c71ed685f9cc2510d8ca39a2fea6903b20fc43c00c0cfd5826b9709687a95888
+ir src/main/resources/transformations/General - Change log processing 2.ktr 598eb2caf0d965b994eee4008267d2c0be6131a6435884ff0c457ecd64075cd9
+ir src/main/resources/transformations/General - Change log processing.ktr 69a12607e2f506e4f25ff4b39163714513e6d0c5869a8684d72bd0bf8ba2f382
 ir src/main/resources/transformations/General - Copy Data.ktr 0a4b1db0ce329f4fa910503f4a3566459a9232c379e726384bc20e26e5d00d96
 ir src/main/resources/transformations/General - Populate date dimension.ktr 1018e10cb302d88c80e02243d29e92f2f0692596afca3a68ca2be91f529476f7
-ir src/main/resources/transformations/General - Repeat fields - Group by - Denormalize.ktr e8de402f15900afce4b208819c74bab305391c69b24c7f4884c77193259a7f8b
-ir src/main/resources/transformations/General - check Sequence and Abort.ktr e7c79c2711eaaf1effa9b234c4a374671d681e17f203515bf1ee6e08f5653d89
-ir src/main/resources/transformations/General - parallel reading and aggregation.ktr 562db5820ba167b6a69b43cfeebc608ce08b2cd0a095c2891bc33f6425f19338
-ir src/main/resources/transformations/General - parsing coded data.ktr fa7512c1969128345a54da1f5ead94fff5b15aa01ca22445bec60576a00d52e9
+ir src/main/resources/transformations/General - Repeat fields - Group by - Denormalize.ktr 8b7bd94bf1e8f1b5c4f0cf264e8278b6ee275f0d5e5a411e94c4f5356a142972
+ir src/main/resources/transformations/General - check Sequence and Abort.ktr bade772d6c3d1fbfd8d57392041009b0747aec2128f9ffb456f029f432013883
+ir src/main/resources/transformations/General - parallel reading and aggregation.ktr b9de96a5436455f1213f0faf181a735e4857f1e42a071b6eb86447656576cb6e
+ir src/main/resources/transformations/General - parsing coded data.ktr 3a7983c5475ad3a07f535cec921f943877416359d7bf5c25de996d88d4033b67
 ir src/main/resources/transformations/General sample - first and average coordinates calculation.ktr 2fb2dbb8b93d742a95b8ea83c26004426eb3946821cc9759bd35a96176143f20
 ir src/main/resources/transformations/Generate Row - basics.ktr 28226cd656349ecb4566146ac55d72fe84db4d836325502cb97e96cc2bb21d37
 ir src/main/resources/transformations/Generate random value - all usecases.ktr 370adcf430b406d1c3f7f698ff65725eebb0338c4711c1c0ba1f96b29532f40f
-ir src/main/resources/transformations/Get File Names - Change short filename.ktr 4c85a617c4f784274ce8be6a596a0d165744de408742f79afeef336f87f81cb3
-ir src/main/resources/transformations/Get File Names - Remove extension.ktr b875eaa999c48abad355031f4c90e084a09f88c9e8695e471c890e2fc8335a83
-ir src/main/resources/transformations/Get Files - Get all transformations.ktr ca116fdbb9273cefa21a750887a537c05bc75f0d3183432647847dc7160ec75f
+ir src/main/resources/transformations/Get File Names - Change short filename.ktr 50272f6fb87474941c82ed9b678ce1f4e479a6b80accbd32ef1377be7d7ba55c
+ir src/main/resources/transformations/Get File Names - Remove extension.ktr 0945a2a25d008311a32dab5234b8acd8deb0bdd2e6b76274902b6cc4a06381f8
+ir src/main/resources/transformations/Get Files - Get all transformations.ktr 5a2273485697a0e6ca0c38edcf091a525b4c82155c9f1700e1ad1d70857dc146
 ir src/main/resources/transformations/Get System Info - Command Line Argument and filter.ktr 0a8b2587733ddc547f61d1fe823c4fc7ca338794f07eca669e0060fcefe6f4dd
-ir src/main/resources/transformations/GetXMLData - Basic reading flat XML.ktr 1bedc2ffc985efb66bed63b0bdb8cd9f9c9847c6d7ab3c1391a131038ce3cd6c
-ir src/main/resources/transformations/GetXMLData - Differents Options.ktr 76363eb883a9d7da375944be7bf26d08aabc245e71cc41f03b26df639b33eec1
-ir src/main/resources/transformations/GetXMLData - Read parent children rows.ktr 57c6cf265b03bc453b1d7c62f30277e322b27f681ffec96dc9cda99f8c3b9b03
-ir src/main/resources/transformations/GetXMLData - large files.ktr a5e3d95a79dd0c4dc83d4f9bd16051b83a60e7d5ba165e8c10041cbbf20f76d2
-ir src/main/resources/transformations/Getting Started Transformation.ktr d231d3811784d2d5a72bea2ce40ac0f2585e6c3e2b245b8e6b94412d6fe48fd1
+ir src/main/resources/transformations/GetXMLData - Basic reading flat XML.ktr 88e3c91c3a278b2e79f0c0d111a3a6eccbe090f7d92c539e9189bd56b91bbc25
+ir src/main/resources/transformations/GetXMLData - Differents Options.ktr f95f9bade441ae455d0ee66ad9678cdf8f02a21aef34b0998015e03de7b819b0
+ir src/main/resources/transformations/GetXMLData - Read parent children rows.ktr f2e298e95adca413a39d1b23dc7039ab4fddd85097ec5f1452e567d47269e0eb
+ir src/main/resources/transformations/GetXMLData - large files.ktr b06e468746c08c53c5b4f149534fe0a0aa5c5445c6faebedfe42f5b8a4129497
+ir src/main/resources/transformations/Getting Started Transformation.ktr 3e2bfafe115273928c729af768570fb5e9200f193f0677acdb17224a68b89881
 ir src/main/resources/transformations/Group By - Calculate standard deviation.ktr 45eed20b0781087a5ad4292e5fe034f56a0150c6d956710d25eaa60eb4da252a
 ir src/main/resources/transformations/Group By - include all rows without a grouping.ktr e7f80b373ebdc3c3cf8ceffeea1380020a5d6529f7008eb46615dd0c3e782183
-ir src/main/resources/transformations/Group by - include all rows and calculations .ktr 4076ae796b3c4725f299775ac70affc11e0fde736b5bf3cfae7ad163406a01b2
-ir src/main/resources/transformations/HL7_fixedCRLF.ktr b1997d2df7f09667b345888cca1c98e39d5e1ed681cc9fd59e08e1c63830428a
-ir src/main/resources/transformations/HL7_test_multiple_files.ktr bf0025ce08ba762a7b5d678c4a8b534a796f7103df719b88e33fa67f90ee36f7
+ir src/main/resources/transformations/Group by - include all rows and calculations .ktr 89468f0ed8dadd499260cbac90303d7cf70812efcd30c9df3fd8c9316cc21284
+ir src/main/resources/transformations/HL7_fixedCRLF.ktr 27f4ac5806a0aacbdc7e62b5f7a492f10094bc9d28c8c48dcf5ce244169c5b7c
+ir src/main/resources/transformations/HL7_test_multiple_files.ktr 3054b3d2aabea6108ad2c2b6394148f63e657b4265d1ee01e813941a7d6655fd
 ir src/main/resources/transformations/HTTP Client - simple retrieval example.ktr 0290d7a3ddfc4971e2f9b6a45e5c6d1b040253409dbac1044b010b36aa70c6fc
-ir src/main/resources/transformations/JSON - read nested fields.ktr cdccc5c7a2b6cb4c9e4d54b897fd2d87e58d0b609d76da765c21884902138516
-ir src/main/resources/transformations/Join Rows - adding fields to a stream.ktr 432a2c2d10c7d3029bf9b0b039ca733646a486056e737a58487d0b100e4fbf1e
-ir src/main/resources/transformations/JsonInput - read a dynamic file.ktr 5a2013566d5947ee02a70c56447cffad1bcd8d49a88027b75e3a4ccaeeb033e3
-ir src/main/resources/transformations/JsonInput - read a file.ktr b900113b1e4618ddb7419925d494670e802694ecbdbdbe20179e04f16bb5c2db
-ir src/main/resources/transformations/JsonInput - read incoming stream.ktr 86d25e28e48110ca789a6c9a69b22300f88b6f5b14e51c58e1630a838c1aa5a9
+ir src/main/resources/transformations/JSON - read nested fields.ktr 7a55604ef398e20ba26659328e925d34a897b36803169dcf330dc3ca0414802e
+ir src/main/resources/transformations/Join Rows - adding fields to a stream.ktr 674c654038b6b9f2dc77376b068fc1699ae7288ead56fd0a04d366accab142c8
+ir src/main/resources/transformations/JsonInput - read a dynamic file.ktr a6c881bccfb47297b1c2786704c7d3db38ae827cb2f42f484e16bd68f377b48c
+ir src/main/resources/transformations/JsonInput - read a file.ktr 3abe53a1947d5f7bb016b21ebc36c865c09347f0f3aeb6423ed7445b13134d01
+ir src/main/resources/transformations/JsonInput - read incoming stream.ktr 087b3ef1656d7d56ff45c12b7ca238119181f8afa076013bdc8bfb38d2b92da6
 ir src/main/resources/transformations/Memory Group By - simple example.ktr 18bfeab6311fc5f55231a104659c83de7e4a6cd6a1c747a6f48bcc42ebccc50e
-ir src/main/resources/transformations/Merge Join - Join 2 sorted data sets.ktr a0fa3f569b503df7fd10dcdeb785d591b14e8e7c49fd2a75f412f59aa1a7871c
-ir src/main/resources/transformations/Merge rows - mergs 2 streams of data and add a flag.ktr fcd58f7eb698bfa5f678486989209e5af0f9ef9b62bbd3246b01e3c51b8f33fd
-ir src/main/resources/transformations/Metadata injection - read a CSV file.ktr 714147df8b6587b8cae5cd639c03995d91672ce7914aff64e5b9059d180c45ff
-ir src/main/resources/transformations/ProcessID.ktr 1ef38d0ebf0996ff34afd259a6bf4cd8504016f2c80e8c6a5fee24ac26e794be
+ir src/main/resources/transformations/Merge Join - Join 2 sorted data sets.ktr c06ee03806f44bf680ed3f4b8d2655a67937c8ac6a1cad763740e42857623ef1
+ir src/main/resources/transformations/Merge rows - mergs 2 streams of data and add a flag.ktr ff7e915b1441accbb4da277b058754a7983de9283ef62ab8c2a32da800793da5
+ir src/main/resources/transformations/Metadata injection - read a CSV file.ktr baab19377f49052883c99cdce1a7c33601f54ee6e9a20b149185a5893e78abf4
+ir src/main/resources/transformations/ProcessID.ktr 66e957c997de8c5a318ee790448e0fb2d49e0fc30c0ac8d78128e882a2f52302
 ir src/main/resources/transformations/Properties output - normalising data before output.ktr 4070fb2a33a254ed84f3288bf86cc7eac7bcb41c5abd46755225c94d0773a274
 ir src/main/resources/transformations/Replace in string - Simple example.ktr 830671d8e978cac770ebd0cc8ce405c02be3ef0f503afe21bdc60af4c1a343c3
-ir src/main/resources/transformations/Rounding.ktr 65b85161c914873e648a73ef86688fe25fbfd048f6550fdc1b8a8654c72c9255
+ir src/main/resources/transformations/Rounding.ktr 3073ff17ee48ce621610f74ac2ed244f318757707243539e609e539106c9ac53
 ir src/main/resources/transformations/Row Normaliser - turn a single row into 3 rows.ktr 194a2ff867e1af93e9cfa3e273835ad44d0f4cd6d6aca9f21f94314ab961702e
 ir src/main/resources/transformations/Row Normalizer - Simple example.ktr 3dbffebb5f3f05939f53b7ebf6db411e990382a42636655a9ca1fa3720f7c7dd
 ir src/main/resources/transformations/SQL File Output - Basic example.ktr dadc22400dbe95bc8da1c9cb4208f4e88cdcebd9b843d53d5b82b79d5ec360e0
 ir src/main/resources/transformations/Sample rows - basic example.ktr 5145298c32dbcdf3072a6a9273446c2cda035c3a815be23c0a64296a7088c51a
 ir src/main/resources/transformations/Select Values - copy field values to new fields.ktr 6006e1b423eece520c8e18c7c974d007027b308efc362eb8c44339a57527fbea
-ir src/main/resources/transformations/Select values - some variants.ktr 08b728d829cb361193cd0fa418605026020246ce5ffe39edbe6fc831c937bbf9
-ir src/main/resources/transformations/Servlet Data Example.ktr 27d73b5d5bbc68cb6bb5615247be7e187a323ce2187d128de7a6322a1f879972
+ir src/main/resources/transformations/Select values - some variants.ktr 5482880d6bd8b848bf67a454fdd341d08a0b7cabfab502c7b99f9332841f82f4
+ir src/main/resources/transformations/Servlet Data Example.ktr a01ca9e1ea89a0449b5e3a2d5de68a4578e34061e2e5266e32c6016b3b5430af
 ir src/main/resources/transformations/Split field to rows - basic example.ktr 4a94e5e797cdfe51a614e1110ea04359de5250e84e61aac22f5f1caab793b2b6
 ir src/main/resources/transformations/Step Meta Structure - Examine the structure of a data stream.ktr 5f0780dae5cd472b7a6fea328164391356a3857070042287db106c6b5de7cd1e
 ir src/main/resources/transformations/Stream lookup - basics.ktr 26b61b77090b8667d83e9364491b56a321424bb03211b31a11b6285e5d68b079
 ir src/main/resources/transformations/Switch-Case - basic sample.ktr 6c7d31881a292603ca99ee36547eb38aac9212ee3c45c5e89fda3f7a1bb177c0
-ir src/main/resources/transformations/Switch-Case - contains example.ktr 392e1563af3158614212acb2371ff4a457a0f4d23dfbc7b241f04dbf4bb194ea
+ir src/main/resources/transformations/Switch-Case - contains example.ktr ddffdc204d2514d405af88248e69aadab3d75c4b3bd15a2d5b870f4b9ccd3dda
 ir src/main/resources/transformations/Switch-Case - substring example.ktr da74b9a296c32182e6555eb7fe10eb9fd8a4182637603861c9dace5a93473fe9
 ir src/main/resources/transformations/Text File Output - Number formatting.ktr 72307c1d791ce8bf61d9565fa5877edbfcf1a47e8c210458bfc2bc312227392f
-ir src/main/resources/transformations/TextInput and Output using variables.ktr f8d8cd47728dd9b74863f4861a794e0c1e321e993edee98ce63e57c46b52decc
-ir src/main/resources/transformations/Textfile input - fixed length.ktr 8dc1da6e7d7dbed146e945aa049b1481396e7a607d669c65a09d6fe5c9b7023e
+ir src/main/resources/transformations/TextInput and Output using variables.ktr cfa302ba33ad6e52be4b581cddd719841d1213e5e926e4f71541cd390eba66a2
+ir src/main/resources/transformations/Textfile input - fixed length.ktr cec7d9651b75a25b7cbbf6db40b5a06edf7e9edc50105a4aeb6e88db1a31bacd
 ir src/main/resources/transformations/Unique - Case insensitive unique.ktr c2a9a307ce7621d7acfd74bb0b3d989e15d9d5f1657944e198c771dc08f222d9
 ir src/main/resources/transformations/Unique - Duplicate.ktr 51b6af420a9b8407d73cae161b992ba0379dcc463a2156669270346248eb4a96
-ir src/main/resources/transformations/VFS Configuration Sample.ktr 2c03f7b95dce6ee766467bccf76f8815be9a5ecf85cb4035984aef84e851ff47
+ir src/main/resources/transformations/VFS Configuration Sample.ktr 57944958194ac0c3beec0fb0aac737bb22905365a31c1e5c0b0d1bd3d57f5ada
 ir src/main/resources/transformations/Value Mapper - Same and new field.ktr e995514bd79630da8f9b2eb57ef0113aef069ee825a5f810530de389b0677f62
 ir src/main/resources/transformations/Web Services - Currency Converter.ktr b0bc2d5137ee94fbcbfe54ded0ecd7c99186d11f9b0d814f0c3a2d1b2b286412
 ir src/main/resources/transformations/Web Services - NOAA Latitude and Longitude.ktr a778116de375197793a6b10bddd791aabfa30783bc6e81ea01216d23ff8cd09a
 ir src/main/resources/transformations/Web services lookup - convert degrees Celsius to Farenheit.ktr eb0880846d5e48508a158eaa862d4f887b439db14cd382ede291919220449772
-ir src/main/resources/transformations/XBase - dBase.ktr d39d0d9918e87720386cdd6cd6b8a86b91c5143d18a2815cf1683a229fd173ca
+ir src/main/resources/transformations/XBase - dBase.ktr 0db1934324f48f7166b2f9730b96a6a65363bfb1f59a0ae0d9229f6122df904f
 ir src/main/resources/transformations/XML Add - Set attribute in specific element.ktr a980963e7f771e9539a0c57e00baa6cc9673136036bb356dbd32e257878935f7
-ir src/main/resources/transformations/XML Input Stream (StAX) Test 1 - Basic Tests.ktr 686bf47b6d48e581d2c8a9a6fcf87c1140105f942962c016582af4be30fa20fa
+ir src/main/resources/transformations/XML Input Stream (StAX) Test 1 - Basic Tests.ktr 4d4abb92c9814264e5645b81069284f1885e1e34712dd9a3737c1802311015bd
 ir src/main/resources/transformations/XML Input Stream (StAX) Test 5 - Performance Test Data for Element Blocks.ktr 496eaee29f08698aa0f2fb4ea6386f82e422cebf250bfb94f4157ee948a57f8c
-ir src/main/resources/transformations/YAML - Read file.ktr ec7b687564d768ffeb7058f07aed97766e614cc2d86bd60a61e2bd166c6c19a8
-ir src/main/resources/transformations/dynamic-table/populate table.ktr f29e6e2faf0bf5085c2505bc8a7a8765248cffa5d4f63d912e9ea5bfad2b8690
-ir src/main/resources/transformations/files/Unique Rows by Hashset - basic example.ktr 90f9db68ad29a43ab99c64f0c9b5e2924e4f4aa32ae327b6b91681a54b5dfcfe
+ir src/main/resources/transformations/YAML - Read file.ktr 0d8e949daf3b096fa0695203cc3bc7ce36a5b478ebe7ecd1a07ae032fa790938
+ir src/main/resources/transformations/dynamic-table/populate table.ktr e83e0f6dc5e0b16f6aaa34b7376a13e01297f74b57f2a3c4d7c8915885306942
+ir src/main/resources/transformations/files/Unique Rows by Hashset - basic example.ktr 63363173d513147b2312b2b163b9d76ada6ea132d7c64657424b5ceb67551648
 ir src/main/resources/transformations/job-executor/test-trans.ktr 7497177dba38bd9b6d2c2bbb1fd5bd2f1a99ed9bd16558b98975ccd9eff90f21
 ir src/main/resources/transformations/mapping/Mapping - use simple mapping.ktr fab75d1ffca602134e2d6067584983975aa914f91708750b333b987f6e31bd59
-ir src/main/resources/transformations/meta-inject/read_csv_file.ktr 3665034186af253764d54a7d55626503f786e4f80278240fa5c8382c305089d1
+ir src/main/resources/transformations/meta-inject/read_csv_file.ktr 5f4dc71bef546f4766ff29a28ad29aa5d46bdb14599f534492b45e9491a1c250
 ir src/main/resources/transformations/meta-inject/use_metainject_step.ktr 979b1b13dda6a8fde8c93fb4a82b6adbd56dc934655e37907b3a85c990988b11
-ir src/main/resources/transformations/metadata-injection-example/transformations/01_process_all_suppliers.ktr 4ad20b8e001b95c63e644d40d014422c751ec3bf104590f235f3507e1a24fa5d
-ir src/main/resources/transformations/metadata-injection-example/transformations/02_process_supplier.ktr 816a3c2b3a079553945ac62a6968c8d3ae3023a30915c11ed9e8395e1821d8bd
-ir src/main/resources/transformations/metadata-injection-example/transformations/03_process_supplier_file.ktr e6116caf617dc66ad4795d0bbc37b1b79cefc9caf39607a6332b5a3a96870f37
+ir src/main/resources/transformations/metadata-injection-example/transformations/01_process_all_suppliers.ktr ea692040042da31a315d69d988e76a0f8275e43d09dae18d7780f164b0747758
+ir src/main/resources/transformations/metadata-injection-example/transformations/02_process_supplier.ktr 864b834f8c71fc1a1d26a7ca4bd89e1b226b729d5cf159e201c0c9c26b764c8a
+ir src/main/resources/transformations/metadata-injection-example/transformations/03_process_supplier_file.ktr a31aa54cfb757be8a6858a3cc23216b37a300970b5b9f34eb9b023ad5e2f1428
 ir src/main/resources/transformations/real-time-streaming/SingleThreaderTestOverlapping.ktr a8e615eee18f9fa853923f427626b7838104237749a73cf7036315d67ef77669
-ir src/main/resources/transformations/transformation-executor/trans-executor-child.ktr f04fcfde5e78ec78a30d4e85c7b1f7e9a9522f2b191801439be84b5d7c69e954
-ir src/main/resources/transformations/transformation-executor/trans-executor-parent.ktr daaeb9c203ea605b806f4cea43b8986c9b8fc7818e32629341a5f69f5e0b51d0
+ir src/main/resources/transformations/transformation-executor/trans-executor-child.ktr 502230ac05afb6c06e8ed6a3cb2b0cb51b3061b3657a0902f4bc68d511211a78
+ir src/main/resources/transformations/transformation-executor/trans-executor-parent.ktr d336ba075bb5f3b8f34381b726e871827b679a98907d8dcf5ba45a7a5e957f26

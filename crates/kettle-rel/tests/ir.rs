@@ -341,3 +341,30 @@ public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws K
     let priority = &items.iter().find(|(n, _)| n == "priority").unwrap().1;
     assert!(priority.sql().contains("'big'"), "{}", priority.sql());
 }
+
+/// RFC 0204 amendment: a step with no input says why — a file input, a run-time value, or no hop.
+#[test]
+fn a_step_without_input_says_what_it_is() {
+    let body = r#"
+      <step><name>file</name><type>TextFileInput</type></step>
+      <step><name>csv</name><type>CsvInput</type></step>
+      <step><name>vars</name><type>GetVariable</type></step>
+      <step><name>info</name><type>SystemInfo</type></step>
+      <step><name>result</name><type>RowsFromResult</type></step>
+      <step><name>alone</name><type>Constant</type></step>"#;
+    let ir = ir_of(&[("t.ktr", ktr(body, &[]))], "t.ktr");
+    let reason = |step: &str| match &node(&ir, step).op {
+        Op::Gap { reason } => reason.clone(),
+        op => panic!("{step}: {op:?}"),
+    };
+    for s in ["file", "csv"] {
+        assert_eq!(reason(s), "file inputs are not translated yet (RFC 0279)");
+    }
+    for s in ["vars", "info", "result"] {
+        assert_eq!(
+            reason(s),
+            "run-time values are not translated yet (RFC 0285)"
+        );
+    }
+    assert_eq!(reason("alone"), "no enabled hop leads into the step");
+}

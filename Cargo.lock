@@ -1282,7 +1282,7 @@ dependencies = [
  "ekos-simulation",
  "ekos-sql-dialect-sdk",
  "ekos-sqlgen",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?branch=main)",
+ "ekos-talend 1.6.1",
  "fs4 0.8.4",
  "hex",
  "rand 0.8.8",
@@ -1558,7 +1558,7 @@ dependencies = [
  "ekos-lakehouse-silver",
  "ekos-lakehouse-talend-dbt",
  "ekos-lakehouse-talend-rel",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?rev=859708c427cff150495084de8fdf7cbb43a53af5)",
+ "ekos-talend 1.8.3",
  "serde",
  "serde_json",
  "tempfile",
@@ -1633,7 +1633,7 @@ dependencies = [
  "ekos-recovery",
  "ekos-semantic",
  "ekos-sql-dialect-sdk",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?rev=859708c427cff150495084de8fdf7cbb43a53af5)",
+ "ekos-talend 1.8.3",
  "postgres",
  "reqwest",
  "serde",
@@ -1745,10 +1745,11 @@ dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
  "ekos-lakehouse-talend-rel",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?rev=859708c427cff150495084de8fdf7cbb43a53af5)",
+ "ekos-talend 1.8.3",
  "roxmltree",
  "serde",
  "serde_json",
+ "serde_yaml",
  "sqlparser",
  "zip",
 ]
@@ -1759,7 +1760,7 @@ version = "0.1.1"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?rev=859708c427cff150495084de8fdf7cbb43a53af5)",
+ "ekos-talend 1.8.3",
  "serde_json",
  "sqlparser",
 ]
@@ -2454,7 +2455,7 @@ dependencies = [
  "async-trait",
  "ekos-artifact",
  "ekos-observation-sdk",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?branch=main)",
+ "ekos-talend 1.6.1",
  "hex",
  "serde_json",
  "sha2 0.10.9",
@@ -2509,7 +2510,7 @@ dependencies = [
  "ekos-plugin-sql-dialect-trino",
  "ekos-semantic",
  "ekos-sql-dialect-sdk",
- "ekos-talend 1.6.1 (git+https://github.com/alexeyban/EKOS?branch=main)",
+ "ekos-talend 1.6.1",
  "glob",
  "hex",
  "oxc_allocator",
@@ -2660,8 +2661,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-talend"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?rev=859708c427cff150495084de8fdf7cbb43a53af5#859708c427cff150495084de8fdf7cbb43a53af5"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87#172e8930537b185f932e98b7ba7b346500f57b87"
 dependencies = [
  "roxmltree",
  "serde",

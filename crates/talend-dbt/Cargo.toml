@@ -21,3 +21,4 @@ serde_json.workspace = true
 sqlparser = { workspace = true, features = ["visitor"] }
 
 [dev-dependencies]
+serde_yaml.workspace = true

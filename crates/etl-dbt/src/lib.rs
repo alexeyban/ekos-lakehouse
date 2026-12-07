@@ -2,6 +2,7 @@
 //! 0268, moved from `pentaho-dbt`): resolving a job's tables against the lakehouse plan, rewriting
 //! PostgreSQL source SQL for Trino, and the checks every generated model goes through.
 
+pub mod cascade;
 pub mod catalog;
 pub mod draft;
 pub mod pgsql;

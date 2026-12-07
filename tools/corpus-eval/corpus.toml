@@ -3,7 +3,6 @@
 # `licence` is the licence file found at that commit ("none" = no licence file: never quoted in
 # public material, counts and table names only). `role`: corpus | fixture (EKOS Talend fixtures).
 # `path`: only this directory of the checkout is the project.
-# `relay`: read job items of the export layout as if they were under process/ (until D4, S2).
 [[project]]
 name    = "ovirt-dwh"
 repo    = "oVirt/ovirt-dwh"
@@ -35,7 +34,6 @@ commit  = "570a00ce4ff3e2d05e61e654cdb46fb5dd4f272d"
 engine  = "talend"
 role    = "corpus"
 licence = "MIT"
-relay   = true
 
 [[project]]
 name    = "packt-talend-getting-started"

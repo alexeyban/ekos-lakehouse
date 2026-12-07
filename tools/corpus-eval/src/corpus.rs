@@ -39,10 +39,6 @@ pub struct Entry {
     /// The licence file found at `commit`, or `none`: a project without one is never quoted in
     /// public material.
     pub licence: String,
-    /// Read the project's export layout as if its job items were under `process/` — the
-    /// workaround for defect D4 (RFC 0278), removed when the reader finds them itself.
-    #[serde(default)]
-    pub relay: bool,
     /// Only this directory of the checkout is the project (e.g. `assemblies/samples` of
     /// `pentaho-kettle`: the rest is the engine's own test resources).
     #[serde(default)]
@@ -112,9 +108,6 @@ impl Corpus {
             }) {
                 anyhow::bail!("{}: `path` is a relative path inside the checkout", e.name);
             }
-            if e.relay && e.engine != Engine::Talend {
-                anyhow::bail!("{}: `relay` applies to Talend projects only", e.name);
-            }
         }
         Ok(())
     }
@@ -151,7 +144,7 @@ mod tests {
         assert!(Corpus::parse(&entry("path = \"../elsewhere\"\n")).is_err());
         assert!(
             Corpus::parse(&entry("relay = true\n")).is_err(),
-            "relay is Talend only"
+            "relay is gone since the reader finds every job item (D4)"
         );
         assert!(Corpus::parse(&entry("").replace("MIT", " ")).is_err());
         assert!(Corpus::parse(&entry("unknown = 1\n")).is_err());

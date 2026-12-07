@@ -1,6 +1,6 @@
 //! The checks a generated model passes before it is written enabled (EKOS RFC 0268 §Gates 2–3).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{Expr, visit_expressions};
@@ -152,6 +152,40 @@ pub fn invented(sql: &str, known: &BTreeSet<String>) -> Option<String> {
     found
 }
 
+/// The relation a model builds: its `schema` and `alias` configs, else its name.
+fn relation(name: &str, sql: &str) -> (String, String) {
+    let cfg = |key: &str| {
+        let pat = format!("{key}='");
+        let i = sql.find(&pat)? + pat.len();
+        Some(sql[i..i + sql[i..].find('\'')?].to_string())
+    };
+    (
+        cfg("schema").unwrap_or_default(),
+        cfg("alias").unwrap_or_else(|| name.to_string()),
+    )
+}
+
+/// Gate: one database relation per enabled model (EKOS RFC 0268 amendment, D2). `models` are
+/// the enabled models, by name; of two on one relation the later is returned, with the first,
+/// to be disabled — a layout bug then costs one model instead of the whole project.
+pub fn one_relation_per_model(models: &[(String, String)]) -> Vec<(String, String)> {
+    let mut sorted: Vec<&(String, String)> = models.iter().collect();
+    sorted.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut owner: BTreeMap<(String, String), &str> = BTreeMap::new();
+    let mut out = Vec::new();
+    for (name, sql) in sorted {
+        match owner.get(&relation(name, sql)) {
+            // The same name is the same file, one dbt node: not two relations.
+            Some(first) if *first == name.as_str() => {}
+            Some(first) => out.push((name.clone(), first.to_string())),
+            None => {
+                owner.insert(relation(name, sql), name);
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -193,5 +227,40 @@ mod tests {
         assert_eq!(invented(bad, &known).as_deref(), Some("zz"));
         let inc = "SELECT * FROM (SELECT \"a\" FROM m) AS u\n{% if is_incremental() %}WHERE (\"a\") IN (SELECT \"a\" FROM {{ this }}){% else %}WHERE FALSE{% endif %}";
         assert_eq!(invented(inc, &known), None);
+    }
+
+    #[test]
+    fn two_models_on_one_relation_disable_the_later() {
+        let m = |name: &str, cfg: &str| {
+            (
+                name.to_string(),
+                format!("{{{{ config({cfg}) }}}}\nSELECT 1\n"),
+            )
+        };
+        let models = vec![
+            m(
+                "a",
+                "materialized='table', schema='gold_talend', alias='dim_x'",
+            ),
+            m(
+                "b",
+                "materialized='table', schema='gold_talend', alias='dim_x'",
+            ),
+            m(
+                "c",
+                "materialized='table', schema='gold_talend', alias='dim_y'",
+            ),
+            m("d", "materialized='view'"),
+            m("e", "materialized='table', schema='other', alias='dim_x'"),
+            // Two report rows of one model (one file): one relation, nothing to disable.
+            m(
+                "c",
+                "materialized='table', schema='gold_talend', alias='dim_y'",
+            ),
+        ];
+        assert_eq!(
+            one_relation_per_model(&models),
+            vec![("b".to_string(), "a".to_string())]
+        );
     }
 }

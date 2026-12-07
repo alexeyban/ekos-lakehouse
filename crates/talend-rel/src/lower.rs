@@ -950,15 +950,26 @@ impl Builder<'_> {
         {
             fields.push(Field::new(PATH, KType::String));
         }
-        let file = param(c, "FILENAME")
-            .map(|f| self.job.fold(f).text)
-            .unwrap_or_default();
+        let masks = self.list_masks(param(c, "FILENAME").unwrap_or_default());
+        // A name with no value at design time (empty, the text `null`, an unset context
+        // variable) names no file: a gap and a question, never a source (EKOS RFC 0268 amendment, D3).
+        let folded = param(c, "FILENAME").map(|f| self.job.fold(f));
+        if masks.is_none() && !folded.as_ref().is_some_and(has_design_time_value) {
+            let raw = param(c, "FILENAME").unwrap_or_default();
+            self.gap(
+                c,
+                "",
+                Vec::new(),
+                format!("{NO_FILE_NAME}`{raw}` has no value at design time"),
+            );
+            return;
+        }
+        let file = folded.map(|f| f.text).unwrap_or_default();
         // The current file of a `tFileList`: every file its masks match, so the landed table is
         // named by those masks (`ICOM_*_TYPE_CLIENT.csv`), not by the expression, which is the same
         // text in every job that iterates a list (EKOS RFC 0268 phase 3).
-        let base = self
-            .list_masks(param(c, "FILENAME").unwrap_or_default())
-            .unwrap_or_else(|| file.rsplit(['/', '\\']).next().unwrap_or(&file).to_string());
+        let base =
+            masks.unwrap_or_else(|| file.rsplit(['/', '\\']).next().unwrap_or(&file).to_string());
         let t = TableRef {
             connection: None,
             schema: Some("files".into()),
@@ -3614,4 +3625,21 @@ fn simple_ref(expr: &str, inputs: &[String]) -> Option<(String, String)> {
     let (q, col) = e.split_once('.')?;
     let ident = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     (inputs.iter().any(|i| i == q) && ident(col)).then(|| (q.to_string(), col.to_string()))
+}
+
+/// How the gap of a file input whose name has no design-time value begins (EKOS RFC 0268
+/// amendment, D3); `talend-dbt` asks which file it reads.
+pub const NO_FILE_NAME: &str = "the file name ";
+
+/// Whether a folded file name names a file: some literal text other than `null` once its holes
+/// are taken out, or a hole that is not a `context.` variable (a run-time value such as
+/// `globalMap.get(…)` is still a name a reviewer can map).
+fn has_design_time_value(f: &ekos_talend::Folded) -> bool {
+    let mut literal = f.text.clone();
+    for h in &f.holes {
+        literal = literal.replace(&format!("{{{{{h}}}}}"), "");
+    }
+    let literal = literal.trim();
+    !(literal.is_empty() || literal.eq_ignore_ascii_case("null"))
+        || f.holes.iter().any(|h| !h.starts_with("context."))
 }

@@ -279,3 +279,139 @@ fn every_enabled_model_has_the_header_and_no_jinja_outside_dbt_forms() {
     assert!(t.files.contains_key("talend/shop/translation.json"));
     assert!(t.files["proposals/talend-shop.md"].contains("not verified by execution"));
 }
+
+fn out_in(name: &str, schema: &str, table: &str) -> String {
+    node(
+        "tPostgresqlOutput",
+        name,
+        &format!(
+            "{}{}{}{}{}",
+            param("TABLE", &format!("\"{table}\"")),
+            param("SCHEMA_DB", &format!("\"{schema}\"")),
+            param("DATA_ACTION", "INSERT"),
+            param("TABLE_ACTION", "CLEAR"),
+            meta(&[("id", "id_Integer", true), ("qty", "id_Integer", false)])
+        ),
+    )
+}
+
+fn alias_of(t: &Translation, name: &str) -> String {
+    let sql = &t.files[&model(t, name).path];
+    let i = sql.find("alias='").expect("an alias") + "alias='".len();
+    sql[i..i + sql[i..].find('\'').unwrap()].to_string()
+}
+
+/// RFC 0268 amendment (D2): one table name in two schemas keeps each schema in its alias, so two
+/// enabled models are never one relation; a table in one schema keeps its plain alias.
+#[test]
+fn one_table_name_in_two_schemas_is_two_relations() {
+    let one = |path: &str, schema: &str, table: &str| {
+        job(
+            path,
+            &[
+                input("tDBInput_1", "orders"),
+                out_in("tDBOutput_1", schema, table),
+                link("row1", "tDBInput_1", "tDBOutput_1"),
+            ]
+            .concat(),
+        )
+    };
+    let files = [
+        one("process/jStg_0.1.item", "STG", "DIM_X"),
+        one("process/jOds_0.1.item", "ODS", "DIM_X"),
+        one("process/jOnly_0.1.item", "ODS", "DIM_Y"),
+    ];
+    let t = translate(
+        &read_project("", &files),
+        &lakehouse(),
+        &Settings {
+            project: "Shop".into(),
+            ..Settings::default()
+        },
+    );
+    assert_eq!(
+        alias_of(&t, "talend__shop__jstg__tdboutput_1"),
+        "stg__dim_x"
+    );
+    assert_eq!(
+        alias_of(&t, "talend__shop__jods__tdboutput_1"),
+        "ods__dim_x"
+    );
+    assert_eq!(alias_of(&t, "talend__shop__jonly__tdboutput_1"), "dim_y");
+    for n in ["jstg", "jods", "jonly"] {
+        assert!(model(&t, &format!("talend__shop__{n}__tdboutput_1")).enabled);
+    }
+}
+
+fn file_input(name: &str, filename: &str) -> String {
+    node(
+        "tFileInputDelimited",
+        name,
+        &format!(
+            "{}{}",
+            param("FILENAME", filename),
+            meta(&[("id", "id_Integer", false), ("qty", "id_Integer", false)])
+        ),
+    )
+}
+
+/// RFC 0268 amendment (D3): a file name with no design-time value is a question, not a source,
+/// and every name written in YAML is quoted.
+#[test]
+fn a_file_name_without_a_value_is_a_question_not_a_source() {
+    let body = [
+        r#"<context name="Default"><contextParameter name="url" type="id_String" value="null"/></context>"#.to_string(),
+        file_input("tFileInputDelimited_1", "context.missing"),
+        file_input("tFileInputDelimited_2", "context.url"),
+        file_input("tFileInputDelimited_3", "\"/data/in: a #1.csv\""),
+        output("tDBOutput_1", "a", "INSERT", true),
+        output("tDBOutput_2", "b", "INSERT", true),
+        output("tDBOutput_3", "c", "INSERT", true),
+        link("row1", "tFileInputDelimited_1", "tDBOutput_1"),
+        link("row2", "tFileInputDelimited_2", "tDBOutput_2"),
+        link("row3", "tFileInputDelimited_3", "tDBOutput_3"),
+    ]
+    .concat();
+    let files = [ProjectFile {
+        path: "process/jFiles_0.1.item".into(),
+        text: format!(
+            r#"<talendfile:ProcessType xmlns:talendfile="platform:/resource/org.talend.model/model/TalendFile.xsd" defaultContext="Default">{body}</talendfile:ProcessType>"#
+        ),
+    }];
+    let t = translate(
+        &read_project("", &files),
+        &lakehouse(),
+        &Settings {
+            project: "Shop".into(),
+            ..Settings::default()
+        },
+    );
+    let yml = &t.files["dbt/models/silver/talend/shop/_sources.yml"];
+    let doc: serde_yaml::Value = serde_yaml::from_str(yml).expect("valid YAML");
+    let tables = doc["sources"][0]["tables"].as_sequence().unwrap();
+    let names: Vec<&str> = tables.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    assert_eq!(names, vec!["in_a_1_csv"], "{yml}");
+    assert!(
+        tables[0]["description"]
+            .as_str()
+            .unwrap()
+            .contains("in: a #1.csv"),
+        "{yml}"
+    );
+    assert!(
+        yml.contains("- name: \"in_a_1_csv\""),
+        "names are quoted: {yml}"
+    );
+    for c in ["tFileInputDelimited_1", "tFileInputDelimited_2"] {
+        assert!(
+            t.report
+                .questions
+                .iter()
+                .any(|q| q.component == c && q.kind == "file" && q.question.contains("which file")),
+            "{c}: {:?}",
+            t.report.questions
+        );
+    }
+    assert!(!model(&t, "talend__shop__jfiles__tdboutput_1").enabled);
+    assert!(model(&t, "talend__shop__jfiles__tdboutput_3").enabled);
+}

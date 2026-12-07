@@ -23,10 +23,10 @@ cargo test -p ekos-lakehouse-corpus-eval                       # the dbt parse g
 | `talend <dir>` / `pentaho <dir> [--pg-mode]` | one directory outside the list, one JSON line per project |
 | `rootcause <out>` | Pentaho root causes vs cascades of the reports under `<out>` |
 | `dbt-parse <out>` | `dbt parse` of every package under `<out>` |
-| `compare <old> <new>` | exit 1 when a project is missing, panics, reads or translates less, enables fewer models, or stops passing `dbt parse` |
+| `compare <old> <new>` | exit 1 when a project is missing, panics, reads or translates less, enables fewer models, or stops passing `dbt parse` (a package that failed `dbt parse` and passes now: fewer models or translated components are listed, not failed — the old counts were models dbt refused) |
 
 `--pg-mode` (and the `pentaho-pg/…` rows) treat every connection as PostgreSQL, in memory: what the
 translator would do once every engine has a lakehouse source (RFC 0280).
 
-`known-dbt-parse-failures.txt` lists the corpus packages that do not parse today. The gate fails on
-an unlisted failure and on a listed package that parses: the list only shrinks.
+`known-dbt-parse-failures.txt` lists the corpus packages that do not parse. Empty since S2 (every corpus
+package parses); the gate fails on an unlisted failure and on a listed package that parses: the list only shrinks.

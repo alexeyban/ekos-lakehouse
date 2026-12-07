@@ -419,7 +419,7 @@ impl Builder<'_> {
         inputs: &[Input],
     ) -> Result<NodeId, Gap> {
         match inputs {
-            [] => Err(Gap::new("the step has no input")),
+            [] => Err(Self::no_input_gap(step)),
             [one] => Ok(one.node),
             many => {
                 let first = self.ir.nodes[many[0].node].schema.clone();
@@ -450,6 +450,18 @@ impl Builder<'_> {
                 ))
             }
         }
+    }
+
+    /// Why a step that needs an input has none (RFC 0204 amendment): most are sources this
+    /// translator does not read yet, which «no input» would wrongly blame on the graph.
+    pub(crate) fn no_input_gap(step: &Step) -> Gap {
+        Gap::new(match step.type_id.as_str() {
+            "GetVariable" | "SystemInfo" | "RowsFromResult" | "BlockUntilStepsFinish" => {
+                "run-time values are not translated yet (RFC 0285)"
+            }
+            _ if step.category == Category::File => "file inputs are not translated yet (RFC 0279)",
+            _ => "no enabled hop leads into the step",
+        })
     }
 
     /// Why a step of this category is not translated.

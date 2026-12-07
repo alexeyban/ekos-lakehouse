@@ -19,9 +19,14 @@ impl Diff {
     }
 }
 
-/// `better` is "new > old" for a count that should grow.
-fn judge(d: &mut Diff, key: &str, what: &str, old: usize, new: usize) {
-    if new < old {
+/// `better` is "new > old" for a count that should grow. `excused`: a drop is listed under
+/// `other`, not a regression (a package dbt refused that parses now: RFC 0278 amendment, S2).
+fn judge(d: &mut Diff, key: &str, what: &str, old: usize, new: usize, excused: bool) {
+    if new < old && excused {
+        d.other.push(format!(
+            "{key}: {what} {old} → {new} (the old package did not pass dbt parse)"
+        ));
+    } else if new < old {
         d.regressions.push(format!("{key}: {what} {old} → {new}"));
     } else if new > old {
         d.improvements.push(format!("{key}: {what} {old} → {new}"));
@@ -33,6 +38,9 @@ fn judge(d: &mut Diff, key: &str, what: &str, old: usize, new: usize) {
 /// - reads fewer jobs or components;
 /// - has fewer translated components or steps, or fewer enabled models in any layer;
 /// - no longer passes `dbt parse`.
+///
+/// When the old package failed `dbt parse` and the new one passes, fewer translated components or
+/// enabled models are listed under `other`: the old numbers counted models dbt refused to load.
 pub fn compare(old: &Scoreboard, new: &Scoreboard) -> Diff {
     let mut d = Diff::default();
     for (key, o) in &old.projects {
@@ -46,9 +54,19 @@ pub fn compare(old: &Scoreboard, new: &Scoreboard) -> Diff {
             (Some(_), None) => d.improvements.push(format!("{key}: no longer panics")),
             _ => {}
         }
-        judge(&mut d, key, "jobs", o.jobs, n.jobs);
-        judge(&mut d, key, "components", o.components, n.components);
-        judge(&mut d, key, "translated", o.translated, n.translated);
+        let now_parses = !o.dbt_parse.passed()
+            && !matches!(o.dbt_parse, crate::score::DbtParse::Skipped)
+            && n.dbt_parse.passed();
+        judge(&mut d, key, "jobs", o.jobs, n.jobs, false);
+        judge(&mut d, key, "components", o.components, n.components, false);
+        judge(
+            &mut d,
+            key,
+            "translated",
+            o.translated,
+            n.translated,
+            now_parses,
+        );
         for (layer, c) in &o.models {
             let now = n.models.get(layer).map_or(0, |c| c.enabled);
             judge(
@@ -57,6 +75,7 @@ pub fn compare(old: &Scoreboard, new: &Scoreboard) -> Diff {
                 &format!("enabled {layer} models"),
                 c.enabled,
                 now,
+                now_parses,
             );
         }
         for (layer, c) in &n.models {
@@ -182,6 +201,36 @@ mod tests {
         assert!(d.passed());
         assert_eq!(d.improvements, vec!["talend/x/P: translated 20 → 25"]);
         assert_eq!(d.other, vec!["pentaho/y: new project"]);
+    }
+
+    #[test]
+    fn fewer_models_once_a_refused_package_parses_is_not_a_regression() {
+        // RFC 0278 amendment (S2): the old counts were models dbt refused to load.
+        let mut old = base();
+        old.dbt_parse = DbtParse::Fail("Compilation Error".into());
+        let mut fixed = base();
+        fixed.translated -= 2;
+        fixed.models.get_mut("gold").unwrap().enabled -= 1;
+        let d = compare(&board(old.clone()), &board(fixed.clone()));
+        assert!(d.passed(), "{d:?}");
+        assert!(
+            d.other.iter().any(|o| o.contains("translated 20 → 18")),
+            "{d:?}"
+        );
+        assert!(
+            d.other
+                .iter()
+                .any(|o| o.contains("enabled gold models 4 → 3")),
+            "{d:?}"
+        );
+        assert!(
+            d.improvements
+                .iter()
+                .any(|i| i.contains("dbt parse passes now"))
+        );
+        // Still failing: no exception.
+        fixed.dbt_parse = DbtParse::Fail("other".into());
+        assert!(!compare(&board(old), &board(fixed)).passed());
     }
 
     #[test]

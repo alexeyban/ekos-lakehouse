@@ -264,6 +264,8 @@ struct Shared<'a> {
     writers: &'a BTreeMap<TableKey, Vec<String>>,
     read_tables: &'a BTreeSet<TableKey>,
     unions: &'a mut Vec<Union>,
+    /// Table names written in more than one schema: their gold aliases keep the schema.
+    qualified: &'a BTreeSet<String>,
 }
 
 fn gold_name(pkg: &str, job: &str, component: &str) -> String {
@@ -348,6 +350,20 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
             }
         }
     }
+    // One gold schema holds every target: a table name written in two schemas (`STG.DIM_X`,
+    // `ODS.DIM_X`) would be one relation twice, which dbt refuses (EKOS RFC 0268 amendment, D2).
+    let mut schemas_of: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
+    for k in by_table.keys() {
+        schemas_of
+            .entry(slug(&k.2))
+            .or_default()
+            .insert((k.0.clone(), k.1.clone()));
+    }
+    let qualified: BTreeSet<String> = schemas_of
+        .into_iter()
+        .filter(|(_, s)| s.len() > 1)
+        .map(|(t, _)| t)
+        .collect();
     let mut unions = rejects_unions(&lowered, &by_table, &pkg, s);
     let mut written: BTreeMap<TableKey, (String, Vec<Field>)> = BTreeMap::new();
     let mut writers: BTreeMap<TableKey, Vec<String>> = BTreeMap::new();
@@ -414,6 +430,7 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
             writers: &writers,
             read_tables: &read_tables,
             unions: &mut unions,
+            qualified: &qualified,
         };
         translate_job(
             l,
@@ -525,36 +542,42 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
             );
         }
     }
-    // dbt refuses an enabled model that reads a disabled one: disable readers until none is left.
+    // Gate: one database relation per enabled model (EKOS RFC 0268 amendment, D2).
+    let enabled: Vec<(String, String)> = report
+        .models
+        .iter()
+        .filter(|m| m.enabled && m.layer != Layer::Snapshot)
+        .filter_map(|m| Some((m.name.clone(), files.get(&m.path)?.clone())))
+        .collect();
+    for (name, first) in gates::one_relation_per_model(&enabled) {
+        disable_in(
+            &mut report,
+            &mut files,
+            &name,
+            &format!("builds the same relation as `{first}`"),
+        );
+    }
+    // dbt refuses an enabled model that reads a disabled one: disable readers until none is left
+    // (the rule `pentaho-dbt` shares, EKOS RFC 0204 amendment).
     loop {
-        let disabled: BTreeSet<String> = report
-            .models
-            .iter()
-            .filter(|m| !m.enabled)
-            .map(|m| m.name.clone())
-            .collect();
-        let readers: Vec<(String, String)> = report
-            .models
-            .iter()
-            .filter(|m| m.enabled)
-            .filter_map(|m| {
-                let sql = files.get(&m.path)?;
-                refs(sql)
-                    .into_iter()
-                    .find(|r| disabled.contains(r))
-                    .map(|r| (m.name.clone(), r))
-            })
-            .collect();
-        if readers.is_empty() {
+        let round = ekos_lakehouse_etl_dbt::cascade::readers_of_disabled(&files);
+        if round.is_empty() {
             break;
         }
-        for (name, read) in readers {
-            disable_in(
-                &mut report,
-                &mut files,
-                &name,
-                &format!("reads `{read}`, which is disabled"),
-            );
+        for (path, read) in round {
+            let name = report
+                .models
+                .iter()
+                .find(|m| m.path == path)
+                .map(|m| m.name.clone());
+            let why = ekos_lakehouse_etl_dbt::cascade::reason(&read);
+            match name {
+                Some(name) => disable_in(&mut report, &mut files, &name, &why),
+                None => {
+                    let sql = files.get(&path).cloned().unwrap_or_default();
+                    files.insert(path, disable(&sql, &[why]));
+                }
+            }
         }
     }
     // Key tests, for the models still enabled.
@@ -566,7 +589,7 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
         let yml = by_job.entry(jslug.clone()).or_default();
         yml.push_str(&format!(
             "  - name: {}\n    description: {}\n    columns:\n",
-            m.name,
+            yaml_name(&m.name),
             quote_str(&gates::inert(desc))
         ));
         // One key column is unique on its own; several are unique only together.
@@ -576,7 +599,10 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
             "[not_null]"
         };
         for c in keys {
-            yml.push_str(&format!("      - name: {c}\n        tests: {t}\n"));
+            yml.push_str(&format!(
+                "      - name: {}\n        tests: {t}\n",
+                yaml_name(c)
+            ));
         }
     }
     for (jslug, yml) in by_job {
@@ -593,7 +619,8 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
         );
         for (name, file) in &report.files {
             yml.push_str(&format!(
-                "      - name: {name}\n        description: {}\n",
+                "      - name: {}\n        description: {}\n",
+                yaml_name(name),
                 quote_str(&gates::inert(&format!("Talend reads `{file}`")))
             ));
         }
@@ -613,6 +640,13 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
         proposal::markdown(&report),
     );
     Translation { files, report }
+}
+
+/// A name in the YAML this crate writes, always double-quoted: an unquoted `null`, `yes` or
+/// `on` would be read as something else (EKOS RFC 0268 amendment, D3). JSON's string syntax is
+/// YAML's double-quoted scalar.
+fn yaml_name(name: &str) -> String {
+    serde_json::to_string(name).expect("a string serializes")
 }
 
 /// Disables model `name` of a translation with `reason` (a gate run outside this crate: Trino's
@@ -984,6 +1018,19 @@ fn translate_job(
     };
     for (c, why) in &l.skipped {
         report.skipped.push((format!("{job}:{c}"), why.clone()));
+    }
+    // A file input whose name has no design-time value: which file is it? (RFC 0268 amendment, D3)
+    for n in &ir.nodes {
+        if let Op::Gap { reason } = &n.op
+            && reason.starts_with(ekos_lakehouse_talend_rel::lower::NO_FILE_NAME)
+        {
+            question(
+                report,
+                &n.step,
+                "file",
+                format!("which file does `{}` read? {reason}", n.step),
+            );
+        }
     }
     for g in &l.patterns.groups {
         let rule = match g.kind {
@@ -1423,6 +1470,9 @@ fn translate_job(
         let target_key = key(&sink.target);
         let file = sink.target.schema.as_deref() == Some("files");
         let mut alias = slug(&sink.target.table);
+        if shared.qualified.contains(&alias) {
+            alias = format!("{}__{alias}", slug(&target_key.1));
+        }
         if union_at.is_none() && !aliases.insert(format!("{}.{alias}", target_key.1)) {
             alias = format!("{alias}__{}", slug(&n.step));
         }

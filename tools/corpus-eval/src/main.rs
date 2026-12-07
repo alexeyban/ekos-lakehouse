@@ -141,7 +141,7 @@ fn one_dir(a: &Args, engine: &str) -> anyhow::Result<ExitCode> {
     let engine = engine.to_string();
     with_big_stack(move || {
         let runs = if engine == "talend" {
-            talend::projects(&dir, false)
+            talend::projects(&dir)
                 .into_iter()
                 .map(|(rel, files)| talend::run(&rel, &files))
                 .collect()

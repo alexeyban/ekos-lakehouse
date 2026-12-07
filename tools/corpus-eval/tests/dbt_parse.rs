@@ -75,7 +75,7 @@ fn the_talend_fixtures_parse() {
         ran += 1;
         let dbt = dbt.clone();
         let fails = with_big_stack(move || {
-            let runs = talend::projects(Path::new(&dir), false)
+            let runs = talend::projects(Path::new(&dir))
                 .into_iter()
                 .map(|(rel, files)| talend::run(&rel, &files))
                 .collect();

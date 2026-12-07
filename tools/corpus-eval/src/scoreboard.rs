@@ -124,7 +124,7 @@ fn record(
 fn score_entry(board: &mut Scoreboard, opts: &Options, e: &Entry, root: &Path) {
     match e.engine {
         Engine::Talend => {
-            for (rel, files) in talend::projects(root, e.relay) {
+            for (rel, files) in talend::projects(root) {
                 let run = talend::run(&rel, &files);
                 let key = format!("talend/{}/{}", e.name, run.name);
                 record(board, opts, e.role, "talend", key, run);

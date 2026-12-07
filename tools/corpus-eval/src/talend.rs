@@ -53,17 +53,8 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// The export layout's job folders, read as if they were under `process/` (`relay = true`; the
-/// D4 workaround of RFC 0278): `chapter…Completed/<item>` → `process/chapter…Completed/<item>`.
-fn relaid(rel: &str) -> Option<String> {
-    let (dir, file) = rel.split_once('/')?;
-    let item = file.ends_with(".item") || file.ends_with(".properties");
-    (dir.starts_with("chapter") && dir.ends_with("Completed") && !file.contains('/') && item)
-        .then(|| format!("process/{rel}"))
-}
-
 /// Every project under `root`, with the files its reader takes, in path order.
-pub fn projects(root: &Path, relay: bool) -> Vec<(String, Vec<ProjectFile>)> {
+pub fn projects(root: &Path) -> Vec<(String, Vec<ProjectFile>)> {
     let mut files = Vec::new();
     walk(root, &mut files);
     let mut out = Vec::new();
@@ -82,11 +73,6 @@ pub fn projects(root: &Path, relay: bool) -> Vec<(String, Vec<ProjectFile>)> {
                     .ok()?
                     .to_string_lossy()
                     .replace('\\', "/");
-                let rel = if relay {
-                    relaid(&rel).unwrap_or(rel)
-                } else {
-                    rel
-                };
                 (role(&rel) != Role::Other).then_some(())?;
                 let bytes = std::fs::read(p).ok()?;
                 Some(ProjectFile {
@@ -229,22 +215,5 @@ pub fn run(rel: &str, files: &[ProjectFile]) -> Run {
             files: t.files.into_iter().collect(),
             report_json,
         }),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::relaid;
-
-    #[test]
-    fn relay_moves_only_completed_chapter_items() {
-        assert_eq!(
-            relaid("chapter3Completed/job_0.1.item").as_deref(),
-            Some("process/chapter3Completed/job_0.1.item")
-        );
-        assert_eq!(relaid("chapter3/job_0.1.item"), None);
-        assert_eq!(relaid("chapter3Completed/sub/job_0.1.item"), None);
-        assert_eq!(relaid("chapter3Completed/readme.txt"), None);
-        assert_eq!(relaid("talend.project"), None);
     }
 }

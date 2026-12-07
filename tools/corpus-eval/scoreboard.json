@@ -3,8 +3,8 @@
   "totals": {
     "talend": {
       "projects": 91,
-      "translated": 1971,
-      "of": 3407
+      "translated": 2048,
+      "of": 3520
     },
     "pentaho_pg": {
       "projects": 13,
@@ -18,18 +18,18 @@
     },
     "dbt_parse": {
       "pentaho": {
-        "pass": 8,
-        "fail": 5,
+        "pass": 13,
+        "fail": 0,
         "skipped": 0
       },
       "pentaho-pg": {
-        "pass": 7,
-        "fail": 6,
+        "pass": 13,
+        "fail": 0,
         "skipped": 0
       },
       "talend": {
-        "pass": 95,
-        "fail": 4,
+        "pass": 99,
+        "fail": 0,
         "skipped": 0
       }
     },
@@ -113,8 +113,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          338
+          "no enabled hop leads into the step",
+          179
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          131
         ],
         [
           "field `…` is not in the step's input",
@@ -131,6 +135,10 @@
         [
           "connection `…` is not defined in the file or shared.xml",
           32
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          28
         ],
         [
           "connection `…` is not defined",
@@ -163,14 +171,6 @@
         [
           "Row normaliser is not translated yet",
           4
-        ],
-        [
-          "the expression `…`",
-          4
-        ],
-        [
-          "function adddate(…) has no checked Trino equivalent",
-          3
         ]
       ],
       "models": {
@@ -180,13 +180,11 @@
         },
         "silver": {
           "total": 389,
-          "enabled": 368
+          "enabled": 324
         }
       },
       "gate_hits": 37,
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.pentaho__breadboard__jde_mdw_work_orders__jde_work_order_variance' (models/silver/pentaho/breadboard/pentaho__breadboard__jde_mdw_work_orders__jde_work_order_variance.sql) depends on a node na"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho-pg/cgiar-result-dashboard": {
       "jobs": 233,
@@ -274,10 +272,6 @@
           2
         ],
         [
-          "the step has no input",
-          2
-        ],
-        [
           "Copy rows to result is run-time plumbing, not a data transformation",
           1
         ],
@@ -286,23 +280,25 @@
           1
         ],
         [
-          "sql parser error: Expected: an expression, found: ! at Line: 22, Column: 5",
+          "file inputs are not translated yet (RFC 0279)",
+          1
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
           1
         ]
       ],
       "models": {
         "gold": {
           "total": 65,
-          "enabled": 57
+          "enabled": 51
         },
         "silver": {
           "total": 81,
-          "enabled": 76
+          "enabled": 69
         }
       },
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.pentaho__cgiar_result_dashboard__fact_powb_milestones__pre_powb_milestones_fact' (models/silver/pentaho/cgiar_result_dashboard/pentaho__cgiar_result_dashboard__fact_powb_milestones__pre_powb_m"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho-pg/eawag-sdwh": {
       "jobs": 27,
@@ -362,8 +358,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          23
+          "file inputs are not translated yet (RFC 0279)",
+          18
+        ],
+        [
+          "no enabled hop leads into the step",
+          5
         ],
         [
           "Set variables is run-time plumbing, not a data transformation",
@@ -495,12 +495,12 @@
           8
         ],
         [
-          "the step has no input",
-          8
-        ],
-        [
           "function ifnull(…) has no checked Trino equivalent",
           7
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          5
         ],
         [
           "sort field `…` is not in the step's input",
@@ -526,16 +526,14 @@
       "models": {
         "gold": {
           "total": 84,
-          "enabled": 50
+          "enabled": 48
         },
         "silver": {
           "total": 246,
           "enabled": 213
         }
       },
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.gold__br_group_institutions' (models/gold/pentaho/marlo_bi/gold__br_group_institutions.sql) depends on a node named 'gold__dim_ext_partners' which is disabled"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho-pg/monitoramentopde": {
       "jobs": 482,
@@ -614,8 +612,16 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          318
+          "file inputs are not translated yet (RFC 0279)",
+          176
+        ],
+        [
+          "no enabled hop leads into the step",
+          98
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          44
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
@@ -664,14 +670,6 @@
         [
           "Web services lookup is not translated yet",
           3
-        ],
-        [
-          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
-          3
-        ],
-        [
-          "`…` is not a field or local variable",
-          3
         ]
       ],
       "models": {
@@ -685,9 +683,7 @@
         }
       },
       "gate_hits": 22,
-      "dbt_parse": {
-        "fail": "Parsing Error in model gold__slaves (models/gold/pentaho/monitoramentopde/gold__slaves.sql) | Invalid group 'gold', expected one of []"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho-pg/motech-bi": {
       "jobs": 17,
@@ -742,11 +738,11 @@
           1
         ],
         [
-          "function if(…) has no checked Trino equivalent",
+          "file inputs are not translated yet (RFC 0279)",
           1
         ],
         [
-          "the step has no input",
+          "function if(…) has no checked Trino equivalent",
           1
         ]
       ],
@@ -757,12 +753,10 @@
         },
         "silver": {
           "total": 13,
-          "enabled": 4
+          "enabled": 3
         }
       },
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.pentaho__motech_bi__transform_client__get_children_with_registration_age_under_1_year' (models/silver/pentaho/motech_bi/pentaho__motech_bi__transform_client__get_children_with_registration_age"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho-pg/national-voter-file": {
       "jobs": 35,
@@ -801,8 +795,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          36
+          "run-time values are not translated yet (RFC 0285)",
+          23
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          13
         ],
         [
           "object construction",
@@ -891,8 +889,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          65
+          "file inputs are not translated yet (RFC 0279)",
+          52
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          10
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
@@ -900,6 +902,10 @@
         ],
         [
           "Generate random value is not translated yet",
+          3
+        ],
+        [
+          "no enabled hop leads into the step",
           3
         ],
         [
@@ -1025,11 +1031,19 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          88
+          "file inputs are not translated yet (RFC 0279)",
+          64
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          16
         ],
         [
           "Data validator is not translated yet",
+          8
+        ],
+        [
+          "no enabled hop leads into the step",
           8
         ],
         [
@@ -1074,14 +1088,6 @@
         ],
         [
           "Add a checksum is not translated yet",
-          2
-        ],
-        [
-          "Delay row is run-time plumbing, not a data transformation",
-          2
-        ],
-        [
-          "Get data from XML reads or writes files, which are outside the lakehouse",
           2
         ]
       ],
@@ -1171,8 +1177,8 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          52
+          "file inputs are not translated yet (RFC 0279)",
+          36
         ],
         [
           "`…` over `…`, whose columns are not known",
@@ -1181,6 +1187,14 @@
         [
           "system information `…`",
           10
+        ],
+        [
+          "no enabled hop leads into the step",
+          9
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          7
         ],
         [
           "a set operation whose first branch is not a SELECT",
@@ -1221,14 +1235,6 @@
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
           1
-        ],
-        [
-          "function if(…) has no checked Trino equivalent",
-          1
-        ],
-        [
-          "the expression `…`",
-          1
         ]
       ],
       "models": {
@@ -1268,7 +1274,7 @@
           1
         ],
         [
-          "the step has no input",
+          "file inputs are not translated yet (RFC 0279)",
           1
         ]
       ],
@@ -1282,9 +1288,7 @@
           "enabled": 11
         }
       },
-      "dbt_parse": {
-        "fail": "Parsing Error in model gold__dim_geografia (models/gold/pentaho/siconv_analytics/gold__dim_geografia.sql) | Invalid group 'gold', expected one of []"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho-pg/tpcdi-pdi": {
       "jobs": 41,
@@ -1339,8 +1343,8 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          38
+          "file inputs are not translated yet (RFC 0279)",
+          36
         ],
         [
           "`…` over `…`, whose columns are not known",
@@ -1349,6 +1353,10 @@
         [
           "field `…` is not in the step's input",
           5
+        ],
+        [
+          "no enabled hop leads into the step",
+          2
         ],
         [
           "sort field `…` is not in the step's input",
@@ -1448,8 +1456,16 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          1204
+          "file inputs are not translated yet (RFC 0279)",
+          586
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          532
+        ],
+        [
+          "no enabled hop leads into the step",
+          86
         ],
         [
           "Get variables is not translated yet",
@@ -1497,14 +1513,6 @@
         ],
         [
           "DATA_TYPE",
-          2
-        ],
-        [
-          "PROD_JOB_ID",
-          2
-        ],
-        [
-          "function instr(…) has no checked Trino equivalent",
           2
         ]
       ],
@@ -1597,12 +1605,16 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          338
+          "no enabled hop leads into the step",
+          179
         ],
         [
           "`…` is read through connection `…` (MSSQL pf890), which is not the lakehouse source",
           168
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          131
         ],
         [
           "`…` over `…`, whose columns are not known",
@@ -1619,6 +1631,10 @@
         [
           "`…` is read through connection `…` (MYSQL mdw), which is not the lakehouse source",
           29
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          28
         ],
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
@@ -1647,14 +1663,6 @@
         [
           "the sub-transformation `…` is not fully translated",
           8
-        ],
-        [
-          "`…` is read through connection `…` (MSSQL hcm890), which is not the lakehouse source",
-          6
-        ],
-        [
-          "key `…` is not in the step's input",
-          6
         ]
       ],
       "models": {
@@ -1748,15 +1756,19 @@
           2
         ],
         [
-          "the step has no input",
-          2
-        ],
-        [
           "Copy rows to result is run-time plumbing, not a data transformation",
           1
         ],
         [
           "P_LOG_PROCESS, P_LOG_MESSAGE",
+          1
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          1
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
           1
         ],
         [
@@ -1766,26 +1778,20 @@
         [
           "sql parser error: Expected: an expression, found: ! at Line: 6, Column: 7",
           1
-        ],
-        [
-          "the query reads no table",
-          1
         ]
       ],
       "models": {
         "gold": {
           "total": 65,
-          "enabled": 29
+          "enabled": 0
         },
         "silver": {
           "total": 79,
-          "enabled": 35
+          "enabled": 0
         }
       },
       "questions": 43,
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.gold__pre_sdg_br' (models/gold/pentaho/cgiar_result_dashboard/gold__pre_sdg_br.sql) depends on a node named 'gold__dim_oics_metadata' which is disabled"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho/eawag-sdwh": {
       "jobs": 27,
@@ -1844,8 +1850,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          23
+          "file inputs are not translated yet (RFC 0279)",
+          18
+        ],
+        [
+          "no enabled hop leads into the step",
+          5
         ],
         [
           "`…` is read through connection `…` (MYSQL WaterResearch), which is not the lakehouse ",
@@ -1978,8 +1988,8 @@
           9
         ],
         [
-          "the step has no input",
-          8
+          "file inputs are not translated yet (RFC 0279)",
+          5
         ],
         [
           "`…` is read through connection `…` (MYSQL ${ORI_DBNAME_AICCRA}), which is not the lak",
@@ -2013,17 +2023,15 @@
       "models": {
         "gold": {
           "total": 124,
-          "enabled": 3
+          "enabled": 0
         },
         "silver": {
           "total": 274,
-          "enabled": 3
+          "enabled": 0
         }
       },
       "questions": 271,
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.pentaho__marlo_bi__dim_sdg__stg_sdg' (models/silver/pentaho/marlo_bi/pentaho__marlo_bi__dim_sdg__stg_sdg.sql) depends on a node named 'gold__stg_sdg' which is disabled"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho/monitoramentopde": {
       "jobs": 482,
@@ -2102,8 +2110,16 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          318
+          "file inputs are not translated yet (RFC 0279)",
+          176
+        ],
+        [
+          "no enabled hop leads into the step",
+          98
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          44
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
@@ -2152,14 +2168,6 @@
         [
           "Web services lookup is not translated yet",
           3
-        ],
-        [
-          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
-          3
-        ],
-        [
-          "`…` is not a field or local variable",
-          3
         ]
       ],
       "models": {
@@ -2173,9 +2181,7 @@
         }
       },
       "gate_hits": 22,
-      "dbt_parse": {
-        "fail": "Parsing Error in model gold__slaves (models/gold/pentaho/monitoramentopde/gold__slaves.sql) | Invalid group 'gold', expected one of []"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho/motech-bi": {
       "jobs": 17,
@@ -2230,7 +2236,7 @@
           1
         ],
         [
-          "the step has no input",
+          "file inputs are not translated yet (RFC 0279)",
           1
         ]
       ],
@@ -2241,13 +2247,11 @@
         },
         "silver": {
           "total": 13,
-          "enabled": 3
+          "enabled": 2
         }
       },
       "questions": 10,
-      "dbt_parse": {
-        "fail": "Compilation Error | Model 'model.ekos_lakehouse.pentaho__motech_bi__transform_client__get_children_with_registration_age_under_1_year' (models/silver/pentaho/motech_bi/pentaho__motech_bi__transform_client__get_children_with_registration_age"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho/national-voter-file": {
       "jobs": 35,
@@ -2286,8 +2290,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          36
+          "run-time values are not translated yet (RFC 0285)",
+          23
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          13
         ],
         [
           "object construction",
@@ -2376,8 +2384,12 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          65
+          "file inputs are not translated yet (RFC 0279)",
+          52
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          10
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
@@ -2385,6 +2397,10 @@
         ],
         [
           "Generate random value is not translated yet",
+          3
+        ],
+        [
+          "no enabled hop leads into the step",
           3
         ],
         [
@@ -2510,11 +2526,19 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          88
+          "file inputs are not translated yet (RFC 0279)",
+          64
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          16
         ],
         [
           "Data validator is not translated yet",
+          8
+        ],
+        [
+          "no enabled hop leads into the step",
           8
         ],
         [
@@ -2559,14 +2583,6 @@
         ],
         [
           "Add a checksum is not translated yet",
-          2
-        ],
-        [
-          "Delay row is run-time plumbing, not a data transformation",
-          2
-        ],
-        [
-          "Get data from XML reads or writes files, which are outside the lakehouse",
           2
         ]
       ],
@@ -2655,20 +2671,28 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          52
-        ],
-        [
           "`…` over `…`, whose columns are not known",
           48
+        ],
+        [
+          "file inputs are not translated yet (RFC 0279)",
+          36
         ],
         [
           "`…` is read through connection `…` (MYSQL ${ITOP_NAME}), which is not the lakehouse s",
           20
         ],
         [
+          "no enabled hop leads into the step",
+          9
+        ],
+        [
           "`…` is read through connection `…` (MYSQL ${STAGING_NAME}), which is not the lakehous",
           8
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          7
         ],
         [
           "a set operation whose first branch is not a SELECT",
@@ -2741,7 +2765,7 @@
           1
         ],
         [
-          "the step has no input",
+          "file inputs are not translated yet (RFC 0279)",
           1
         ]
       ],
@@ -2755,9 +2779,7 @@
           "enabled": 11
         }
       },
-      "dbt_parse": {
-        "fail": "Parsing Error in model gold__dim_geografia (models/gold/pentaho/siconv_analytics/gold__dim_geografia.sql) | Invalid group 'gold', expected one of []"
-      }
+      "dbt_parse": "pass"
     },
     "pentaho/tpcdi-pdi": {
       "jobs": 41,
@@ -2812,8 +2834,8 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          38
+          "file inputs are not translated yet (RFC 0279)",
+          36
         ],
         [
           "`…` over `…`, whose columns are not known",
@@ -2822,6 +2844,10 @@
         [
           "field `…` is not in the step's input",
           5
+        ],
+        [
+          "no enabled hop leads into the step",
+          2
         ],
         [
           "sort field `…` is not in the step's input",
@@ -2921,8 +2947,16 @@
       ],
       "gap_reasons": [
         [
-          "the step has no input",
-          1204
+          "file inputs are not translated yet (RFC 0279)",
+          586
+        ],
+        [
+          "run-time values are not translated yet (RFC 0285)",
+          532
+        ],
+        [
+          "no enabled hop leads into the step",
+          86
         ],
         [
           "Get variables is not translated yet",
@@ -2970,14 +3004,6 @@
         ],
         [
           "Add sequence from a database sequence",
-          3
-        ],
-        [
-          "`…` is read through connection `…` (ORACLE ${TM_CZ_DB_NAME}), which is not the lakeho",
-          3
-        ],
-        [
-          "`…` is read through connection `…` (ORACLE /${TM_LZ_DB_NAME}), which is not the lakeh",
           3
         ]
       ],
@@ -3275,26 +3301,43 @@
       "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/ANFOG_DM": {
-      "jobs": 8,
-      "components": 76,
+      "jobs": 20,
+      "components": 172,
       "not_read": {
         "sql_patterns": 54,
-        "system_routines": 12
+        "system_routines": 12,
+        "unplaced": 77
       },
       "fidelity": {
-        "exact": 15,
-        "gap": 19,
-        "rewritten": 7
+        "exact": 33,
+        "gap": 35,
+        "rewritten": 23
       },
-      "translated": 22,
+      "translated": 56,
       "gap_reasons": [
         [
           "iNetCDFGlobalAttributes (unknown) has no relational lowering yet",
-          2
+          4
         ],
         [
           "iNetCDFInput (unknown) has no relational lowering yet",
-          2
+          4
+        ],
+        [
+          "run-time value globalMap.get(\"fileToprocess.id\")",
+          4
+        ],
+        [
+          "iNetCDFGlobalAttribute (unknown) has no relational lowering yet",
+          3
+        ],
+        [
+          "iNetCDFVariable (unknown) has no relational lowering yet",
+          3
+        ],
+        [
+          "iNetCDFVariableAttribute (unknown) has no relational lowering yet",
+          3
         ],
         [
           "routine `…` with 3 argument(s) is not in the catalogue",
@@ -3317,47 +3360,47 @@
           2
         ],
         [
+          "tFlowToIterate (orchestration) has no relational lowering yet",
+          2
+        ],
+        [
           "(Long)globalMap.get(\"iDeletedFileList_1_FILE_ID\"), (Long)globalMap.get(\"iDeletedFileList_1",
           1
         ],
         [
           "(Long)globalMap.get(\"iDeletedFileList_2_FILE_ID\"), (Long)globalMap.get(\"iDeletedFileList_2",
           1
-        ],
-        [
-          "iNetCDFGlobalAttribute (unknown) has no relational lowering yet",
-          1
-        ],
-        [
-          "iNetCDFVariable (unknown) has no relational lowering yet",
-          1
-        ],
-        [
-          "iNetCDFVariableAttribute (unknown) has no relational lowering yet",
-          1
         ]
       ],
       "models": {
         "gold": {
-          "total": 11,
+          "total": 25,
           "enabled": 0
         },
         "silver": {
-          "total": 4,
+          "total": 10,
           "enabled": 0
         }
       },
       "rules": {
         "Append": {
-          "total": 11,
+          "total": 21,
           "enabled": 0
         },
         "Chain": {
-          "total": 4,
+          "total": 10,
+          "enabled": 0
+        },
+        "Merge": {
+          "total": 2,
+          "enabled": 0
+        },
+        "Reload": {
+          "total": 2,
           "enabled": 0
         }
       },
-      "questions": 16,
+      "questions": 32,
       "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/ANFOG_DM/ANFOG_DM-master": {
@@ -3435,22 +3478,51 @@
       "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/ANFOG_RT": {
-      "jobs": 8,
-      "components": 56,
+      "jobs": 21,
+      "components": 166,
       "not_read": {
         "sql_patterns": 56,
-        "system_routines": 13
+        "system_routines": 13,
+        "unplaced": 46
       },
       "diagnostics": {
         "TALEND001": 13
       },
       "fidelity": {
-        "exact": 9,
-        "gap": 10,
-        "rewritten": 10
+        "exact": 30,
+        "gap": 29,
+        "rewritten": 33
       },
-      "translated": 19,
+      "translated": 63,
       "gap_reasons": [
+        [
+          "iNetCDFGlobalAttribute (unknown) has no relational lowering yet",
+          4
+        ],
+        [
+          "iNetCDFVariable (unknown) has no relational lowering yet",
+          4
+        ],
+        [
+          "iNetCDFVariableAttribute (unknown) has no relational lowering yet",
+          4
+        ],
+        [
+          "run-time value globalMap.get(\"fileToprocess.id\")",
+          4
+        ],
+        [
+          "iNetCDFGlobalAttributes (unknown) has no relational lowering yet",
+          3
+        ],
+        [
+          "iNetCDFInput (unknown) has no relational lowering yet",
+          3
+        ],
+        [
+          "tFlowToIterate (orchestration) has no relational lowering yet",
+          2
+        ],
         [
           "(Long)globalMap.get(\"iDeletedFileList_1_FILE_ID\"), (Long)globalMap.get(\"iDeletedFileList_1",
           1
@@ -3464,26 +3536,6 @@
           1
         ],
         [
-          "iNetCDFGlobalAttribute (unknown) has no relational lowering yet",
-          1
-        ],
-        [
-          "iNetCDFGlobalAttributes (unknown) has no relational lowering yet",
-          1
-        ],
-        [
-          "iNetCDFInput (unknown) has no relational lowering yet",
-          1
-        ],
-        [
-          "iNetCDFVariable (unknown) has no relational lowering yet",
-          1
-        ],
-        [
-          "iNetCDFVariableAttribute (unknown) has no relational lowering yet",
-          1
-        ],
-        [
           "routine `…` with 3 argument(s) is not in the catalogue",
           1
         ],
@@ -3494,29 +3546,29 @@
       ],
       "models": {
         "gold": {
-          "total": 8,
+          "total": 25,
           "enabled": 1
         },
         "silver": {
-          "total": 3,
+          "total": 9,
           "enabled": 1
         }
       },
       "rules": {
         "Append": {
-          "total": 7,
+          "total": 22,
           "enabled": 0
         },
         "Chain": {
-          "total": 3,
+          "total": 9,
           "enabled": 1
         },
         "Merge": {
-          "total": 1,
+          "total": 3,
           "enabled": 1
         }
       },
-      "questions": 10,
+      "questions": 16,
       "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/ANFOG_RT/ANFOG_RT/CreateWMS_RT/items/anfog_dm": {
@@ -4869,10 +4921,10 @@
       },
       "fidelity": {
         "exact": 23,
-        "gap": 9,
-        "rewritten": 7
+        "gap": 10,
+        "rewritten": 6
       },
-      "translated": 30,
+      "translated": 29,
       "gap_reasons": [
         [
           "TalendDate.parseDate with a computed or locale-dependent pattern",
@@ -4885,6 +4937,10 @@
         [
           "sql parser error: Expected: an expression, found: EOF",
           1
+        ],
+        [
+          "the file name `…` has no value at design time",
+          1
         ]
       ],
       "models": {
@@ -4893,8 +4949,8 @@
           "enabled": 0
         },
         "silver": {
-          "total": 15,
-          "enabled": 7
+          "total": 14,
+          "enabled": 6
         }
       },
       "rules": {
@@ -4903,8 +4959,8 @@
           "enabled": 0
         },
         "Chain": {
-          "total": 15,
-          "enabled": 7
+          "total": 14,
+          "enabled": 6
         },
         "Reload": {
           "total": 13,
@@ -4912,9 +4968,7 @@
         }
       },
       "questions": 10,
-      "dbt_parse": {
-        "fail": "Parsing Error | Invalid sources config given in models/silver/talend/aodn_csiro_cmar/_sources.yml @ sources: {'name': 'talend_files', 'description': 'Files the Talend jobs read, as landed in the lakehouse (where: see the questions)', 'table"
-      }
+      "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/AODN_DSTO": {
       "jobs": 7,
@@ -5797,9 +5851,7 @@
         }
       },
       "questions": 7,
-      "dbt_parse": {
-        "fail": "Parsing Error | Invalid sources config given in models/silver/talend/auv_viewer_tracks/_sources.yml @ sources: {'name': 'talend_files', 'description': 'Files the Talend jobs read, as landed in the lakehouse (where: see the questions)', 'tab"
-      }
+      "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/DWM_SOFS_SURFACE_FLUXES": {
       "jobs": 5,
@@ -7489,9 +7541,7 @@
         }
       },
       "questions": 2,
-      "dbt_parse": {
-        "fail": "Parsing Error | Invalid sources config given in models/silver/talend/srs_ljco_aeronet_ts/_sources.yml @ sources: {'name': 'talend_files', 'description': 'Files the Talend jobs read, as landed in the lakehouse (where: see the questions)', 't"
-      }
+      "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/SRS_OC_BODBAW": {
       "jobs": 8,
@@ -8473,7 +8523,8 @@
       "jobs": 18,
       "components": 63,
       "not_read": {
-        "sql_patterns": 68
+        "sql_patterns": 68,
+        "unplaced": 1
       },
       "fidelity": {
         "exact": 16,
@@ -8547,7 +8598,8 @@
       "components": 458,
       "not_read": {
         "sql_patterns": 68,
-        "system_routines": 10
+        "system_routines": 10,
+        "unplaced": 3
       },
       "fidelity": {
         "exact": 132,
@@ -8587,9 +8639,7 @@
         }
       },
       "questions": 133,
-      "dbt_parse": {
-        "fail": "Compilation Error | dbt found two resources with the database representation \"\"iceberg\".\"gold_talend\".\"dim_supplier\"\"."
-      }
+      "dbt_parse": "pass"
     },
     "talend/fixture-e/POC_DATACLOUD_GITHUB": {
       "jobs": 0,
@@ -8597,6 +8647,9 @@
       "not_read": {
         "sql_patterns": 68,
         "system_routines": 10
+      },
+      "diagnostics": {
+        "TALEND007": 1
       },
       "fidelity": {},
       "translated": 0,
@@ -8927,7 +8980,8 @@
       "jobs": 79,
       "components": 362,
       "not_read": {
-        "services": 1
+        "services": 1,
+        "unplaced": 67
       },
       "diagnostics": {
         "TALEND003": 2
