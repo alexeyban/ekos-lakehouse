@@ -342,12 +342,11 @@ public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws K
     assert!(priority.sql().contains("'big'"), "{}", priority.sql());
 }
 
-/// RFC 0204 amendment: a step with no input says why — a file input, a run-time value, or no hop.
+/// RFC 0204 amendment: a step with no input says why — a run-time value, or no hop (file inputs
+/// are sources since RFC 0279).
 #[test]
 fn a_step_without_input_says_what_it_is() {
     let body = r#"
-      <step><name>file</name><type>TextFileInput</type></step>
-      <step><name>csv</name><type>CsvInput</type></step>
       <step><name>vars</name><type>GetVariable</type></step>
       <step><name>info</name><type>SystemInfo</type></step>
       <step><name>result</name><type>RowsFromResult</type></step>
@@ -357,9 +356,6 @@ fn a_step_without_input_says_what_it_is() {
         Op::Gap { reason } => reason.clone(),
         op => panic!("{step}: {op:?}"),
     };
-    for s in ["file", "csv"] {
-        assert_eq!(reason(s), "file inputs are not translated yet (RFC 0279)");
-    }
     for s in ["vars", "info", "result"] {
         assert_eq!(
             reason(s),
@@ -367,4 +363,193 @@ fn a_step_without_input_says_what_it_is() {
         );
     }
     assert_eq!(reason("alone"), "no enabled hop leads into the step");
+}
+
+fn file_source(ir: &Ir, step: &str) -> ekos_lakehouse_kettle_rel::FileSource {
+    match &node(ir, step).op {
+        Op::Source {
+            query: ekos_lakehouse_kettle_rel::SourceQuery::File(f),
+        } => f.clone(),
+        op => panic!("{step}: {op:?}"),
+    }
+}
+
+fn field_sql(f: &ekos_lakehouse_kettle_rel::FileSource, name: &str) -> String {
+    f.fields
+        .iter()
+        .find(|x| x.name == name)
+        .unwrap_or_else(|| panic!("no field {name}"))
+        .expr
+        .sql()
+}
+
+const FIELD: &str = "<currency/><group/><position>-1</position><length>-1</length><precision>-1</precision><repeat>N</repeat>";
+
+/// RFC 0279: a delimited text file is a file source; each field converts its landed text as
+/// the step does.
+#[test]
+fn a_text_file_input_is_a_file_source_with_kettle_conversions() {
+    let body = format!(
+        r#"
+      <step><name>read</name><type>TextFileInput</type>
+        <file><name>${{dir}}/in/Trade Type.txt</name><filemask/><type>CSV</type><compression>None</compression></file>
+        <separator>|</separator><enclosure>"</enclosure><header>Y</header><nr_headerlines>1</nr_headerlines>
+        <encoding>UTF-8</encoding><format>Unix</format>
+        <include>Y</include><include_field>src</include_field><rownum>Y</rownum><rownum_field>n</rownum_field>
+        <fields>
+          <field><name>id</name><type>Integer</type><format/><decimal/><nullif/><ifnull/><trim_type>both</trim_type>{FIELD}</field>
+          <field><name>day</name><type>Date</type><format>yyyy-MM-dd</format><decimal/><nullif/><ifnull/><trim_type>none</trim_type>{FIELD}</field>
+          <field><name>amount</name><type>Number</type><format/><decimal>,</decimal><nullif/><ifnull/><trim_type>none</trim_type>{FIELD}</field>
+          <field><name>code</name><type>String</type><format/><decimal/><nullif>-</nullif><ifnull>none</ifnull><trim_type>right</trim_type>{FIELD}</field>
+        </fields></step>
+      <step><name>out</name><type>TableOutput</type><connection>dwh</connection><schema>s</schema><table>t</table></step>"#
+    );
+    let ir = ir_of(&[("t.ktr", ktr(&body, &[("read", "out")]))], "t.ktr");
+    let f = file_source(&ir, "read");
+    assert_eq!(f.name, "trade_type_txt");
+    assert_eq!(f.path, "${dir}/in/Trade Type.txt");
+    assert_eq!(f.format, ekos_lakehouse_kettle_rel::FileFormat::Delimited);
+    for (k, v) in [
+        ("separator", "|"),
+        ("enclosure", "\""),
+        ("header_lines", "1"),
+        ("encoding", "UTF-8"),
+        ("line_format", "Unix"),
+    ] {
+        assert_eq!(
+            f.options.get(k).map(String::as_str),
+            Some(v),
+            "{k}: {:?}",
+            f.options
+        );
+    }
+    assert!(
+        field_sql(&f, "id").contains("trim(\"id\")"),
+        "{}",
+        field_sql(&f, "id")
+    );
+    assert!(
+        field_sql(&f, "day").contains("parse_datetime"),
+        "{}",
+        field_sql(&f, "day")
+    );
+    assert!(field_sql(&f, "day").contains("'yyyy-MM-dd'"));
+    assert!(
+        field_sql(&f, "amount").contains("replace(nullif(\"amount\", ''), ',', '.')"),
+        "{}",
+        field_sql(&f, "amount")
+    );
+    let code = field_sql(&f, "code");
+    assert!(
+        code.contains("rtrim") && code.contains("nullif") && code.contains("coalesce"),
+        "{code}"
+    );
+    assert_eq!(field_sql(&f, "src"), "\"ekos_file\"");
+    assert_eq!(field_sql(&f, "n"), "\"ekos_line\"");
+    let read = node(&ir, "read");
+    assert_eq!(read.fidelity, Fidelity::Exact, "{:?}", read.notes);
+    let names: Vec<_> = read
+        .schema
+        .iter()
+        .map(|x| (x.name.as_str(), x.ty))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ("id", KType::Integer),
+            ("day", KType::Date),
+            ("amount", KType::Number),
+            ("code", KType::String),
+            ("src", KType::String),
+            ("n", KType::Integer)
+        ]
+    );
+    assert!(!node(&ir, "out").is_gap(), "the output reads the file");
+}
+
+/// RFC 0279: the other formats Kettle reads into rows.
+#[test]
+fn csv_excel_json_xml_and_file_names_are_file_sources() {
+    use ekos_lakehouse_kettle_rel::FileFormat::*;
+    let f = |name: &str, ty: &str| {
+        format!(
+            "<field><name>{name}</name><type>{ty}</type><format/><decimal/><trim_type>none</trim_type>{FIELD}</field>"
+        )
+    };
+    let body = format!(
+        r#"
+      <step><name>csv</name><type>CsvInput</type><filename>/data/a.csv</filename><separator>;</separator><enclosure>"</enclosure><header>Y</header><encoding/><fields>{}</fields></step>
+      <step><name>xls</name><type>ExcelInput</type><header>Y</header><file><name>/data/b.xlsx</name><filemask/></file><sheets><sheet><name>S1</name><startrow>2</startrow><startcol>0</startcol></sheet></sheets><fields>{}</fields></step>
+      <step><name>json</name><type>JsonInput</type><IsInFields>N</IsInFields><file><name>/data/c.json</name><filemask/></file><fields><field><name>k</name><path>$.items[*].k</path><type>String</type><format/><trim_type>none</trim_type>{FIELD}</field></fields></step>
+      <step><name>xml</name><type>getXMLData</type><IsInFields>N</IsInFields><loopxpath>/r/row</loopxpath><file><name>/data/d.xml</name><filemask/></file><fields><field><name>v</name><xpath>@v</xpath><type>Integer</type><format/><trim_type>none</trim_type>{FIELD}</field></fields></step>
+      <step><name>names</name><type>GetFileNames</type><filefield>N</filefield><file><name>/data/in</name><filemask>.*\.csv</filemask></file></step>"#,
+        f("a", "String"),
+        f("b", "Integer"),
+    );
+    let ir = ir_of(&[("t.ktr", ktr(&body, &[]))], "t.ktr");
+    let csv = file_source(&ir, "csv");
+    assert_eq!((csv.format, csv.name.as_str()), (Delimited, "a_csv"));
+    assert_eq!(csv.options.get("separator").map(String::as_str), Some(";"));
+    let xls = file_source(&ir, "xls");
+    assert_eq!(
+        (xls.format, xls.options.get("sheet").map(String::as_str)),
+        (Excel, Some("S1"))
+    );
+    assert_eq!(xls.options.get("start_row").map(String::as_str), Some("2"));
+    let json = file_source(&ir, "json");
+    assert_eq!(
+        (json.format, json.fields[0].source.as_str()),
+        (Json, "$.items[*].k")
+    );
+    let xml = file_source(&ir, "xml");
+    assert_eq!((xml.format, xml.fields[0].source.as_str()), (Xml, "@v"));
+    assert_eq!(
+        xml.options.get("loop_path").map(String::as_str),
+        Some("/r/row")
+    );
+    let names = file_source(&ir, "names");
+    assert_eq!(names.format, FileNames);
+    assert_eq!(names.path, "/data/in/.*\\.csv");
+    assert!(names.fields.iter().any(|f| f.name == "filename"));
+    assert!(names.fields.iter().any(|f| f.name == "short_filename"));
+}
+
+/// RFC 0279 §3: what a file step cannot be, each with its own reason.
+#[test]
+fn file_steps_that_are_not_sources_say_why() {
+    let body = format!(
+        r#"
+      <step><name>by_field</name><type>TextFileInput</type><accept_filenames>Y</accept_filenames><accept_field>path</accept_field><file><name/></file><fields/></step>
+      <step><name>no_value</name><type>CsvInput</type><filename>${{NOWHERE}}</filename><fields/></step>
+      <step><name>skips</name><type>TextFileInput</type><error_ignored>Y</error_ignored><file><name>/a.txt</name><filemask/></file><fields/></step>
+      <step><name>stax</name><type>XMLInputStream</type></step>
+      <step><name>repeat</name><type>TextFileInput</type><file><name>/r.txt</name><filemask/></file><fields><field><name>x</name><type>String</type><format/><decimal/><trim_type>none</trim_type><currency/><group/><position>-1</position><length>-1</length><precision>-1</precision><repeat>Y</repeat></field></fields></step>
+      <step><name>money</name><type>CsvInput</type><filename>/m.csv</filename><fields><field><name>p</name><type>Number</type><format>¤#,##0.00</format><decimal/><trim_type>none</trim_type>{FIELD}</field></fields></step>"#
+    );
+    let ir = ir_of(&[("t.ktr", ktr(&body, &[]))], "t.ktr");
+    let reason = |step: &str| match &node(&ir, step).op {
+        Op::Gap { reason } => reason.clone(),
+        op => panic!("{step}: {op:?}"),
+    };
+    assert!(
+        reason("by_field").contains("read from field `path` at run time"),
+        "{}",
+        reason("by_field")
+    );
+    assert!(
+        reason("no_value").contains("has no value at design time"),
+        "{}",
+        reason("no_value")
+    );
+    assert!(
+        reason("skips").contains("drops rows that fail to convert"),
+        "{}",
+        reason("skips")
+    );
+    assert_eq!(
+        reason("stax"),
+        "XML input stream (StAX) is not translated (RFC 0279 scope)"
+    );
+    assert!(reason("repeat").contains("repeat"), "{}", reason("repeat"));
+    assert!(reason("money").contains("¤"), "{}", reason("money"));
 }

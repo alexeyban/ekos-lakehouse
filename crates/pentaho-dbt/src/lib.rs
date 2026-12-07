@@ -12,7 +12,8 @@ use ekos_lakehouse_bronze::plan::Plan;
 use ekos_lakehouse_kettle::{Category, Package, Step, Transformation};
 use ekos_lakehouse_kettle_expr::{Expr, Fidelity, Gap, KType, quote_ident as q, quote_str};
 use ekos_lakehouse_kettle_rel::{
-    Field, Ir, NodeId, Op, SinkMode, SourceQuery, TableRef, build_with,
+    Field, FileFormat, FileSource, Ir, LANDED_FILE, LANDED_LINE, NodeId, Op, SinkMode, SourceQuery,
+    TableRef, build_with,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -107,6 +108,130 @@ pub struct Report {
     pub questions: Vec<Question>,
     /// Jobs and their order (kept for the orchestrator; RFC 0204 writes no job models).
     pub jobs: Vec<String>,
+    /// Files the package reads, each a `pentaho_files` source to land (RFC 0279).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<FileReport>,
+}
+
+/// A file a step reads: the `pentaho_files` table it lands in and its landing spec (RFC 0279).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FileReport {
+    /// The `pentaho_files` table.
+    pub name: String,
+    pub transformation: String,
+    pub step: String,
+    pub path: String,
+    pub format: FileFormat,
+    pub options: BTreeMap<String, String>,
+    /// `(field, where the landing reads it)`.
+    pub fields: Vec<(String, String)>,
+    /// The landed text columns, in order (without `ekos_file` / `ekos_line`).
+    pub columns: Vec<String>,
+}
+
+impl FileReport {
+    fn of(f: &FileSource, name: &str, transformation: &str, step: &str) -> FileReport {
+        let mut columns: Vec<String> = Vec::new();
+        for c in f.fields.iter().flat_map(|x| x.expr.columns()) {
+            if c != LANDED_FILE && c != LANDED_LINE && !columns.contains(&c) {
+                columns.push(c);
+            }
+        }
+        FileReport {
+            name: name.to_string(),
+            transformation: transformation.to_string(),
+            step: step.to_string(),
+            path: f.path.clone(),
+            format: f.format,
+            options: f.options.clone(),
+            fields: f
+                .fields
+                .iter()
+                .map(|x| (x.name.clone(), x.source.clone()))
+                .collect(),
+            columns,
+        }
+    }
+
+    /// Two steps share a landed table when they read the same file the same way.
+    fn same_landing(&self, other: &FileReport) -> bool {
+        (
+            &self.path,
+            self.format,
+            &self.options,
+            &self.fields,
+            &self.columns,
+        ) == (
+            &other.path,
+            other.format,
+            &other.options,
+            &other.fields,
+            &other.columns,
+        )
+    }
+}
+
+/// Text dbt must not render: Jinja delimiters broken apart.
+fn inert(text: &str) -> String {
+    text.replace("{{", "{ {")
+        .replace("}}", "} }")
+        .replace("{%", "{ %")
+        .replace("%}", "% }")
+        .replace("{#", "{ #")
+}
+
+/// A YAML double-quoted scalar (JSON's string syntax), never read as `null` or a number.
+fn yq(s: &str) -> String {
+    serde_json::to_string(&inert(s)).expect("a string serializes")
+}
+
+/// `dbt/models/silver/pentaho/<pkg>/_pentaho_files.yml`: one `pentaho_files` table per landed
+/// file, its text columns, and the landing spec under `meta.ekos` (RFC 0279 §4).
+fn files_yml(files: &[FileReport]) -> String {
+    let mut y = format!(
+        "{}\nversion: 2\nsources:\n  - name: pentaho_files\n    description: \"Files the Pentaho transformations read, as landed in the lakehouse (RFC 0279; where: see the questions)\"\n    tables:\n",
+        HEADER.replace("--", "#")
+    );
+    let mut seen = BTreeSet::new();
+    for f in files.iter().filter(|f| seen.insert(f.name.clone())) {
+        y.push_str(&format!(
+            "      - name: {}\n        description: {}\n        meta:\n          ekos:\n            transformation: {}\n            step: {}\n            path: {}\n            format: {}\n",
+            yq(&f.name),
+            yq(&format!("Pentaho reads `{}`", f.path)),
+            yq(&f.transformation),
+            yq(&f.step),
+            yq(&f.path),
+            yq(serde_json::to_value(f.format)
+                .expect("serializable")
+                .as_str()
+                .unwrap_or_default()),
+        ));
+        if !f.options.is_empty() {
+            y.push_str("            options:\n");
+            for (k, v) in &f.options {
+                y.push_str(&format!("              {}: {}\n", yq(k), yq(v)));
+            }
+        }
+        if f.fields.iter().any(|(_, src)| !src.is_empty()) {
+            y.push_str("            fields:\n");
+            for (n, src) in &f.fields {
+                y.push_str(&format!("              {}: {}\n", yq(n), yq(src)));
+            }
+        }
+        y.push_str("        columns:\n");
+        for c in &f.columns {
+            y.push_str(&format!(
+                "          - name: {}\n            data_type: varchar\n",
+                yq(c)
+            ));
+        }
+        y.push_str(&format!(
+            "          - name: {}\n            data_type: varchar\n          - name: {}\n            data_type: bigint\n",
+            yq(LANDED_FILE),
+            yq(LANDED_LINE)
+        ));
+    }
+    y
 }
 
 impl Report {
@@ -269,7 +394,11 @@ pub fn translate(package: &Package, plan: &Plan, s: &Settings) -> Translation {
         let Some(sql) = files.get(&m.path) else {
             continue;
         };
-        if let Err(e) = parses_as_trino(&engine_sql(sql, &locations, plan)) {
+        if let Err(e) = parses_as_trino(&engine_sql(
+            &ekos_lakehouse_etl_dbt::sources_as_tables(sql),
+            &locations,
+            plan,
+        )) {
             let path = m.path.clone();
             let disabled = disable(
                 sql,
@@ -284,6 +413,12 @@ pub fn translate(package: &Package, plan: &Plan, s: &Settings) -> Translation {
         }
     }
     disable_readers(&mut report, &mut files);
+    if !report.files.is_empty() {
+        files.insert(
+            format!("dbt/models/silver/pentaho/{pkg}/_pentaho_files.yml"),
+            files_yml(&report.files),
+        );
+    }
     report.models.sort_by(|a, b| a.name.cmp(&b.name));
     files.insert(
         format!("pentaho/{pkg}/translation.json"),
@@ -500,6 +635,56 @@ fn translate_one(
 
     // Rewrite every source query; a source that cannot be read blocks its branch.
     for n in &ir.nodes {
+        // A file as landed: a `pentaho_files` source, its text converted as Kettle does (RFC 0279).
+        if let Op::Source {
+            query: SourceQuery::File(f),
+        } = &n.op
+        {
+            let mut fr = FileReport::of(f, &f.name, &t.path, &n.step);
+            if let Some(other) = report
+                .files
+                .iter()
+                .find(|o| o.name == fr.name && !o.same_landing(&fr))
+            {
+                fr.name = format!("{}__{}", other.name, slug(&n.step));
+            }
+            let name = fr.name.clone();
+            if !report.files.iter().any(|o| o.name == name) {
+                report.questions.push(Question {
+                    transformation: t.path.clone(),
+                    step: n.step.clone(),
+                    question: format!(
+                        "`{}` is read as the dbt source `pentaho_files.{name}`: which lakehouse table is it landed in, and how often?",
+                        f.path
+                    ),
+                });
+            }
+            report.files.push(fr);
+            let items: Vec<String> = f
+                .fields
+                .iter()
+                .map(|x| {
+                    let e = if s.empty_string_is_null
+                        && n.schema
+                            .iter()
+                            .any(|sf| sf.name == x.name && sf.ty == KType::String)
+                    {
+                        format!("nullif({}, '')", x.expr.sql())
+                    } else {
+                        x.expr.sql()
+                    };
+                    format!("{e} AS {}", q(&x.name))
+                })
+                .collect();
+            source_sql.insert(
+                n.id,
+                format!(
+                    "SELECT {} FROM {{{{ source('pentaho_files', '{name}') }}}}",
+                    items.join(", ")
+                ),
+            );
+            continue;
+        }
         let Op::Source {
             query:
                 SourceQuery::Sql {

@@ -1718,10 +1718,12 @@ dependencies = [
  "ekos-lakehouse-kettle-expr",
  "ekos-lakehouse-kettle-rel",
  "ekos-lakehouse-silver",
+ "ekos-lakehouse-trino",
  "ekos-plugin-sql-dialect-trino",
  "ekos-sql-dialect-sdk",
  "serde",
  "serde_json",
+ "serde_yaml",
  "sha2 0.10.9",
  "sqlparser",
 ]

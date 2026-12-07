@@ -73,6 +73,36 @@ pub fn engine_sql(
         .join("\n")
 }
 
+/// `{{ source('s', 't') }}` → `"s"."t"` (or `"catalog"."s"."t"`), so a model's SQL parses, and
+/// plans, where sources are tables. A source with no schema part is a Talend file
+/// (`talend_files`, RFC 0268).
+pub fn sources_as_tables_in(sql: &str, catalog: Option<&str>) -> String {
+    let mut out = String::new();
+    let mut rest = sql;
+    while let Some(i) = rest.find("{{ source('") {
+        out.push_str(&rest[..i]);
+        let after = &rest[i + "{{ source('".len()..];
+        let Some(j) = after.find("') }}") else {
+            out.push_str(&rest[i..]);
+            return out;
+        };
+        let inner = &after[..j];
+        let (src, table) = inner.split_once("', '").unwrap_or(("talend_files", inner));
+        if let Some(c) = catalog {
+            out.push_str(&format!("{}.", q(c)));
+        }
+        out.push_str(&format!("\"{src}\".\"{table}\""));
+        rest = &after[j + "') }}".len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// [`sources_as_tables_in`] without a catalog.
+pub fn sources_as_tables(sql: &str) -> String {
+    sources_as_tables_in(sql, None)
+}
+
 /// Whether `sql` parses with the Trino grammar.
 pub fn parses_as_trino(sql: &str) -> Result<(), String> {
     use ekos_sql_dialect_sdk::SqlDialectParser;
@@ -185,6 +215,7 @@ pub fn plannable_sql(
         .get(name)
         .ok_or_else(|| format!("no model {name}"))?;
     let sql = expand(&body_of(body), &by_name, plan, 0)?;
+    let sql = sources_as_tables_in(&sql, Some(&plan.settings.target_catalog));
     // Update's incremental filter: plan the first build.
     let sql = match (
         sql.find("{% if is_incremental() %}"),

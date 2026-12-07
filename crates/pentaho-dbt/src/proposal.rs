@@ -69,8 +69,25 @@ pub fn markdown(r: &Report) -> String {
                 .join(", ")
         ));
     }
+    if !r.files.is_empty() {
+        s.push_str("\n## Files to land\n\nEach file is read as a `pentaho_files` table: one text column per field, plus `ekos_file` and `ekos_line`; the models convert the text as the step does. `_pentaho_files.yml` holds the layout (`meta.ekos`).\n\n| Table | File | Format | Step |\n|---|---|---|---|\n");
+        let mut seen = std::collections::BTreeSet::new();
+        for f in r.files.iter().filter(|f| seen.insert(f.name.clone())) {
+            s.push_str(&format!(
+                "| `{}` | `{}` | {} | `{}` → `{}` |\n",
+                f.name,
+                cell(&f.path),
+                serde_json::to_value(f.format)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_string))
+                    .unwrap_or_default(),
+                cell(&f.transformation),
+                cell(&f.step)
+            ));
+        }
+    }
     if !r.questions.is_empty() {
-        s.push_str("\n## Questions\n\nNo SQL is written for a branch until these are answered (map the table in `ekos.toml`, or add it to the lakehouse).\n\n");
+        s.push_str("\n## Questions\n\nNo SQL is written for a branch until its table is mapped (in `ekos.toml`, or added to the lakehouse); a file is translated, and only where it lands is asked.\n\n");
         for q in &r.questions {
             s.push_str(&format!(
                 "- `{}` / **{}**: {}\n",

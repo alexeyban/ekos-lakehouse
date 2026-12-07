@@ -289,6 +289,11 @@ impl Builder<'_> {
             "TableInput" => self.table_input(t, step, scope, inputs),
             "DataGrid" => data_grid(x),
             "RowGenerator" => row_generator(x),
+            t if crate::files::FILE_INPUTS.contains(&t) => crate::files::lower(step, scope),
+            t if crate::files::OUT_OF_SCOPE.contains(&t) => Err(Gap::new(format!(
+                "{} is not translated (RFC 0279 scope)",
+                ekos_lakehouse_kettle::catalogue::readable(t)
+            ))),
             "Dummy" | "MappingOutput" | "BlockingStep" | "BlockUntilStepsFinish" => {
                 let input = self.single_input(step, prefix, inputs)?;
                 let schema = self.ir.nodes[input].schema.clone();

@@ -452,14 +452,14 @@ impl Builder<'_> {
         }
     }
 
-    /// Why a step that needs an input has none (RFC 0204 amendment): most are sources this
-    /// translator does not read yet, which «no input» would wrongly blame on the graph.
+    /// Why a step that needs an input has none (RFC 0204 amendment): run-time values are sources
+    /// this translator does not read yet, which «no input» would wrongly blame on the graph. File
+    /// inputs are sources since RFC 0279 and never get here.
     pub(crate) fn no_input_gap(step: &Step) -> Gap {
         Gap::new(match step.type_id.as_str() {
             "GetVariable" | "SystemInfo" | "RowsFromResult" | "BlockUntilStepsFinish" => {
                 "run-time values are not translated yet (RFC 0285)"
             }
-            _ if step.category == Category::File => "file inputs are not translated yet (RFC 0279)",
             _ => "no enabled hop leads into the step",
         })
     }

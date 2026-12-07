@@ -8,13 +8,13 @@
     },
     "pentaho_pg": {
       "projects": 13,
-      "translated": 2495,
-      "of": 5920
+      "translated": 3452,
+      "of": 6724
     },
     "pentaho": {
       "projects": 13,
-      "translated": 1099,
-      "of": 5050
+      "translated": 2071,
+      "of": 5860
     },
     "dbt_parse": {
       "pentaho": {
@@ -43,12 +43,12 @@
         "all": 68
       },
       "fidelity": {
-        "exact": 341,
-        "gap": 1924,
-        "rewritten": 263
+        "exact": 403,
+        "gap": 1881,
+        "rewritten": 261
       },
-      "translated": 604,
-      "root_cause": 622,
+      "translated": 664,
+      "root_cause": 609,
       "root_cause_types": [
         [
           "SystemInfo",
@@ -56,7 +56,7 @@
         ],
         [
           "TableInput",
-          115
+          119
         ],
         [
           "InsertUpdate",
@@ -79,16 +79,12 @@
           34
         ],
         [
-          "TextFileInput",
-          28
+          "ScriptValueMod",
+          27
         ],
         [
           "Mapping",
-          23
-        ],
-        [
-          "ScriptValueMod",
-          23
+          24
         ],
         [
           "TableOutput",
@@ -96,7 +92,7 @@
         ],
         [
           "ScriptValue",
-          9
+          11
         ],
         [
           "SelectValues",
@@ -108,6 +104,10 @@
         ],
         [
           "DBLookup",
+          4
+        ],
+        [
+          "GroupBy",
           4
         ]
       ],
@@ -137,28 +137,24 @@
           32
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
-          28
+          "JavaScript in compatibility mode (the Kettle 2 API)",
+          21
         ],
         [
           "connection `…` is not defined",
           20
         ],
         [
-          "JavaScript in compatibility mode (the Kettle 2 API)",
-          18
-        ],
-        [
           "function convert(…) has no checked Trino equivalent",
           14
         ],
         [
-          "the sub-transformation `…` is not fully translated",
-          9
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          10
         ],
         [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
-          8
+          "the sub-transformation `…` is not fully translated",
+          10
         ],
         [
           "a set operation whose first branch is not a SELECT",
@@ -171,19 +167,24 @@
         [
           "Row normaliser is not translated yet",
           4
+        ],
+        [
+          "`…` is not a table of the lakehouse plan (refused, or not in the configured schemas)",
+          4
         ]
       ],
       "models": {
         "gold": {
-          "total": 147,
-          "enabled": 36
+          "total": 164,
+          "enabled": 49
         },
         "silver": {
-          "total": 389,
-          "enabled": 324
+          "total": 413,
+          "enabled": 341
         }
       },
       "gate_hits": 37,
+      "questions": 28,
       "dbt_parse": "pass"
     },
     "pentaho-pg/cgiar-result-dashboard": {
@@ -191,10 +192,10 @@
       "components": 849,
       "fidelity": {
         "exact": 161,
-        "gap": 605,
-        "rewritten": 107
+        "gap": 604,
+        "rewritten": 108
       },
-      "translated": 268,
+      "translated": 269,
       "root_cause": 170,
       "root_cause_types": [
         [
@@ -206,10 +207,6 @@
           5
         ],
         [
-          "CsvInput",
-          1
-        ],
-        [
           "RowsFromResult",
           1
         ],
@@ -219,6 +216,10 @@
         ],
         [
           "SelectValues",
+          1
+        ],
+        [
+          "SetVariable",
           1
         ],
         [
@@ -280,7 +281,7 @@
           1
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
+          "Set variables is run-time plumbing, not a data transformation",
           1
         ],
         [
@@ -294,34 +295,39 @@
           "enabled": 51
         },
         "silver": {
-          "total": 81,
-          "enabled": 69
+          "total": 82,
+          "enabled": 70
         }
       },
+      "questions": 1,
       "dbt_parse": "pass"
     },
     "pentaho-pg/eawag-sdwh": {
       "jobs": 27,
       "components": 103,
       "fidelity": {
-        "exact": 4,
-        "gap": 98,
-        "rewritten": 1
+        "exact": 14,
+        "gap": 84,
+        "rewritten": 8
       },
-      "translated": 5,
-      "root_cause": 28,
+      "translated": 22,
+      "root_cause": 27,
       "root_cause_types": [
         [
           "getXMLData",
-          9
+          7
         ],
         [
-          "CsvInput",
-          6
+          "CombinationLookup",
+          3
         ],
         [
           "TextFileInput",
           3
+        ],
+        [
+          "ConcatFields",
+          2
         ],
         [
           "ExecSQL",
@@ -336,7 +342,15 @@
           1
         ],
         [
+          "DimensionLookup",
+          1
+        ],
+        [
           "ExecSQLRow",
+          1
+        ],
+        [
+          "MergeJoin",
           1
         ],
         [
@@ -358,16 +372,32 @@
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          18
+          "the file name `…` has no value at design time",
+          10
         ],
         [
           "no enabled hop leads into the step",
           5
         ],
         [
+          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
+          3
+        ],
+        [
+          "Concat fields is not translated yet",
+          2
+        ],
+        [
           "Set variables is run-time plumbing, not a data transformation",
           2
+        ],
+        [
+          "key `…` is not in the step's input",
+          2
+        ],
+        [
+          "Combination lookup/update is not translated yet",
+          1
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
@@ -376,18 +406,19 @@
         [
           "function if(…) has no checked Trino equivalent",
           1
-        ],
-        [
-          "key `…` is not in the step's input",
-          1
         ]
       ],
       "models": {
+        "gold": {
+          "total": 3,
+          "enabled": 3
+        },
         "silver": {
-          "total": 6,
-          "enabled": 5
+          "total": 14,
+          "enabled": 13
         }
       },
+      "questions": 4,
       "dbt_parse": "pass"
     },
     "pentaho-pg/marlo-bi": {
@@ -397,12 +428,12 @@
         "all": 21
       },
       "fidelity": {
-        "exact": 255,
-        "gap": 859,
-        "rewritten": 344
+        "exact": 261,
+        "gap": 851,
+        "rewritten": 348
       },
-      "translated": 599,
-      "root_cause": 233,
+      "translated": 609,
+      "root_cause": 230,
       "root_cause_types": [
         [
           "TableInput",
@@ -421,7 +452,7 @@
           6
         ],
         [
-          "CsvInput",
+          "SetVariable",
           5
         ],
         [
@@ -430,10 +461,6 @@
         ],
         [
           "SetValueField",
-          3
-        ],
-        [
-          "SetVariable",
           3
         ],
         [
@@ -499,7 +526,7 @@
           7
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
+          "Set variables is run-time plumbing, not a data transformation",
           5
         ],
         [
@@ -515,24 +542,25 @@
           3
         ],
         [
-          "Set variables is run-time plumbing, not a data transformation",
+          "sql parser error: Expected: ), found: separator at Line: 3, Column: 43",
           3
         ],
         [
-          "sql parser error: Expected: ), found: separator at Line: 3, Column: 43",
+          "sql parser error: Expected: ), found: separator at Line: 4, Column: 28",
           3
         ]
       ],
       "models": {
         "gold": {
-          "total": 84,
-          "enabled": 48
+          "total": 87,
+          "enabled": 51
         },
         "silver": {
-          "total": 246,
-          "enabled": 213
+          "total": 251,
+          "enabled": 218
         }
       },
+      "questions": 5,
       "dbt_parse": "pass"
     },
     "pentaho-pg/monitoramentopde": {
@@ -542,82 +570,82 @@
         "all": 17
       },
       "fidelity": {
-        "exact": 328,
-        "gap": 1494,
-        "rewritten": 40
+        "exact": 541,
+        "gap": 1255,
+        "rewritten": 90
       },
-      "translated": 368,
-      "root_cause": 459,
+      "translated": 631,
+      "root_cause": 404,
       "root_cause_types": [
-        [
-          "TextFileInput",
-          49
-        ],
         [
           "XBaseInput",
           47
         ],
         [
-          "ExcelInput",
-          42
-        ],
-        [
           "ScriptValueMod",
-          34
+          41
         ],
         [
-          "CsvInput",
-          26
-        ],
-        [
-          "GetFileNames",
-          23
+          "TextFileInput",
+          29
         ],
         [
           "GetVariable",
-          22
+          24
+        ],
+        [
+          "ExcelInput",
+          18
         ],
         [
           "RowsFromResult",
           15
         ],
         [
-          "getXMLData",
-          15
+          "Normaliser",
+          12
         ],
         [
           "SystemInfo",
           12
         ],
         [
+          "AddXML",
+          11
+        ],
+        [
           "TableInput",
           11
         ],
         [
-          "Normaliser",
+          "Validator",
           10
         ],
         [
-          "Validator",
+          "TextFileOutput",
           8
+        ],
+        [
+          "CsvInput",
+          7
         ],
         [
           "JsonInput",
           7
         ],
         [
-          "TextFileOutput",
+          "RowsToResult",
           7
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          176
+          "no enabled hop leads into the step",
+          102
         ],
         [
-          "no enabled hop leads into the step",
-          98
+          "the file name `…` has no value at design time",
+          57
         ],
         [
           "run-time values are not translated yet (RFC 0285)",
@@ -625,64 +653,69 @@
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
-          22
+          25
         ],
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
-          16
+          20
+        ],
+        [
+          "Add XML is not translated yet",
+          11
         ],
         [
           "Data validator is not translated yet",
-          8
+          10
+        ],
+        [
+          "the file name is read from field `…` at run time (RFC 0285)",
+          10
         ],
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
-          5
+          7
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
+          7
+        ],
+        [
+          "Row normaliser is not translated yet",
+          6
         ],
         [
           "Generate random value is not translated yet",
           5
         ],
         [
-          "Row normaliser is not translated yet",
+          "Load file content in memory is not translated (RFC 0279 scope)",
+          5
+        ],
+        [
+          "Automatic documentation output reads or writes files, which are outside the lakehouse",
           4
         ],
         [
-          "Delay row is run-time plumbing, not a data transformation",
-          3
-        ],
-        [
-          "Group by with \"include all rows\" (aggregates attached to every row)",
-          3
-        ],
-        [
-          "ID_FONTE_DADOS",
-          3
-        ],
-        [
-          "Row denormaliser is not translated yet",
-          3
-        ],
-        [
-          "Text file output reads or writes files, which are outside the lakehouse",
-          3
-        ],
-        [
-          "Web services lookup is not translated yet",
-          3
+          "Get variables is not translated yet",
+          4
         ]
       ],
       "models": {
         "gold": {
-          "total": 1,
-          "enabled": 1
+          "total": 18,
+          "enabled": 13
         },
         "silver": {
-          "total": 250,
-          "enabled": 228
+          "total": 350,
+          "enabled": 328
+        },
+        "test": {
+          "total": 3,
+          "enabled": 3
         }
       },
       "gate_hits": 22,
+      "questions": 77,
       "dbt_parse": "pass"
     },
     "pentaho-pg/motech-bi": {
@@ -692,12 +725,12 @@
         "all": 16
       },
       "fidelity": {
-        "exact": 14,
-        "gap": 61,
-        "rewritten": 4
+        "exact": 16,
+        "gap": 59,
+        "rewritten": 5
       },
-      "translated": 18,
-      "root_cause": 19,
+      "translated": 21,
+      "root_cause": 18,
       "root_cause_types": [
         [
           "TableInput",
@@ -706,10 +739,6 @@
         [
           "DBLookup",
           6
-        ],
-        [
-          "ExcelInput",
-          1
         ]
       ],
       "gap_reasons": [
@@ -738,24 +767,21 @@
           1
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
-          1
-        ],
-        [
           "function if(…) has no checked Trino equivalent",
           1
         ]
       ],
       "models": {
         "gold": {
-          "total": 6,
-          "enabled": 2
+          "total": 7,
+          "enabled": 3
         },
         "silver": {
-          "total": 13,
-          "enabled": 3
+          "total": 14,
+          "enabled": 4
         }
       },
+      "questions": 1,
       "dbt_parse": "pass"
     },
     "pentaho-pg/national-voter-file": {
@@ -765,31 +791,35 @@
         "all": 3
       },
       "fidelity": {
-        "exact": 1,
-        "gap": 275,
-        "rewritten": 1
+        "exact": 17,
+        "gap": 252,
+        "rewritten": 10
       },
-      "translated": 2,
-      "root_cause": 37,
+      "translated": 27,
+      "root_cause": 32,
       "root_cause_types": [
         [
           "GetVariable",
-          23
+          25
         ],
         [
-          "CsvInput",
-          7
+          "ReservoirSampling",
+          3
         ],
         [
-          "TextFileInput",
-          5
-        ],
-        [
-          "GetFileNames",
+          "CombinationLookup",
           1
         ],
         [
           "ScriptValueMod",
+          1
+        ],
+        [
+          "TextFileInput",
+          1
+        ],
+        [
+          "TextFileOutput",
           1
         ]
       ],
@@ -799,8 +829,24 @@
           23
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
-          13
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          3
+        ],
+        [
+          "Get variables is not translated yet",
+          2
+        ],
+        [
+          "Combination lookup/update is not translated yet",
+          1
+        ],
+        [
+          "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
+          1
+        ],
+        [
+          "Text file output reads or writes files, which are outside the lakehouse",
+          1
         ],
         [
           "object construction",
@@ -808,32 +854,29 @@
         ]
       ],
       "models": {
+        "gold": {
+          "total": 2,
+          "enabled": 2
+        },
         "silver": {
-          "total": 1,
-          "enabled": 1
+          "total": 13,
+          "enabled": 13
         }
       },
+      "questions": 12,
       "dbt_parse": "pass"
     },
     "pentaho-pg/packt-learning-pdi8": {
       "jobs": 98,
       "components": 333,
       "fidelity": {
-        "exact": 31,
-        "gap": 287,
-        "rewritten": 11
+        "exact": 126,
+        "gap": 181,
+        "rewritten": 36
       },
-      "translated": 42,
-      "root_cause": 88,
+      "translated": 162,
+      "root_cause": 65,
       "root_cause_types": [
-        [
-          "TextFileInput",
-          30
-        ],
-        [
-          "ExcelInput",
-          14
-        ],
         [
           "CloneRow",
           8
@@ -843,11 +886,27 @@
           5
         ],
         [
-          "getXMLData",
+          "ScriptValueMod",
+          5
+        ],
+        [
+          "SplitFieldToRows3",
+          5
+        ],
+        [
+          "TextFileOutput",
           4
         ],
         [
+          "Calculator",
+          3
+        ],
+        [
           "RandomValue",
+          3
+        ],
+        [
+          "RowsToResult",
           3
         ],
         [
@@ -859,7 +918,7 @@
           2
         ],
         [
-          "CsvInput",
+          "NumberRange",
           2
         ],
         [
@@ -867,31 +926,19 @@
           2
         ],
         [
-          "RowsToResult",
-          2
-        ],
-        [
           "TableInput",
           2
         ],
         [
-          "DBJoin",
-          1
+          "TransExecutor",
+          2
         ],
         [
-          "DataGrid",
-          1
-        ],
-        [
-          "DimensionLookup",
-          1
+          "WriteToLog",
+          2
         ]
       ],
       "gap_reasons": [
-        [
-          "file inputs are not translated yet (RFC 0279)",
-          52
-        ],
         [
           "run-time values are not translated yet (RFC 0285)",
           10
@@ -901,7 +948,23 @@
           9
         ],
         [
+          "Split field to rows is not translated yet",
+          5
+        ],
+        [
+          "Text file output reads or writes files, which are outside the lakehouse",
+          4
+        ],
+        [
+          "Copy rows to result is run-time plumbing, not a data transformation",
+          3
+        ],
+        [
           "Generate random value is not translated yet",
+          3
+        ],
+        [
+          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
           3
         ],
         [
@@ -909,49 +972,42 @@
           3
         ],
         [
+          "number constant `…` is not a plain decimal (mask none)",
+          3
+        ],
+        [
+          "the file name is read from field `…` at run time (RFC 0285)",
+          3
+        ],
+        [
           "Combination lookup/update is not translated yet",
           2
         ],
         [
-          "Copy rows to result is run-time plumbing, not a data transformation",
+          "JavaScript function getProcessCount/1",
+          2
+        ],
+        [
+          "Transformation executor runs another transformation per row or row group",
+          2
+        ],
+        [
+          "Write to log is run-time plumbing, not a data transformation",
           2
         ],
         [
           "CATEGORY",
           1
-        ],
-        [
-          "DATE_FROM, DATE_TO",
-          1
-        ],
-        [
-          "Database join is not translated yet",
-          1
-        ],
-        [
-          "field `…` is not in the step's input",
-          1
-        ],
-        [
-          "method replaceAll/2 on Str",
-          1
-        ],
-        [
-          "number constant `…` is not a plain decimal (mask none)",
-          1
-        ],
-        [
-          "the statement `…`",
-          1
         ]
       ],
       "models": {
         "silver": {
-          "total": 26,
-          "enabled": 25
+          "total": 75,
+          "enabled": 74
         }
       },
       "gate_hits": 1,
+      "questions": 25,
       "dbt_parse": "pass"
     },
     "pentaho-pg/pentaho-kettle": {
@@ -961,32 +1017,16 @@
         "all": 6
       },
       "fidelity": {
-        "exact": 201,
-        "gap": 407,
-        "rewritten": 25
+        "exact": 310,
+        "gap": 287,
+        "rewritten": 55
       },
-      "translated": 226,
-      "root_cause": 156,
+      "translated": 365,
+      "root_cause": 119,
       "root_cause_types": [
-        [
-          "TextFileInput",
-          16
-        ],
-        [
-          "CsvInput",
-          13
-        ],
-        [
-          "getXMLData",
-          12
-        ],
         [
           "SystemInfo",
           9
-        ],
-        [
-          "ExcelInput",
-          8
         ],
         [
           "RowsFromResult",
@@ -997,15 +1037,27 @@
           8
         ],
         [
-          "GetFileNames",
-          6
-        ],
-        [
           "RandomValue",
           5
         ],
         [
+          "RowsToResult",
+          5
+        ],
+        [
+          "TextFileOutput",
+          5
+        ],
+        [
+          "Denormaliser",
+          4
+        ],
+        [
           "LoadFileInput",
+          4
+        ],
+        [
+          "Normaliser",
           4
         ],
         [
@@ -1013,11 +1065,7 @@
           4
         ],
         [
-          "TextFileOutput",
-          4
-        ],
-        [
-          "Denormaliser",
+          "GetVariable",
           3
         ],
         [
@@ -1025,49 +1073,69 @@
           3
         ],
         [
-          "RowsToResult",
+          "TableInput",
+          3
+        ],
+        [
+          "WebServiceLookup",
+          3
+        ],
+        [
+          "XMLInputStream",
           3
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          64
-        ],
-        [
           "run-time values are not translated yet (RFC 0285)",
           16
+        ],
+        [
+          "no enabled hop leads into the step",
+          9
         ],
         [
           "Data validator is not translated yet",
           8
         ],
         [
-          "no enabled hop leads into the step",
-          8
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          6
+        ],
+        [
+          "Copy rows to result is run-time plumbing, not a data transformation",
+          5
         ],
         [
           "Generate random value is not translated yet",
           5
         ],
         [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
+          "the file name `…` has no value at design time",
           5
         ],
         [
-          "Copy rows to result is run-time plumbing, not a data transformation",
-          3
+          "Load file content in memory is not translated (RFC 0279 scope)",
+          4
         ],
         [
           "Row denormaliser is not translated yet",
-          3
+          4
+        ],
+        [
+          "Row normaliser is not translated yet",
+          4
         ],
         [
           "Text file output reads or writes files, which are outside the lakehouse",
-          3
+          4
         ],
         [
           "Web services lookup is not translated yet",
+          3
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
           3
         ],
         [
@@ -1077,27 +1145,24 @@
         [
           "number constant `…` is not a plain decimal (mask #.00)",
           3
-        ],
-        [
-          "system information `…`",
-          3
-        ],
-        [
-          "the sub-transformation is not in the package",
-          3
-        ],
-        [
-          "Add a checksum is not translated yet",
-          2
         ]
       ],
       "models": {
+        "gold": {
+          "total": 2,
+          "enabled": 2
+        },
         "silver": {
-          "total": 157,
-          "enabled": 148
+          "total": 205,
+          "enabled": 196
+        },
+        "test": {
+          "total": 3,
+          "enabled": 3
         }
       },
       "gate_hits": 9,
+      "questions": 41,
       "dbt_parse": "pass"
     },
     "pentaho-pg/rir-gov-bg": {
@@ -1107,12 +1172,12 @@
         "all": 1
       },
       "fidelity": {
-        "exact": 25,
-        "gap": 1159,
-        "rewritten": 37
+        "exact": 42,
+        "gap": 1136,
+        "rewritten": 44
       },
-      "translated": 62,
-      "root_cause": 124,
+      "translated": 86,
+      "root_cause": 122,
       "root_cause_types": [
         [
           "TableInput",
@@ -1120,7 +1185,7 @@
         ],
         [
           "ExcelInput",
-          25
+          21
         ],
         [
           "SystemInfo",
@@ -1128,18 +1193,22 @@
         ],
         [
           "GetVariable",
-          8
+          9
         ],
         [
           "PropertyInput",
           7
         ],
         [
-          "getXMLData",
+          "MergeRows",
           5
         ],
         [
           "AddXML",
+          4
+        ],
+        [
+          "ClosureGenerator",
           4
         ],
         [
@@ -1167,22 +1236,18 @@
           2
         ],
         [
-          "TextFileInput",
-          2
-        ],
-        [
-          "ClosureGenerator",
+          "HTTPPOST",
           1
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          36
-        ],
-        [
           "`…` over `…`, whose columns are not known",
           35
+        ],
+        [
+          "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
+          21
         ],
         [
           "system information `…`",
@@ -1201,12 +1266,24 @@
           6
         ],
         [
+          "Get variables is not translated yet",
+          5
+        ],
+        [
+          "Merge rows (diff) is not translated yet",
+          5
+        ],
+        [
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          5
+        ],
+        [
           "Add XML is not translated yet",
           4
         ],
         [
-          "Get variables is not translated yet",
-          4
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
+          3
         ],
         [
           "sort field `…` is not in the step's input",
@@ -1223,26 +1300,15 @@
         [
           "HTTP post is not translated yet",
           1
-        ],
-        [
-          "Merge rows (diff) is not translated yet",
-          1
-        ],
-        [
-          "Set variables is run-time plumbing, not a data transformation",
-          1
-        ],
-        [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
-          1
         ]
       ],
       "models": {
         "silver": {
-          "total": 42,
-          "enabled": 40
+          "total": 54,
+          "enabled": 52
         }
       },
+      "questions": 9,
       "dbt_parse": "pass"
     },
     "pentaho-pg/siconv-analytics": {
@@ -1252,19 +1318,15 @@
         "all": 15
       },
       "fidelity": {
-        "exact": 20,
-        "gap": 6,
-        "rewritten": 23
+        "exact": 25,
+        "gap": 3,
+        "rewritten": 21
       },
-      "translated": 43,
-      "root_cause": 2,
+      "translated": 46,
+      "root_cause": 1,
       "root_cause_types": [
         [
           "ScriptValueMod",
-          1
-        ],
-        [
-          "TextFileInput",
           1
         ]
       ],
@@ -1272,22 +1334,19 @@
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
           1
-        ],
-        [
-          "file inputs are not translated yet (RFC 0279)",
-          1
         ]
       ],
       "models": {
         "gold": {
-          "total": 10,
-          "enabled": 10
-        },
-        "silver": {
           "total": 11,
           "enabled": 11
+        },
+        "silver": {
+          "total": 12,
+          "enabled": 12
         }
       },
+      "questions": 1,
       "dbt_parse": "pass"
     },
     "pentaho-pg/tpcdi-pdi": {
@@ -1297,31 +1356,39 @@
         "all": 3
       },
       "fidelity": {
-        "exact": 45,
-        "gap": 1077,
-        "rewritten": 16
+        "exact": 165,
+        "gap": 921,
+        "rewritten": 87
       },
-      "translated": 61,
-      "root_cause": 65,
+      "translated": 252,
+      "root_cause": 46,
       "root_cause_types": [
         [
-          "TextFileInput",
-          31
-        ],
-        [
           "TableInput",
-          18
+          16
         ],
         [
           "SelectValues",
-          4
+          8
         ],
         [
           "XMLInputStream",
           4
         ],
         [
+          "TextFileInput",
+          3
+        ],
+        [
           "ExecSQL",
+          2
+        ],
+        [
+          "FieldsChangeSequence",
+          2
+        ],
+        [
+          "GroupBy",
           2
         ],
         [
@@ -1333,26 +1400,50 @@
           2
         ],
         [
-          "CsvInput",
+          "Calculator",
           1
         ],
         [
           "InsertUpdate",
           1
+        ],
+        [
+          "StringCut",
+          1
+        ],
+        [
+          "StringOperations",
+          1
+        ],
+        [
+          "TableOutput",
+          1
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          36
-        ],
-        [
           "`…` over `…`, whose columns are not known",
-          18
+          16
         ],
         [
           "field `…` is not in the step's input",
-          5
+          11
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
+          4
+        ],
+        [
+          "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
+          3
+        ],
+        [
+          "Add value fields changing sequence is not translated yet",
+          2
+        ],
+        [
+          "Group by with \"include all rows\" (aggregates attached to every row)",
+          2
         ],
         [
           "no enabled hop leads into the step",
@@ -1363,20 +1454,34 @@
           2
         ],
         [
+          "Strings cut is not translated yet",
+          1
+        ],
+        [
           "`…` in the step's code",
           1
         ],
         [
-          "false }",
+          "method substr/2 on Str",
+          1
+        ],
+        [
+          "removing special characters",
           1
         ]
       ],
       "models": {
+        "gold": {
+          "total": 8,
+          "enabled": 7
+        },
         "silver": {
-          "total": 29,
-          "enabled": 29
+          "total": 60,
+          "enabled": 58
         }
       },
+      "gate_hits": 2,
+      "questions": 23,
       "dbt_parse": "pass"
     },
     "pentaho-pg/transmart-etl": {
@@ -1386,16 +1491,16 @@
         "all": 41
       },
       "fidelity": {
-        "exact": 142,
-        "gap": 14065,
-        "rewritten": 55
+        "exact": 230,
+        "gap": 14000,
+        "rewritten": 68
       },
-      "translated": 197,
-      "root_cause": 1422,
+      "translated": 298,
+      "root_cause": 1429,
       "root_cause_types": [
         [
           "TextFileInput",
-          504
+          495
         ],
         [
           "GetVariable",
@@ -1450,14 +1555,14 @@
           7
         ],
         [
-          "Abort",
-          5
+          "TextFileOutput",
+          6
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          586
+          "the file name `…` has no value at design time",
+          577
         ],
         [
           "run-time values are not translated yet (RFC 0285)",
@@ -1492,11 +1597,15 @@
           12
         ],
         [
+          "Text file output reads or writes files, which are outside the lakehouse",
+          6
+        ],
+        [
           "the expression `…`",
           6
         ],
         [
-          "Text file output reads or writes files, which are outside the lakehouse",
+          "Sorted merge is not translated yet",
           5
         ],
         [
@@ -1510,22 +1619,19 @@
         [
           "sort field `…` is not in the step's input",
           4
-        ],
-        [
-          "DATA_TYPE",
-          2
         ]
       ],
       "models": {
         "gold": {
-          "total": 4,
-          "enabled": 1
+          "total": 5,
+          "enabled": 2
         },
         "silver": {
-          "total": 159,
-          "enabled": 152
+          "total": 168,
+          "enabled": 161
         }
       },
+      "questions": 8,
       "dbt_parse": "pass"
     },
     "pentaho/breadboard": {
@@ -1535,16 +1641,16 @@
         "all": 68
       },
       "fidelity": {
-        "exact": 7,
-        "gap": 2512,
-        "rewritten": 3
+        "exact": 75,
+        "gap": 2457,
+        "rewritten": 8
       },
-      "translated": 10,
-      "root_cause": 886,
+      "translated": 83,
+      "root_cause": 866,
       "root_cause_types": [
         [
           "TableInput",
-          476
+          473
         ],
         [
           "SystemInfo",
@@ -1563,16 +1669,12 @@
           34
         ],
         [
-          "TextFileInput",
+          "ScriptValueMod",
           28
         ],
         [
-          "ScriptValueMod",
-          24
-        ],
-        [
           "Mapping",
-          22
+          23
         ],
         [
           "DimensionLookup",
@@ -1584,7 +1686,7 @@
         ],
         [
           "ScriptValue",
-          9
+          11
         ],
         [
           "TableOutput",
@@ -1600,6 +1702,10 @@
         ],
         [
           "GroupBy",
+          4
+        ],
+        [
+          "Normaliser",
           4
         ]
       ],
@@ -1633,20 +1739,16 @@
           29
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
-          28
-        ],
-        [
           "JavaScript in compatibility mode (the Kettle 2 API)",
-          19
+          22
         ],
         [
           "`…` is read through connection `…` (ORACLE compiere), which is not the lakehouse sour",
           18
         ],
         [
-          "`…` is read through connection `…` (MYSQL mdw_mysql), which is not the lakehouse sour",
-          12
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          10
         ],
         [
           "field `…` is not in the step's input",
@@ -1657,25 +1759,29 @@
           9
         ],
         [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
-          8
+          "`…` is read through connection `…` (MYSQL mdw_mysql), which is not the lakehouse sour",
+          9
         ],
         [
           "the sub-transformation `…` is not fully translated",
-          8
+          9
+        ],
+        [
+          "`…` is read through connection `…` (MSSQL hcm890), which is not the lakehouse source",
+          6
         ]
       ],
       "models": {
         "gold": {
-          "total": 148,
-          "enabled": 0
+          "total": 165,
+          "enabled": 13
         },
         "silver": {
-          "total": 297,
-          "enabled": 7
+          "total": 321,
+          "enabled": 31
         }
       },
-      "questions": 289,
+      "questions": 310,
       "dbt_parse": "pass"
     },
     "pentaho/cgiar-result-dashboard": {
@@ -1683,19 +1789,15 @@
       "components": 849,
       "fidelity": {
         "exact": 84,
-        "gap": 728,
-        "rewritten": 60
+        "gap": 727,
+        "rewritten": 61
       },
-      "translated": 144,
+      "translated": 145,
       "root_cause": 207,
       "root_cause_types": [
         [
           "TableInput",
           201
-        ],
-        [
-          "CsvInput",
-          1
         ],
         [
           "RowsFromResult",
@@ -1707,6 +1809,10 @@
         ],
         [
           "SelectValues",
+          1
+        ],
+        [
+          "SetVariable",
           1
         ],
         [
@@ -1764,7 +1870,7 @@
           1
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
+          "Set variables is run-time plumbing, not a data transformation",
           1
         ],
         [
@@ -1786,38 +1892,43 @@
           "enabled": 0
         },
         "silver": {
-          "total": 79,
-          "enabled": 0
+          "total": 80,
+          "enabled": 1
         }
       },
-      "questions": 43,
+      "questions": 44,
       "dbt_parse": "pass"
     },
     "pentaho/eawag-sdwh": {
       "jobs": 27,
       "components": 103,
       "fidelity": {
-        "exact": 1,
-        "gap": 102
+        "exact": 12,
+        "gap": 86,
+        "rewritten": 8
       },
-      "translated": 1,
-      "root_cause": 33,
+      "translated": 20,
+      "root_cause": 30,
       "root_cause_types": [
         [
           "getXMLData",
-          9
-        ],
-        [
-          "CsvInput",
-          6
+          7
         ],
         [
           "TableInput",
-          5
+          4
+        ],
+        [
+          "CombinationLookup",
+          3
         ],
         [
           "TextFileInput",
           3
+        ],
+        [
+          "ConcatFields",
+          2
         ],
         [
           "ExecSQL",
@@ -1836,6 +1947,10 @@
           1
         ],
         [
+          "DimensionLookup",
+          1
+        ],
+        [
           "ExecSQLRow",
           1
         ],
@@ -1850,8 +1965,12 @@
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          18
+          "the file name `…` has no value at design time",
+          10
+        ],
+        [
+          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
+          5
         ],
         [
           "no enabled hop leads into the step",
@@ -1862,15 +1981,15 @@
           3
         ],
         [
+          "Concat fields is not translated yet",
+          2
+        ],
+        [
           "Set variables is run-time plumbing, not a data transformation",
           2
         ],
         [
-          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
-          2
-        ],
-        [
-          "`…` is read through connection `…` (MYSQL Demo), which is not the lakehouse source",
+          "Combination lookup/update is not translated yet",
           1
         ],
         [
@@ -1883,12 +2002,16 @@
         ]
       ],
       "models": {
+        "gold": {
+          "total": 3,
+          "enabled": 3
+        },
         "silver": {
-          "total": 6,
-          "enabled": 1
+          "total": 14,
+          "enabled": 10
         }
       },
-      "questions": 5,
+      "questions": 8,
       "dbt_parse": "pass"
     },
     "pentaho/marlo-bi": {
@@ -1898,12 +2021,12 @@
         "all": 21
       },
       "fidelity": {
-        "exact": 5,
-        "gap": 1432,
-        "rewritten": 4
+        "exact": 11,
+        "gap": 1424,
+        "rewritten": 8
       },
-      "translated": 9,
-      "root_cause": 408,
+      "translated": 19,
+      "root_cause": 405,
       "root_cause_types": [
         [
           "TableInput",
@@ -1914,20 +2037,16 @@
           18
         ],
         [
-          "CsvInput",
+          "SelectValues",
           5
         ],
         [
-          "SelectValues",
+          "SetVariable",
           5
         ],
         [
           "SortRows",
           4
-        ],
-        [
-          "SetVariable",
-          3
         ],
         [
           "RowsFromResult",
@@ -1988,7 +2107,7 @@
           9
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
+          "Set variables is run-time plumbing, not a data transformation",
           5
         ],
         [
@@ -2004,10 +2123,6 @@
           4
         ],
         [
-          "Set variables is run-time plumbing, not a data transformation",
-          3
-        ],
-        [
           "sort field `…` is not in the step's input",
           3
         ],
@@ -2018,19 +2133,23 @@
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
           2
+        ],
+        [
+          "V_DLV_PHASE_ID",
+          2
         ]
       ],
       "models": {
         "gold": {
-          "total": 124,
-          "enabled": 0
+          "total": 127,
+          "enabled": 3
         },
         "silver": {
-          "total": 274,
-          "enabled": 0
+          "total": 279,
+          "enabled": 5
         }
       },
-      "questions": 271,
+      "questions": 276,
       "dbt_parse": "pass"
     },
     "pentaho/monitoramentopde": {
@@ -2040,82 +2159,82 @@
         "all": 17
       },
       "fidelity": {
-        "exact": 328,
-        "gap": 1494,
-        "rewritten": 40
+        "exact": 541,
+        "gap": 1255,
+        "rewritten": 90
       },
-      "translated": 368,
-      "root_cause": 459,
+      "translated": 631,
+      "root_cause": 404,
       "root_cause_types": [
-        [
-          "TextFileInput",
-          49
-        ],
         [
           "XBaseInput",
           47
         ],
         [
-          "ExcelInput",
-          42
-        ],
-        [
           "ScriptValueMod",
-          34
+          41
         ],
         [
-          "CsvInput",
-          26
-        ],
-        [
-          "GetFileNames",
-          23
+          "TextFileInput",
+          29
         ],
         [
           "GetVariable",
-          22
+          24
+        ],
+        [
+          "ExcelInput",
+          18
         ],
         [
           "RowsFromResult",
           15
         ],
         [
-          "getXMLData",
-          15
+          "Normaliser",
+          12
         ],
         [
           "SystemInfo",
           12
         ],
         [
+          "AddXML",
+          11
+        ],
+        [
           "TableInput",
           11
         ],
         [
-          "Normaliser",
+          "Validator",
           10
         ],
         [
-          "Validator",
+          "TextFileOutput",
           8
+        ],
+        [
+          "CsvInput",
+          7
         ],
         [
           "JsonInput",
           7
         ],
         [
-          "TextFileOutput",
+          "RowsToResult",
           7
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          176
+          "no enabled hop leads into the step",
+          102
         ],
         [
-          "no enabled hop leads into the step",
-          98
+          "the file name `…` has no value at design time",
+          57
         ],
         [
           "run-time values are not translated yet (RFC 0285)",
@@ -2123,64 +2242,69 @@
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
-          22
+          25
         ],
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
-          16
+          20
+        ],
+        [
+          "Add XML is not translated yet",
+          11
         ],
         [
           "Data validator is not translated yet",
-          8
+          10
+        ],
+        [
+          "the file name is read from field `…` at run time (RFC 0285)",
+          10
         ],
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
-          5
+          7
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
+          7
+        ],
+        [
+          "Row normaliser is not translated yet",
+          6
         ],
         [
           "Generate random value is not translated yet",
           5
         ],
         [
-          "Row normaliser is not translated yet",
+          "Load file content in memory is not translated (RFC 0279 scope)",
+          5
+        ],
+        [
+          "Automatic documentation output reads or writes files, which are outside the lakehouse",
           4
         ],
         [
-          "Delay row is run-time plumbing, not a data transformation",
-          3
-        ],
-        [
-          "Group by with \"include all rows\" (aggregates attached to every row)",
-          3
-        ],
-        [
-          "ID_FONTE_DADOS",
-          3
-        ],
-        [
-          "Row denormaliser is not translated yet",
-          3
-        ],
-        [
-          "Text file output reads or writes files, which are outside the lakehouse",
-          3
-        ],
-        [
-          "Web services lookup is not translated yet",
-          3
+          "Get variables is not translated yet",
+          4
         ]
       ],
       "models": {
         "gold": {
-          "total": 1,
-          "enabled": 1
+          "total": 18,
+          "enabled": 13
         },
         "silver": {
-          "total": 250,
-          "enabled": 228
+          "total": 350,
+          "enabled": 328
+        },
+        "test": {
+          "total": 3,
+          "enabled": 3
         }
       },
       "gate_hits": 22,
+      "questions": 77,
       "dbt_parse": "pass"
     },
     "pentaho/motech-bi": {
@@ -2190,12 +2314,12 @@
         "all": 16
       },
       "fidelity": {
-        "exact": 11,
-        "gap": 65,
-        "rewritten": 2
+        "exact": 13,
+        "gap": 63,
+        "rewritten": 3
       },
-      "translated": 13,
-      "root_cause": 20,
+      "translated": 16,
+      "root_cause": 19,
       "root_cause_types": [
         [
           "TableInput",
@@ -2204,10 +2328,6 @@
         [
           "DBLookup",
           6
-        ],
-        [
-          "ExcelInput",
-          1
         ]
       ],
       "gap_reasons": [
@@ -2234,23 +2354,19 @@
         [
           "connection `…` is not defined in the file or shared.xml",
           1
-        ],
-        [
-          "file inputs are not translated yet (RFC 0279)",
-          1
         ]
       ],
       "models": {
         "gold": {
-          "total": 6,
-          "enabled": 1
+          "total": 7,
+          "enabled": 2
         },
         "silver": {
-          "total": 13,
-          "enabled": 2
+          "total": 14,
+          "enabled": 3
         }
       },
-      "questions": 10,
+      "questions": 11,
       "dbt_parse": "pass"
     },
     "pentaho/national-voter-file": {
@@ -2260,31 +2376,35 @@
         "all": 3
       },
       "fidelity": {
-        "exact": 1,
-        "gap": 275,
-        "rewritten": 1
+        "exact": 17,
+        "gap": 252,
+        "rewritten": 10
       },
-      "translated": 2,
-      "root_cause": 37,
+      "translated": 27,
+      "root_cause": 32,
       "root_cause_types": [
         [
           "GetVariable",
-          23
+          25
         ],
         [
-          "CsvInput",
-          7
+          "ReservoirSampling",
+          3
         ],
         [
-          "TextFileInput",
-          5
-        ],
-        [
-          "GetFileNames",
+          "CombinationLookup",
           1
         ],
         [
           "ScriptValueMod",
+          1
+        ],
+        [
+          "TextFileInput",
+          1
+        ],
+        [
+          "TextFileOutput",
           1
         ]
       ],
@@ -2294,8 +2414,24 @@
           23
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
-          13
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          3
+        ],
+        [
+          "Get variables is not translated yet",
+          2
+        ],
+        [
+          "Combination lookup/update is not translated yet",
+          1
+        ],
+        [
+          "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
+          1
+        ],
+        [
+          "Text file output reads or writes files, which are outside the lakehouse",
+          1
         ],
         [
           "object construction",
@@ -2303,32 +2439,29 @@
         ]
       ],
       "models": {
+        "gold": {
+          "total": 2,
+          "enabled": 2
+        },
         "silver": {
-          "total": 1,
-          "enabled": 1
+          "total": 13,
+          "enabled": 13
         }
       },
+      "questions": 12,
       "dbt_parse": "pass"
     },
     "pentaho/packt-learning-pdi8": {
       "jobs": 98,
       "components": 333,
       "fidelity": {
-        "exact": 31,
-        "gap": 287,
-        "rewritten": 11
+        "exact": 126,
+        "gap": 181,
+        "rewritten": 36
       },
-      "translated": 42,
-      "root_cause": 88,
+      "translated": 162,
+      "root_cause": 65,
       "root_cause_types": [
-        [
-          "TextFileInput",
-          30
-        ],
-        [
-          "ExcelInput",
-          14
-        ],
         [
           "CloneRow",
           8
@@ -2338,11 +2471,27 @@
           5
         ],
         [
-          "getXMLData",
+          "ScriptValueMod",
+          5
+        ],
+        [
+          "SplitFieldToRows3",
+          5
+        ],
+        [
+          "TextFileOutput",
           4
         ],
         [
+          "Calculator",
+          3
+        ],
+        [
           "RandomValue",
+          3
+        ],
+        [
+          "RowsToResult",
           3
         ],
         [
@@ -2354,7 +2503,7 @@
           2
         ],
         [
-          "CsvInput",
+          "NumberRange",
           2
         ],
         [
@@ -2362,31 +2511,19 @@
           2
         ],
         [
-          "RowsToResult",
-          2
-        ],
-        [
           "TableInput",
           2
         ],
         [
-          "DBJoin",
-          1
+          "TransExecutor",
+          2
         ],
         [
-          "DataGrid",
-          1
-        ],
-        [
-          "DimensionLookup",
-          1
+          "WriteToLog",
+          2
         ]
       ],
       "gap_reasons": [
-        [
-          "file inputs are not translated yet (RFC 0279)",
-          52
-        ],
         [
           "run-time values are not translated yet (RFC 0285)",
           10
@@ -2396,7 +2533,23 @@
           9
         ],
         [
+          "Split field to rows is not translated yet",
+          5
+        ],
+        [
+          "Text file output reads or writes files, which are outside the lakehouse",
+          4
+        ],
+        [
+          "Copy rows to result is run-time plumbing, not a data transformation",
+          3
+        ],
+        [
           "Generate random value is not translated yet",
+          3
+        ],
+        [
+          "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
           3
         ],
         [
@@ -2404,49 +2557,42 @@
           3
         ],
         [
+          "number constant `…` is not a plain decimal (mask none)",
+          3
+        ],
+        [
+          "the file name is read from field `…` at run time (RFC 0285)",
+          3
+        ],
+        [
           "Combination lookup/update is not translated yet",
           2
         ],
         [
-          "Copy rows to result is run-time plumbing, not a data transformation",
+          "JavaScript function getProcessCount/1",
+          2
+        ],
+        [
+          "Transformation executor runs another transformation per row or row group",
+          2
+        ],
+        [
+          "Write to log is run-time plumbing, not a data transformation",
           2
         ],
         [
           "CATEGORY",
           1
-        ],
-        [
-          "DATE_FROM, DATE_TO",
-          1
-        ],
-        [
-          "Database join is not translated yet",
-          1
-        ],
-        [
-          "field `…` is not in the step's input",
-          1
-        ],
-        [
-          "method replaceAll/2 on Str",
-          1
-        ],
-        [
-          "number constant `…` is not a plain decimal (mask none)",
-          1
-        ],
-        [
-          "the statement `…`",
-          1
         ]
       ],
       "models": {
         "silver": {
-          "total": 26,
-          "enabled": 25
+          "total": 75,
+          "enabled": 74
         }
       },
       "gate_hits": 1,
+      "questions": 25,
       "dbt_parse": "pass"
     },
     "pentaho/pentaho-kettle": {
@@ -2456,32 +2602,16 @@
         "all": 6
       },
       "fidelity": {
-        "exact": 201,
-        "gap": 407,
-        "rewritten": 25
+        "exact": 310,
+        "gap": 287,
+        "rewritten": 55
       },
-      "translated": 226,
-      "root_cause": 156,
+      "translated": 365,
+      "root_cause": 119,
       "root_cause_types": [
-        [
-          "TextFileInput",
-          16
-        ],
-        [
-          "CsvInput",
-          13
-        ],
-        [
-          "getXMLData",
-          12
-        ],
         [
           "SystemInfo",
           9
-        ],
-        [
-          "ExcelInput",
-          8
         ],
         [
           "RowsFromResult",
@@ -2492,15 +2622,27 @@
           8
         ],
         [
-          "GetFileNames",
-          6
-        ],
-        [
           "RandomValue",
           5
         ],
         [
+          "RowsToResult",
+          5
+        ],
+        [
+          "TextFileOutput",
+          5
+        ],
+        [
+          "Denormaliser",
+          4
+        ],
+        [
           "LoadFileInput",
+          4
+        ],
+        [
+          "Normaliser",
           4
         ],
         [
@@ -2508,11 +2650,7 @@
           4
         ],
         [
-          "TextFileOutput",
-          4
-        ],
-        [
-          "Denormaliser",
+          "GetVariable",
           3
         ],
         [
@@ -2520,49 +2658,69 @@
           3
         ],
         [
-          "RowsToResult",
+          "TableInput",
+          3
+        ],
+        [
+          "WebServiceLookup",
+          3
+        ],
+        [
+          "XMLInputStream",
           3
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          64
-        ],
-        [
           "run-time values are not translated yet (RFC 0285)",
           16
+        ],
+        [
+          "no enabled hop leads into the step",
+          9
         ],
         [
           "Data validator is not translated yet",
           8
         ],
         [
-          "no enabled hop leads into the step",
-          8
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          6
+        ],
+        [
+          "Copy rows to result is run-time plumbing, not a data transformation",
+          5
         ],
         [
           "Generate random value is not translated yet",
           5
         ],
         [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
+          "the file name `…` has no value at design time",
           5
         ],
         [
-          "Copy rows to result is run-time plumbing, not a data transformation",
-          3
+          "Load file content in memory is not translated (RFC 0279 scope)",
+          4
         ],
         [
           "Row denormaliser is not translated yet",
-          3
+          4
+        ],
+        [
+          "Row normaliser is not translated yet",
+          4
         ],
         [
           "Text file output reads or writes files, which are outside the lakehouse",
-          3
+          4
         ],
         [
           "Web services lookup is not translated yet",
+          3
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
           3
         ],
         [
@@ -2572,27 +2730,24 @@
         [
           "number constant `…` is not a plain decimal (mask #.00)",
           3
-        ],
-        [
-          "system information `…`",
-          3
-        ],
-        [
-          "the sub-transformation is not in the package",
-          3
-        ],
-        [
-          "Add a checksum is not translated yet",
-          2
         ]
       ],
       "models": {
+        "gold": {
+          "total": 2,
+          "enabled": 2
+        },
         "silver": {
-          "total": 157,
-          "enabled": 148
+          "total": 205,
+          "enabled": 196
+        },
+        "test": {
+          "total": 3,
+          "enabled": 3
         }
       },
       "gate_hits": 9,
+      "questions": 41,
       "dbt_parse": "pass"
     },
     "pentaho/rir-gov-bg": {
@@ -2602,11 +2757,12 @@
         "all": 1
       },
       "fidelity": {
-        "exact": 1,
-        "gap": 1220
+        "exact": 18,
+        "gap": 1197,
+        "rewritten": 7
       },
-      "translated": 1,
-      "root_cause": 150,
+      "translated": 25,
+      "root_cause": 148,
       "root_cause_types": [
         [
           "TableInput",
@@ -2614,22 +2770,26 @@
         ],
         [
           "ExcelInput",
-          25
+          21
         ],
         [
           "GetVariable",
-          8
+          9
         ],
         [
           "PropertyInput",
           7
         ],
         [
-          "getXMLData",
-          5
+          "AddXML",
+          4
         ],
         [
-          "AddXML",
+          "ClosureGenerator",
+          4
+        ],
+        [
+          "MergeRows",
           4
         ],
         [
@@ -2653,19 +2813,15 @@
           2
         ],
         [
-          "TextFileInput",
-          2
-        ],
-        [
-          "ClosureGenerator",
-          1
-        ],
-        [
-          "GetFileNames",
-          1
-        ],
-        [
           "HTTPPOST",
+          1
+        ],
+        [
+          "Janino",
+          1
+        ],
+        [
+          "RegexEval",
           1
         ]
       ],
@@ -2675,8 +2831,8 @@
           48
         ],
         [
-          "file inputs are not translated yet (RFC 0279)",
-          36
+          "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
+          21
         ],
         [
           "`…` is read through connection `…` (MYSQL ${ITOP_NAME}), which is not the lakehouse s",
@@ -2699,12 +2855,24 @@
           6
         ],
         [
+          "Get variables is not translated yet",
+          5
+        ],
+        [
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          5
+        ],
+        [
           "Add XML is not translated yet",
           4
         ],
         [
-          "Get variables is not translated yet",
+          "Merge rows (diff) is not translated yet",
           4
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
+          3
         ],
         [
           "system information `…`",
@@ -2717,23 +2885,15 @@
         [
           "HTTP post is not translated yet",
           1
-        ],
-        [
-          "Set variables is run-time plumbing, not a data transformation",
-          1
-        ],
-        [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
-          1
         ]
       ],
       "models": {
         "silver": {
-          "total": 29,
-          "enabled": 1
+          "total": 41,
+          "enabled": 13
         }
       },
-      "questions": 28,
+      "questions": 37,
       "dbt_parse": "pass"
     },
     "pentaho/siconv-analytics": {
@@ -2743,19 +2903,15 @@
         "all": 15
       },
       "fidelity": {
-        "exact": 20,
-        "gap": 6,
-        "rewritten": 23
+        "exact": 25,
+        "gap": 3,
+        "rewritten": 21
       },
-      "translated": 43,
-      "root_cause": 2,
+      "translated": 46,
+      "root_cause": 1,
       "root_cause_types": [
         [
           "ScriptValueMod",
-          1
-        ],
-        [
-          "TextFileInput",
           1
         ]
       ],
@@ -2763,22 +2919,19 @@
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
           1
-        ],
-        [
-          "file inputs are not translated yet (RFC 0279)",
-          1
         ]
       ],
       "models": {
         "gold": {
-          "total": 10,
-          "enabled": 10
-        },
-        "silver": {
           "total": 11,
           "enabled": 11
+        },
+        "silver": {
+          "total": 12,
+          "enabled": 12
         }
       },
+      "questions": 1,
       "dbt_parse": "pass"
     },
     "pentaho/tpcdi-pdi": {
@@ -2788,31 +2941,39 @@
         "all": 3
       },
       "fidelity": {
-        "exact": 45,
-        "gap": 1077,
-        "rewritten": 16
+        "exact": 165,
+        "gap": 921,
+        "rewritten": 87
       },
-      "translated": 61,
-      "root_cause": 65,
+      "translated": 252,
+      "root_cause": 46,
       "root_cause_types": [
         [
-          "TextFileInput",
-          31
-        ],
-        [
           "TableInput",
-          18
+          16
         ],
         [
           "SelectValues",
-          4
+          8
         ],
         [
           "XMLInputStream",
           4
         ],
         [
+          "TextFileInput",
+          3
+        ],
+        [
           "ExecSQL",
+          2
+        ],
+        [
+          "FieldsChangeSequence",
+          2
+        ],
+        [
+          "GroupBy",
           2
         ],
         [
@@ -2824,26 +2985,50 @@
           2
         ],
         [
-          "CsvInput",
+          "Calculator",
           1
         ],
         [
           "InsertUpdate",
           1
+        ],
+        [
+          "StringCut",
+          1
+        ],
+        [
+          "StringOperations",
+          1
+        ],
+        [
+          "TableOutput",
+          1
         ]
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          36
-        ],
-        [
           "`…` over `…`, whose columns are not known",
-          18
+          16
         ],
         [
           "field `…` is not in the step's input",
-          5
+          11
+        ],
+        [
+          "XML input stream (StAX) is not translated (RFC 0279 scope)",
+          4
+        ],
+        [
+          "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
+          3
+        ],
+        [
+          "Add value fields changing sequence is not translated yet",
+          2
+        ],
+        [
+          "Group by with \"include all rows\" (aggregates attached to every row)",
+          2
         ],
         [
           "no enabled hop leads into the step",
@@ -2854,20 +3039,34 @@
           2
         ],
         [
+          "Strings cut is not translated yet",
+          1
+        ],
+        [
           "`…` in the step's code",
           1
         ],
         [
-          "false }",
+          "method substr/2 on Str",
+          1
+        ],
+        [
+          "removing special characters",
           1
         ]
       ],
       "models": {
+        "gold": {
+          "total": 8,
+          "enabled": 7
+        },
         "silver": {
-          "total": 29,
-          "enabled": 29
+          "total": 60,
+          "enabled": 58
         }
       },
+      "gate_hits": 2,
+      "questions": 23,
       "dbt_parse": "pass"
     },
     "pentaho/transmart-etl": {
@@ -2877,16 +3076,16 @@
         "all": 41
       },
       "fidelity": {
-        "exact": 134,
-        "gap": 14086,
-        "rewritten": 45
+        "exact": 222,
+        "gap": 14021,
+        "rewritten": 58
       },
-      "translated": 179,
-      "root_cause": 1440,
+      "translated": 280,
+      "root_cause": 1447,
       "root_cause_types": [
         [
           "TextFileInput",
-          504
+          495
         ],
         [
           "GetVariable",
@@ -2947,8 +3146,8 @@
       ],
       "gap_reasons": [
         [
-          "file inputs are not translated yet (RFC 0279)",
-          586
+          "the file name `…` has no value at design time",
+          577
         ],
         [
           "run-time values are not translated yet (RFC 0285)",
@@ -2988,6 +3187,10 @@
         ],
         [
           "Text file output reads or writes files, which are outside the lakehouse",
+          6
+        ],
+        [
+          "Sorted merge is not translated yet",
           5
         ],
         [
@@ -3001,23 +3204,19 @@
         [
           "sort field `…` is not in the step's input",
           4
-        ],
-        [
-          "Add sequence from a database sequence",
-          3
         ]
       ],
       "models": {
         "gold": {
-          "total": 4,
-          "enabled": 1
+          "total": 5,
+          "enabled": 2
         },
         "silver": {
-          "total": 159,
-          "enabled": 134
+          "total": 168,
+          "enabled": 143
         }
       },
-      "questions": 21,
+      "questions": 29,
       "dbt_parse": "pass"
     },
     "talend/aodn-harvesters/workspace/AATAMS_SATTAG_QC": {

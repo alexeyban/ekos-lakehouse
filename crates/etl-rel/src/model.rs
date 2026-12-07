@@ -53,6 +53,52 @@ pub enum SourceQuery {
         /// Table input's row limit (0 in Kettle means none).
         limit: Option<u64>,
     },
+    /// A file as landed in the lakehouse (EKOS RFC 0279): one text column per field the step
+    /// declares, plus `ekos_file` and `ekos_line`, converted to the step's types by each field's
+    /// expression.
+    File(FileSource),
+}
+
+/// The columns every landed file has besides its fields: the file's path, and its line or record
+/// number from 1 (EKOS RFC 0279 §1).
+pub const LANDED_FILE: &str = "ekos_file";
+pub const LANDED_LINE: &str = "ekos_line";
+
+/// How a file is laid out, for whoever lands it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileFormat {
+    Delimited,
+    Fixed,
+    Excel,
+    Json,
+    Xml,
+    /// One row per file a mask matches (Kettle's Get file names).
+    FileNames,
+}
+
+/// One field of a landed file.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FileField {
+    pub name: String,
+    /// Where the landing reads it: a JSON or XML path, `position:length` for a fixed-width file;
+    /// empty for a delimited column (its order).
+    pub source: String,
+    /// The field's value over the landed text columns (Kettle's conversion, trim, null-if).
+    pub expr: Expr,
+}
+
+/// A file a step reads (EKOS RFC 0279).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FileSource {
+    /// The landed table: a slug of the file's base name (or its mask).
+    pub name: String,
+    /// The path or mask as the step writes it, static variables resolved.
+    pub path: String,
+    pub format: FileFormat,
+    /// The landing spec: separator, enclosure, header lines, encoding, sheet, loop path, …
+    pub options: std::collections::BTreeMap<String, String>,
+    pub fields: Vec<FileField>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

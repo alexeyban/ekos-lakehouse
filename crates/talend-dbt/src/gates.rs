@@ -68,25 +68,7 @@ pub fn inert(text: &str) -> String {
         .replace("{#", "{ #")
 }
 
-/// `{{ source('s', 't') }}` → `"s"."t"`, so a model's SQL parses where sources are tables.
-pub fn sources_as_tables(sql: &str) -> String {
-    let mut out = String::new();
-    let mut rest = sql;
-    while let Some(i) = rest.find("{{ source('") {
-        out.push_str(&rest[..i]);
-        let after = &rest[i + "{{ source('".len()..];
-        let Some(j) = after.find("') }}") else {
-            out.push_str(&rest[i..]);
-            return out;
-        };
-        let inner = &after[..j];
-        let (src, table) = inner.split_once("', '").unwrap_or(("talend_files", inner));
-        out.push_str(&format!("\"{src}\".\"{table}\""));
-        rest = &after[j + "') }}".len()..];
-    }
-    out.push_str(rest);
-    out
-}
+pub use ekos_lakehouse_etl_dbt::sources_as_tables;
 
 /// A model's SQL with its Jinja taken out: `ref()` → the model name, `{{ this }}` → `this`, the
 /// first-build branch of an `is_incremental()` test, config and comment lines dropped.
