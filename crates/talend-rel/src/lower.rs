@@ -353,6 +353,21 @@ pub fn lower_job_with(
     b.out
 }
 
+/// Whether a row link leaves the component.
+fn outbound_rows(job: &Job, c: &Component) -> bool {
+    job.links.iter().any(|l| {
+        l.from == c.unique_name
+            && matches!(
+                l.kind,
+                LinkKind::Main
+                    | LinkKind::Lookup
+                    | LinkKind::Filter
+                    | LinkKind::Reject
+                    | LinkKind::Duplicate
+            )
+    })
+}
+
 fn inbound<'a>(job: &'a Job, c: &Component) -> Vec<&'a Link> {
     job.links
         .iter()
@@ -686,17 +701,7 @@ impl Builder<'_> {
         let statement = c.category == Category::Elt;
         // A component that sends rows on (a `tJavaFlex` under a `tLoop`, a `tIterateToFlow`, a CDC
         // reader) produces them: part of the flow, lowered or a gap.
-        let sends_rows = self.job.links.iter().any(|l| {
-            l.from == c.unique_name
-                && matches!(
-                    l.kind,
-                    LinkKind::Main
-                        | LinkKind::Lookup
-                        | LinkKind::Filter
-                        | LinkKind::Reject
-                        | LinkKind::Duplicate
-                )
-        });
+        let sends_rows = outbound_rows(self.job, c);
         if !source && !statement && !sends_rows && inbound(self.job, c).is_empty() {
             self.out.skipped.push((
                 c.unique_name.clone(),
@@ -722,11 +727,41 @@ impl Builder<'_> {
         if is_hash_input(c) {
             return self.hash_input(c);
         }
+        if c.logical == "db_input" || c.logical == "db_row" || c.logical.starts_with("db_output") {
+            if let Some(url) = self.jdbc_without_engine(c) {
+                let inputs: Vec<NodeId> = inbound(self.job, c)
+                    .iter()
+                    .filter_map(|l| self.upstream(l))
+                    .collect();
+                self.gap(
+                    c,
+                    "",
+                    inputs,
+                    format!("JDBC URL `{url}` names no engine the lakehouse reads"),
+                );
+                return;
+            }
+            let first = self.out.ir.nodes.len();
+            match c.logical.as_str() {
+                "db_input" => self.db_input(c),
+                "db_row" => self.statement(c),
+                _ => self.sink(c),
+            }
+            if c.engine.is_none()
+                && let Some((_, Some(note))) = self.engine(c)
+            {
+                for n in &mut self.out.ir.nodes[first..] {
+                    if n.step == c.unique_name && n.fidelity != Fidelity::Gap {
+                        n.fidelity = n.fidelity.max(Fidelity::Rewritten);
+                        n.notes.push(note.clone());
+                    }
+                }
+            }
+            return;
+        }
         match c.logical.as_str() {
-            "db_input" => self.db_input(c),
-            "db_row" => self.statement(c),
             "elt_input" => self.elt_input(c),
-            l if l.starts_with("db_output") || l == "elt_output" => self.sink(c),
+            "elt_output" => self.sink(c),
             _ => match t {
                 "tFilterRow" => self.filter_row(c),
                 "tJavaRow" => self.java_row(c),
@@ -764,15 +799,120 @@ impl Builder<'_> {
         }
     }
 
+    /// The engine a database component reaches: its own, its shared connection's, or — for a
+    /// generic JDBC component — the one its `URL` / `DRIVER_CLASS` names once folded over the
+    /// default context (EKOS RFC 0283 C3). The second value is the note a model carries when the
+    /// engine came from a context default, which a run can replace.
+    fn engine(&self, c: &Component) -> Option<(String, Option<String>)> {
+        let shared = param(c, "CONNECTION").and_then(|n| self.job.component(n));
+        if let Some(e) = c
+            .engine
+            .clone()
+            .or_else(|| shared.and_then(|s| s.engine.clone()))
+        {
+            return Some((e, None));
+        }
+        let jdbc = |x: &Component| -> Option<(String, Option<String>)> {
+            if !x.component_type.starts_with("tJDBC") {
+                return None;
+            }
+            let fold = |name: &str| param(x, name).map(|v| self.job.fold(v));
+            let url = fold("URL");
+            let driver = fold("DRIVER_CLASS");
+            let engine = url
+                .as_ref()
+                .and_then(|u| ekos_talend::jdbc_url_engine(&u.text))
+                .or_else(|| {
+                    let d = driver.as_ref().filter(|d| d.complete())?;
+                    ekos_talend::jdbc_engine(None, Some(&format!("\"{}\"", d.text)))
+                })?;
+            let used: Vec<String> = url
+                .iter()
+                .chain(driver.iter())
+                .flat_map(|f| f.context_used.iter().cloned())
+                .collect();
+            let note = (!used.is_empty()).then(|| {
+                format!(
+                    "engine `{engine}` read from the default of {}: a run that passes another URL reads another database",
+                    used.iter()
+                        .map(|v| format!("`context.{v}`"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            });
+            Some((engine, note))
+        };
+        jdbc(c).or_else(|| shared.and_then(jdbc))
+    }
+
+    /// The URL, as written, of a generic JDBC component (or the JDBC connection it uses) whose
+    /// engine [`Self::engine`] cannot name.
+    fn jdbc_without_engine(&self, c: &Component) -> Option<String> {
+        if self.engine(c).is_some() {
+            return None;
+        }
+        let shared = param(c, "CONNECTION").and_then(|n| self.job.component(n));
+        let url = |x: &Component| {
+            x.component_type
+                .starts_with("tJDBC")
+                .then(|| param(x, "URL").map(|v| v.trim().to_string()))
+                .flatten()
+                .filter(|u| !u.is_empty() && u != "\"\"" && u != "\"jdbc:\"")
+        };
+        let own = c.component_type.starts_with("tJDBC");
+        url(c)
+            .or_else(|| shared.and_then(url))
+            .or_else(|| own.then(|| param(c, "URL").unwrap_or_default().to_string()))
+    }
+
+    /// The tables a component's query names (common table expressions left out), each with the
+    /// component's connection; none when there is no connection or the query does not parse.
+    fn query_tables(&self, c: &Component, text: &str) -> Vec<TableRef> {
+        let Some(connection) = self.connection(c) else {
+            return Vec::new();
+        };
+        let engine = self.engine(c).map(|(e, _)| e);
+        let d = crate::sql::dialect(engine.as_deref());
+        let Ok(stmts) = sqlparser::parser::Parser::parse_sql(d.as_ref(), text) else {
+            return Vec::new();
+        };
+        let mut ctes: Vec<String> = Vec::new();
+        let _ = sqlparser::ast::visit_statements(&stmts, |st| {
+            if let sqlparser::ast::Statement::Query(q) = st {
+                collect_ctes(q, &mut ctes);
+            }
+            std::ops::ControlFlow::<()>::Continue(())
+        });
+        let _ = sqlparser::ast::visit_expressions(&stmts, |e| {
+            if let sqlparser::ast::Expr::Subquery(q)
+            | sqlparser::ast::Expr::InSubquery { subquery: q, .. } = e
+            {
+                collect_ctes(q, &mut ctes);
+            }
+            std::ops::ControlFlow::<()>::Continue(())
+        });
+        let mut out: Vec<TableRef> = Vec::new();
+        let _ = sqlparser::ast::visit_relations(&stmts, |r| {
+            let mut t = object_table(r);
+            let is_cte =
+                t.schema.is_none() && ctes.iter().any(|n| n.eq_ignore_ascii_case(&t.table));
+            if !is_cte && !t.table.is_empty() {
+                t.connection = Some(connection.clone());
+                if !out.contains(&t) {
+                    out.push(t);
+                }
+            }
+            std::ops::ControlFlow::<()>::Continue(())
+        });
+        out
+    }
+
     /// The database connection a component reads or writes through: its engine, and the folded
     /// `DBNAME` and `SCHEMA_DB`, from the component or the `tDBConnection` its `CONNECTION` names
     /// (EKOS RFC 0268). No host, user or password is ever read.
     fn connection(&self, c: &Component) -> Option<ekos_lakehouse_etl_rel::Connection> {
         let shared = param(c, "CONNECTION").and_then(|n| self.job.component(n));
-        let engine = c
-            .engine
-            .clone()
-            .or_else(|| shared.and_then(|s| s.engine.clone()))?;
+        let engine = self.engine(c)?.0;
         // The component's own value, or the shared connection's when the component leaves it
         // empty (a component on an existing connection keeps `""` in its own field).
         let folded = |name: &str| {
@@ -879,10 +1019,17 @@ impl Builder<'_> {
                 known.len()
             ));
         }
+        // A query with no table name still reads through the component's connection: the tables
+        // it names carry it, so the engine and the lakehouse source are the connection's (EKOS
+        // RFC 0283 C3), not the project's own.
+        let tables = match table {
+            Some(t) => vec![t],
+            None => self.query_tables(c, &text),
+        };
         let op = Op::Source {
             query: SourceQuery::Sql {
                 text,
-                tables: table.into_iter().collect(),
+                tables,
                 limit: None,
             },
         };
@@ -2887,6 +3034,60 @@ fn replace_keys(e: &Expr, keys: &[(Expr, KType)]) -> Expr {
 }
 
 /// A table name as written (`db.schema.table`, `schema.table`, `table`).
+/// Maintenance statements that change no rows (`ANALYZE`, `ANALYSE`, `VACUUM`), which the SQL
+/// parser does not read in PostgreSQL's form, removed from a text of several statements before
+/// it is parsed, with the note for each. The text is split by the tokenizer at top-level `;`, so
+/// a `;` inside a literal or a quoted name stays.
+fn without_maintenance(d: &dyn sqlparser::dialect::Dialect, text: &str) -> (String, Vec<String>) {
+    use sqlparser::tokenizer::{Token, Tokenizer};
+    let Ok(tokens) = Tokenizer::new(d, text).tokenize() else {
+        return (text.to_string(), Vec::new());
+    };
+    let mut chunks: Vec<Vec<Token>> = vec![Vec::new()];
+    for t in tokens {
+        if t == Token::SemiColon {
+            chunks.push(Vec::new());
+        } else if let Some(last) = chunks.last_mut() {
+            last.push(t);
+        }
+    }
+    chunks.retain(|c| c.iter().any(|t| !matches!(t, Token::Whitespace(_))));
+    if chunks.len() < 2 {
+        return (text.to_string(), Vec::new());
+    }
+    let mut notes = Vec::new();
+    let kept: Vec<String> = chunks
+        .into_iter()
+        .filter(|c| {
+            let first = c.iter().find_map(|t| match t {
+                Token::Word(w) => Some(w.value.to_ascii_uppercase()),
+                Token::Whitespace(_) => None,
+                _ => Some(String::new()),
+            });
+            let maintenance = matches!(first.as_deref(), Some("ANALYZE" | "ANALYSE" | "VACUUM"));
+            if maintenance {
+                notes.push(format!(
+                    "a `{}` statement among the component's statements is left out: it changes no rows",
+                    first.unwrap_or_default()
+                ));
+            }
+            !maintenance
+        })
+        .map(|c| c.iter().map(ToString::to_string).collect::<String>().trim().to_string())
+        .collect();
+    (kept.join(";\n"), notes)
+}
+
+/// The names a query's `WITH` clauses define, at any depth `visit_statements` reaches.
+fn collect_ctes(q: &sqlparser::ast::Query, out: &mut Vec<String>) {
+    if let Some(w) = &q.with {
+        for cte in &w.cte_tables {
+            out.push(cte.alias.name.value.clone());
+            collect_ctes(&cte.query, out);
+        }
+    }
+}
+
 fn object_table(name: &sqlparser::ast::ObjectName) -> TableRef {
     let parts: Vec<String> = name.0.iter().map(|i| i.value.clone()).collect();
     let (schema, table) = match parts.as_slice() {
@@ -2905,7 +3106,7 @@ impl Builder<'_> {
     /// A `tDBRow` / `tXRow` (EKOS RFC 0267 phase 2 §Statements): one SQL statement run from a
     /// trigger.
     fn statement(&mut self, c: &Component) {
-        use sqlparser::ast::{AssignmentTarget, Statement};
+        use sqlparser::ast::Statement;
         let Some(q) = param(c, "QUERY") else {
             self.gap(
                 c,
@@ -2929,12 +3130,13 @@ impl Builder<'_> {
             return;
         }
         let text = folded.text.trim().trim_end_matches(';').trim().to_string();
-        let engine = c.engine.clone().or_else(|| {
+        let engine = self.engine(c).map(|(e, _)| e).or_else(|| {
             c.component_type
                 .contains("Snowflake")
                 .then(|| "snowflake".to_string())
         });
         let d = crate::sql::dialect(engine.as_deref());
+        let (text, mut dropped) = without_maintenance(d.as_ref(), &text);
         let stmts = match sqlparser::parser::Parser::parse_sql(d.as_ref(), &text) {
             Ok(s) => s,
             Err(e) => {
@@ -2947,15 +3149,86 @@ impl Builder<'_> {
                 return;
             }
         };
-        let [stmt] = stmts.as_slice() else {
-            self.gap(
-                c,
-                "",
-                Vec::new(),
-                format!("{} statements in one component", stmts.len()),
-            );
-            return;
+        // EKOS RFC 0283 C5: several statements are one node each, in the component's order.
+        // Maintenance that changes no rows, and a result nothing reads, are left out with a note.
+        let unread = !outbound_rows(self.job, c);
+        let parts: Vec<&Statement> = if stmts.len() > 1 {
+            stmts
+                .iter()
+                .filter(|st| {
+                    let word = st.to_string();
+                    let word = word.split_whitespace().next().unwrap_or_default().to_ascii_uppercase();
+                    let drop = matches!(st, Statement::Analyze { .. })
+                        || (matches!(st, Statement::Query(_)) && unread);
+                    if drop {
+                        dropped.push(format!(
+                            "a `{word}` statement among the component's statements is left out: it changes no rows{}",
+                            if matches!(st, Statement::Query(_)) { " and nothing reads its result" } else { "" }
+                        ));
+                    }
+                    !drop
+                })
+                .collect()
+        } else {
+            stmts.iter().collect()
         };
+        let n = parts.len();
+        let mut ops = Vec::new();
+        for (i, st) in parts.iter().enumerate() {
+            let sql = if stmts.len() == 1 {
+                text.clone()
+            } else {
+                st.to_string()
+            };
+            match self.statement_op(st, sql, engine.as_deref(), q) {
+                Ok(mut op) => {
+                    if n > 1 {
+                        op.2.insert(
+                            0,
+                            format!(
+                                "statement {} of {n} of the component, run in this order",
+                                i + 1
+                            ),
+                        );
+                    }
+                    op.2.extend(dropped.iter().cloned());
+                    ops.push(op);
+                }
+                Err(g) if n > 1 => {
+                    self.gap(
+                        c,
+                        "",
+                        Vec::new(),
+                        format!("statement {} of {n}: {}", i + 1, g.reason),
+                    );
+                    return;
+                }
+                Err(g) => {
+                    self.gap(c, "", Vec::new(), g.reason);
+                    return;
+                }
+            }
+        }
+        if ops.is_empty() {
+            self.gap(c, "", Vec::new(), "no statement that changes rows".into());
+            return;
+        }
+        for (op, fidelity, notes) in ops {
+            let id = self.push(c, op, Vec::new(), Vec::new(), fidelity, notes, None);
+            self.set(c, "", id);
+        }
+    }
+
+    /// One parsed statement of a statement component, as an [`Op::Statement`] with its fidelity
+    /// and notes; `text` is the SQL it keeps, `q` the parameter as written (for run-time notes).
+    fn statement_op(
+        &mut self,
+        stmt: &sqlparser::ast::Statement,
+        text: String,
+        engine: Option<&str>,
+        q: &str,
+    ) -> Result<(Op, Fidelity, Vec<String>), Gap> {
+        use sqlparser::ast::{AssignmentTarget, Statement};
         let mut tables: Vec<TableRef> = Vec::new();
         let _ = sqlparser::ast::visit_relations(stmt, |r| {
             let t = object_table(r);
@@ -2977,13 +3250,9 @@ impl Builder<'_> {
                     .next()
                     .unwrap_or_default()
                     .to_string();
-                self.gap(
-                    c,
-                    "",
-                    Vec::new(),
-                    format!("a `{word}` statement (only UPDATE, DELETE, INSERT, MERGE and TRUNCATE are lowered)"),
-                );
-                return;
+                return Err(Gap::new(format!(
+                    "a `{word}` statement (only UPDATE, DELETE, INSERT, MERGE and TRUNCATE are lowered)"
+                )));
             }
         };
         let target = tables.first().cloned();
@@ -3002,7 +3271,7 @@ impl Builder<'_> {
         )];
         notes.extend(self.run_time_notes(q));
         let mut lower = |b: &mut Self, e: &sqlparser::ast::Expr| -> Result<Expr, Gap> {
-            let r = crate::sql::lower_ast(e, engine.as_deref(), &column);
+            let r = crate::sql::lower_ast(e, engine, &column);
             b.count_sql(&r);
             let (l, _) = r?;
             fidelity = fidelity.max(l.fidelity);
@@ -3044,12 +3313,8 @@ impl Builder<'_> {
             }
             Ok(())
         })();
-        if let Err(g) = lowered {
-            self.gap(c, "", Vec::new(), g.reason);
-            return;
-        }
-        let id = self.push(
-            c,
+        lowered?;
+        Ok((
             Op::Statement {
                 verb: verb.into(),
                 target,
@@ -3058,13 +3323,9 @@ impl Builder<'_> {
                 predicate,
                 sql: text,
             },
-            Vec::new(),
-            Vec::new(),
             fidelity,
             notes,
-            None,
-        );
-        self.set(c, "", id);
+        ))
     }
 }
 

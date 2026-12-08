@@ -125,6 +125,14 @@ isolated virtual machine (no route out, reverted to a clean snapshot before and 
 code, never run on a developer machine. A plan's `runs` add a second run on changed inputs, which `verify`
 compares with each model's incremental build. See EKOS RFC 0268 phase 3 and `scripts/talend-sandbox/fixture-b.json`.
 
+Generic JDBC components (`tJDBCInput`, `tJDBCOutput`, `tJDBCRow`) read the engine from their URL or driver class;
+a URL taken from a context variable's default makes the model `rewritten`, with a note that a run can pass
+another. A custom routine called in an expression is inlined from its source when its body is guards, locals and
+one `return` (a rethrowing `try` allowed), with `Calendar` truncation, `FastDateParser` parsing and `Date`
+millisecond arithmetic recognised; anything else stays a gap naming the statement it stops at. A `tDBRow` holding
+several statements becomes one statement node each, in order. `crates/talend-rel/tests/routines_live.rs` runs each
+lowered routine against the routine's own Java (EKOS RFC 0283).
+
 A gold mart starts as a committed description:
 
 ```markdown

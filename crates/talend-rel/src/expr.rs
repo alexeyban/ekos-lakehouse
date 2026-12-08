@@ -366,6 +366,34 @@ impl Lowerer<'_, '_> {
     }
 
     fn routine(&mut self, class: &str, name: &str, args: &[JExpr]) -> Result<Typed, Gap> {
+        if class == crate::routine::INLINE {
+            return self.inline_op(name, args);
+        }
+        // A custom routine whose body the inliner follows (EKOS RFC 0283 C4).
+        if self
+            .scope
+            .routines
+            .iter()
+            .any(|r| !r.system && r.name == class)
+            && crate::routine::digest(self.scope.routines, class, name).is_none()
+        {
+            if self.depth > 8 {
+                return gap(format!("routine `{class}.{name}`: calls nest too deep"));
+            }
+            return match crate::routine::inline(self.scope.routines, class, name, args) {
+                Ok(i) => {
+                    for n in i.notes {
+                        self.out.note(n);
+                    }
+                    self.depth += 1;
+                    let r = self.lower(&i.expr);
+                    self.depth -= 1;
+                    r.map_err(|g| Gap::new(format!("routine `{class}.{name}`: {}", g.reason)))
+                }
+                Err(why) if why.contains("is not in the project") => gap(why),
+                Err(why) => gap(format!("routine `{class}.{name}`: {why}")),
+            };
+        }
         // A literal part name (`"MONTH"`) is read before the arguments are lowered.
         let literal = |i: usize| match args.get(i) {
             Some(JExpr::Str(s)) => Some(s.clone()),
@@ -595,10 +623,44 @@ impl Lowerer<'_, '_> {
                 ),
                 KType::Integer,
             ),
-            ("StringHandling", "CHANGE", 3) => (
-                Expr::call(Func::Replace, vec![arg(0), arg(1), arg(2)]),
-                KType::String,
-            ),
+            // `String.replaceAll`: a regular expression, lowered only when pattern and
+            // replacement are literals with no character the two engines read differently.
+            ("StringHandling", "CHANGE" | "EREPLACE", 3) => {
+                let (Some(p), Some(r)) = (literal(1), literal(2)) else {
+                    return gap(format!(
+                        "StringHandling.{name} with a computed pattern (a Java regular expression)"
+                    ));
+                };
+                if p.is_empty()
+                    || p.chars().any(|ch| "\\^$.|?*+()[]{}".contains(ch))
+                    || r.contains(['\\', '$'])
+                {
+                    return gap(format!(
+                        "StringHandling.{name} with the regular expression `{p}`"
+                    ));
+                }
+                (
+                    Expr::call(Func::Replace, vec![arg(0), Expr::str(&p), Expr::str(&r)]),
+                    KType::String,
+                )
+            }
+            ("Mathematical", "INT", 1) => (Expr::cast(arg(0), KType::Integer), KType::Integer),
+            ("Float", "parseFloat" | "valueOf", 1) => {
+                return gap(
+                    "Float.parseFloat: a 32-bit float, which the lowering has no type for (a double would round differently)",
+                );
+            }
+            ("StringHandling", "COUNT", 2) => {
+                return gap(
+                    "StringHandling.COUNT counts overlapping matches, which has no checked Trino equivalent",
+                );
+            }
+            ("TalendDate", "getDate", 1) => {
+                return gap("TalendDate.getDate: the clock at run time, formatted (RFC 0285)");
+            }
+            ("Integer" | "Long", "toString", 1) => {
+                (Expr::cast(arg(0), KType::String), KType::String)
+            }
             ("Relational", "ISNULL", 1) => (Expr::is_null(arg(0)), KType::Boolean),
             ("Mathematical", "ABS", 1) | ("Math", "abs", 1) => {
                 (Expr::call(Func::Abs, vec![arg(0)]), a[0].1)
@@ -661,6 +723,54 @@ impl Lowerer<'_, '_> {
                     "routine `{class}.{name}` with {n} argument(s) is not in the catalogue"
                 ));
             }
+        })
+    }
+
+    /// The inliner's own operations ([`crate::routine::INLINE`]).
+    fn inline_op(&mut self, name: &str, args: &[JExpr]) -> Result<Typed, Gap> {
+        let a = self.args(args)?;
+        let arg = |i: usize| a[i].0.clone();
+        Ok(match (name, args) {
+            ("trunc", [JExpr::Str(u), _]) => {
+                let unit = match u.as_str() {
+                    "second" => Unit::Second,
+                    "minute" => Unit::Minute,
+                    "hour" => Unit::Hour,
+                    "day" => Unit::Day,
+                    other => return gap(format!("truncation to `{other}`")),
+                };
+                (
+                    Expr::call(Func::DateTrunc(unit), vec![arg(1)]),
+                    KType::Timestamp,
+                )
+            }
+            // `new Date(d.getTime() + Math.round(x))`: Math.round is floor(x + 0.5).
+            ("addMillis", [_, _]) => {
+                let ms = Expr::cast(
+                    Expr::call(
+                        Func::Floor,
+                        vec![Expr::bin(BinOp::Add, arg(1), Expr::num("0.5"))],
+                    ),
+                    KType::Integer,
+                );
+                (
+                    Expr::call(Func::DateAdd(Unit::Millisecond), vec![arg(0), ms]),
+                    KType::Timestamp,
+                )
+            }
+            // `new Date(Math.round(ms / 1000.0) * 1000)`: to the nearest second, half up.
+            ("roundSecond", [_]) => (
+                Expr::call(
+                    Func::DateTrunc(Unit::Second),
+                    vec![Expr::call(
+                        Func::DateAdd(Unit::Millisecond),
+                        vec![arg(0), Expr::int(500)],
+                    )],
+                ),
+                KType::Timestamp,
+            ),
+            ("isNaN", [_]) => (Expr::call(Func::IsNan, vec![arg(0)]), KType::Boolean),
+            _ => return gap(format!("inlined operation `{name}`")),
         })
     }
 
@@ -938,6 +1048,28 @@ mod tests {
     #[test]
     fn a_null_test_is_is_null() {
         assert!(sql("row1.NAME == null ? 0 : 1").contains("IS NULL"));
+    }
+
+    #[test]
+    fn replace_all_is_lowered_only_for_a_literal_without_regular_expression_characters() {
+        assert_eq!(
+            sql("StringHandling.EREPLACE(row1.NAME, \"Z\", \"+0000\")"),
+            sql("StringHandling.CHANGE(row1.NAME, \"Z\", \"+0000\")")
+        );
+        assert!(sql("StringHandling.CHANGE(row1.NAME, \"-\", \" \")").contains("replace("));
+        for bad in [
+            "StringHandling.CHANGE(row1.NAME, \".\", \"\")",
+            "StringHandling.EREPLACE(row1.NAME, \"a+\", \"b\")",
+            "StringHandling.EREPLACE(row1.NAME, \"a\", \"$1\")",
+            "StringHandling.EREPLACE(row1.NAME, row1.NAME, \"b\")",
+        ] {
+            let g = scope_lower(bad).unwrap_err().reason;
+            assert!(g.contains("regular expression"), "{bad}: {g}");
+        }
+        assert_eq!(
+            sql("Integer.toString(row1.QTY)"),
+            sql("String.valueOf(row1.QTY)")
+        );
     }
 
     #[test]

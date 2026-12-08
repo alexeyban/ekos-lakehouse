@@ -1633,7 +1633,7 @@ dependencies = [
  "ekos-lakehouse-silver",
  "ekos-lakehouse-talend-dbt",
  "ekos-lakehouse-talend-rel",
- "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=bcbe516688bdc34f42a87b4af886f3366e1c8b1d)",
  "serde",
  "serde_json",
  "tempfile",
@@ -1725,7 +1725,7 @@ dependencies = [
  "ekos-recovery",
  "ekos-semantic",
  "ekos-sql-dialect-sdk",
- "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=bcbe516688bdc34f42a87b4af886f3366e1c8b1d)",
  "postgres",
  "reqwest",
  "serde",
@@ -1841,7 +1841,7 @@ dependencies = [
  "ekos-lakehouse-etl-rel",
  "ekos-lakehouse-etl-verify",
  "ekos-lakehouse-talend-rel",
- "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=bcbe516688bdc34f42a87b4af886f3366e1c8b1d)",
  "roxmltree",
  "serde",
  "serde_json",
@@ -1856,7 +1856,8 @@ version = "0.1.1"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
- "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
+ "ekos-lakehouse-trino",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=bcbe516688bdc34f42a87b4af886f3366e1c8b1d)",
  "serde_json",
  "sqlparser",
 ]
@@ -2792,7 +2793,7 @@ dependencies = [
 [[package]]
 name = "ekos-talend"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87#172e8930537b185f932e98b7ba7b346500f57b87"
+source = "git+https://github.com/alexeyban/EKOS?rev=bcbe516688bdc34f42a87b4af886f3366e1c8b1d#bcbe516688bdc34f42a87b4af886f3366e1c8b1d"
 dependencies = [
  "roxmltree",
  "serde",

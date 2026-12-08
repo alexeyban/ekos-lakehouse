@@ -186,6 +186,8 @@ pub enum Func {
     MakeDate,
     /// Each word's first letter upper-cased, the rest lower-cased.
     Initcap,
+    /// Whether a double is NaN (Trino `is_nan`).
+    IsNan,
 }
 
 /// A typed expression.
@@ -561,6 +563,7 @@ fn render_call(func: Func, args: &[Expr]) -> String {
         Func::Md5Hex => format!("lower(to_hex(md5(to_utf8({}))))", arg(0)),
         Func::Sha1Hex => format!("lower(to_hex(sha1(to_utf8({}))))", arg(0)),
         Func::Sha256Hex => format!("lower(to_hex(sha256(to_utf8({}))))", arg(0)),
+        Func::IsNan => plain("is_nan"),
         Func::Crc32 => format!("crc32(to_utf8({}))", arg(0)),
         Func::Levenshtein => plain("levenshtein_distance"),
         Func::Base64Encode => format!("to_base64(to_utf8({}))", arg(0)),
@@ -651,7 +654,7 @@ pub fn infer(e: &Expr, col_type: &dyn Fn(&str) -> KType) -> KType {
                 | Func::Crc32
                 | Func::Levenshtein
                 | Func::Sign => KType::Integer,
-                Func::StartsWith | Func::RegexpLike => KType::Boolean,
+                Func::StartsWith | Func::RegexpLike | Func::IsNan => KType::Boolean,
                 Func::Sqrt | Func::Power | Func::Ln | Func::Log10 | Func::Exp => KType::Number,
                 Func::Now | Func::ParseDatetime => KType::Timestamp,
                 Func::Today | Func::MakeDate => KType::Date,
