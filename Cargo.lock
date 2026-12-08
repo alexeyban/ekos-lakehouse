@@ -543,6 +543,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "btoi"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3b5ab9db53bcda568284df0fd39f6eac24ad6f7ba7ff1168b9e76eba6576b976"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
+name = "bufstream"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40e38929add23cdf8a366df9b0e088953150724bcbe5fc330b0d8eb3b328eec8"
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -562,17 +577,18 @@ checksum = "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04"
 
 [[package]]
 name = "calamine"
-version = "0.38.0"
+version = "0.39.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f431b67cba6122a1f7d26b7adafc71bbdf07026095fe811f5efc025d8748e1d8"
+checksum = "9398389a38765d5f346e2c6fff6515d2b222b3d1578c1177bc2222e9e5f17710"
 dependencies = [
  "atoi_simd",
  "byteorder",
+ "cfb",
  "codepage",
  "encoding_rs",
  "fast-float2",
  "log",
- "quick-xml",
+ "quick-xml 0.42.0",
  "serde",
  "zip",
 ]
@@ -627,6 +643,17 @@ name = "census"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4f4c707c6a209cbe82d10abd08e1ea8995e9ea937d2550646e02798948992be0"
+
+[[package]]
+name = "cfb"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fef29b910ef2b9dbecc60168d1568d643c633b0518af970c17e83bd5f6e2c94f"
+dependencies = [
+ "fnv",
+ "uuid",
+ "web-time",
+]
 
 [[package]]
 name = "cff-parser"
@@ -819,6 +846,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "constant_time_eq"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+dependencies = [
+ "rustversion",
+]
+
+[[package]]
 name = "core-foundation"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -903,6 +939,15 @@ name = "crossbeam-epoch"
 version = "0.9.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-queue"
+version = "0.3.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "03e8bd762f7479489c70ed6c768ddca99d7296857de437a68dcb2a94365b3fae"
 dependencies = [
  "crossbeam-utils",
 ]
@@ -1060,6 +1105,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "dashmap"
+version = "6.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6361d5c062261c78a176addb82d4c821ae42bed6089de0e12603cd25de2059c"
+dependencies = [
+ "cfg-if",
+ "crossbeam-utils",
+ "hashbrown 0.14.5",
+ "lock_api",
+ "once_cell",
+ "parking_lot_core",
+]
+
+[[package]]
 name = "datasketches"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1112,6 +1171,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "derive_utils"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc05a5d33db20c784f873e84934ad94bb209a090987ac5f62fede2c178234f23"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.9",
+]
+
+[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1119,7 +1189,6 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
  "block-buffer 0.10.4",
  "crypto-common 0.1.7",
- "subtle",
 ]
 
 [[package]]
@@ -1218,8 +1287,8 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "ekos"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1274,6 +1343,8 @@ dependencies = [
  "ekos-plugin-sqlserver",
  "ekos-plugin-talend",
  "ekos-plugin-treasury",
+ "ekos-rdf-gen",
+ "ekos-read",
  "ekos-recovery",
  "ekos-runtime",
  "ekos-segment-backend",
@@ -1282,7 +1353,7 @@ dependencies = [
  "ekos-simulation",
  "ekos-sql-dialect-sdk",
  "ekos-sqlgen",
- "ekos-talend 1.6.1",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?branch=main)",
  "fs4 0.8.4",
  "hex",
  "rand 0.8.8",
@@ -1309,8 +1380,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-artifact"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -1327,8 +1398,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-clickhouse-query"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1353,8 +1424,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-cluster"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "serde",
@@ -1366,8 +1437,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-common"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "glob",
@@ -1384,8 +1455,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-compiler-core"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1408,8 +1479,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-dbt-gen"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-kir",
  "ekos-ossie",
@@ -1420,8 +1491,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-distributed"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-cluster",
@@ -1438,8 +1509,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-docs-gen"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-kir",
  "glob",
@@ -1448,8 +1519,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-ekl"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -1460,8 +1531,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-evals"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1470,6 +1541,8 @@ dependencies = [
  "ekos-ledger",
  "ekos-migrate-dq",
  "ekos-observation-sdk",
+ "ekos-plugin-sql-dialect-mysql",
+ "ekos-plugin-sql-dialect-postgres",
  "ekos-plugin-sql-dialect-sqlite",
  "ekos-recovery",
  "ekos-runtime",
@@ -1477,6 +1550,8 @@ dependencies = [
  "ekos-sqlgen",
  "hex",
  "md-5 0.10.6",
+ "mysql",
+ "postgres",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1491,8 +1566,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-identity"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -1503,8 +1578,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-kir"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -1558,7 +1633,7 @@ dependencies = [
  "ekos-lakehouse-silver",
  "ekos-lakehouse-talend-dbt",
  "ekos-lakehouse-talend-rel",
- "ekos-talend 1.8.3",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
  "serde",
  "serde_json",
  "tempfile",
@@ -1635,7 +1710,7 @@ dependencies = [
  "ekos-recovery",
  "ekos-semantic",
  "ekos-sql-dialect-sdk",
- "ekos-talend 1.8.3",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
  "postgres",
  "reqwest",
  "serde",
@@ -1749,7 +1824,7 @@ dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
  "ekos-lakehouse-talend-rel",
- "ekos-talend 1.8.3",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
  "roxmltree",
  "serde",
  "serde_json",
@@ -1764,7 +1839,7 @@ version = "0.1.1"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
- "ekos-talend 1.8.3",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
  "serde_json",
  "sqlparser",
 ]
@@ -1785,8 +1860,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-ledger"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-artifact",
@@ -1810,8 +1885,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-marketing"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1819,13 +1894,13 @@ dependencies = [
  "chrono",
  "ekos-compiler-core",
  "ekos-recovery",
- "hmac 0.12.1",
+ "hmac",
  "percent-encoding",
  "rand 0.8.8",
  "reqwest",
  "serde",
  "serde_json",
- "sha1",
+ "sha1 0.11.0",
  "thiserror",
  "tokio",
  "tracing",
@@ -1834,8 +1909,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -1848,8 +1923,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate-approval"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -1861,8 +1936,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate-dq"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-migrate",
  "serde",
@@ -1872,8 +1947,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate-logic"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-migrate-target-clickhouse",
  "ekos-migrate-validate",
@@ -1886,8 +1961,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate-report"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-common",
  "serde",
@@ -1897,8 +1972,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate-target-clickhouse"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-common",
  "serde",
@@ -1909,8 +1984,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-migrate-validate"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "serde",
@@ -1923,8 +1998,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-observation-sdk"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1941,8 +2016,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-ora-live"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-common",
  "ekos-observation-sdk",
@@ -1954,8 +2029,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-ossie"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-kir",
  "serde",
@@ -1966,8 +2041,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-pg-live"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-common",
  "ekos-migrate",
@@ -1983,8 +2058,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plpgsql"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "serde",
  "serde_json",
@@ -1993,16 +2068,16 @@ dependencies = [
 
 [[package]]
 name = "ekos-plsql"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-plpgsql",
 ]
 
 [[package]]
 name = "ekos-plugin-clickhouse"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2020,8 +2095,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-confluence"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2037,8 +2112,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-crypto"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2056,8 +2131,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-duckdb"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "duckdb",
@@ -2071,8 +2146,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-elixir"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2089,8 +2164,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-file"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2107,8 +2182,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-git"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2123,8 +2198,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-github"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2140,8 +2215,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-governance"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2157,8 +2232,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-informix"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-common",
@@ -2172,8 +2247,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-java"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2190,8 +2265,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-javascript"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2208,8 +2283,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-localdocs"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "calamine",
@@ -2236,8 +2311,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-oracle"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2254,8 +2329,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-pentaho"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2272,8 +2347,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-perl"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2290,8 +2365,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-postgres"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-common",
@@ -2307,8 +2382,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-python"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2325,8 +2400,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-rust"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2343,8 +2418,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-clickhouse"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2352,8 +2427,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-databricks"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2361,8 +2436,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-duckdb"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2370,8 +2445,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-mssql"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2379,8 +2454,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-mysql"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2388,8 +2463,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-oracle"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-plsql",
  "ekos-sql-dialect-sdk",
@@ -2398,8 +2473,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-postgres"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2407,8 +2482,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-snowflake"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2416,8 +2491,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-sqlite"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2425,8 +2500,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sql-dialect-trino"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2434,8 +2509,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-sqlserver"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2453,13 +2528,13 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-talend"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
  "ekos-observation-sdk",
- "ekos-talend 1.6.1",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?branch=main)",
  "hex",
  "serde_json",
  "sha2 0.10.9",
@@ -2471,8 +2546,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-plugin-treasury"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2487,9 +2562,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "ekos-rdf-gen"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+dependencies = [
+ "chrono",
+ "ekos-kir",
+ "oxigraph",
+ "oxjsonld",
+ "oxrdf",
+ "oxttl",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "ekos-read"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+dependencies = [
+ "chrono",
+ "ekos-compiler-core",
+ "ekos-ekl",
+ "ekos-kir",
+ "ekos-ledger",
+ "ekos-rdf-gen",
+ "ekos-runtime",
+ "ekos-semantic",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "ekos-recovery"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2514,7 +2621,7 @@ dependencies = [
  "ekos-plugin-sql-dialect-trino",
  "ekos-semantic",
  "ekos-sql-dialect-sdk",
- "ekos-talend 1.6.1",
+ "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?branch=main)",
  "glob",
  "hex",
  "oxc_allocator",
@@ -2543,8 +2650,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-runtime"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2562,8 +2669,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-segment-backend"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "thiserror",
  "tracing",
@@ -2571,8 +2678,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-semantic"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2583,6 +2690,8 @@ dependencies = [
  "ekos-kir",
  "ekos-observation-sdk",
  "ekos-ossie",
+ "oxrdf",
+ "oxttl",
  "serde",
  "serde_json",
  "thiserror",
@@ -2593,8 +2702,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-session"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -2609,8 +2718,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-simulation"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "chrono",
  "ekos-artifact",
@@ -2633,16 +2742,16 @@ dependencies = [
 
 [[package]]
 name = "ekos-sql-dialect-sdk"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "sqlparser",
 ]
 
 [[package]]
 name = "ekos-sqlgen"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "ekos-kir",
  "ekos-ossie",
@@ -2655,8 +2764,8 @@ dependencies = [
 
 [[package]]
 name = "ekos-talend"
-version = "1.6.1"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#29f2ac5908434af99ba92b6be1940eefb8553533"
+version = "1.8.3"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
 dependencies = [
  "roxmltree",
  "serde",
@@ -2826,9 +2935,9 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -3037,6 +3146,12 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
+version = "0.14.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
+
+[[package]]
+name = "hashbrown"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
@@ -3095,15 +3210,6 @@ name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
-
-[[package]]
-name = "hmac"
-version = "0.12.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
-dependencies = [
- "digest 0.10.7",
-]
 
 [[package]]
 name = "hmac"
@@ -3476,6 +3582,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "io-enum"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f859dc81e05e585e93cfc84dffa4fd068d0651ca229c51bca6101c056b63b93a"
+dependencies = [
+ "derive_utils",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3597,6 +3712,12 @@ dependencies = [
  "futures-util",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "json-event-parser"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "574b0cd5e90ee2ba03a66d0611fc9a09c9a0c28b2ecc2dc8a181dd31a53ca5d7"
 
 [[package]]
 name = "lalrpop-util"
@@ -3956,6 +4077,65 @@ name = "murmurhash32"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a8afc6df942f4c022d70c5725e18df1a705773870e5b7f96fde94ca0334ce77a"
+
+[[package]]
+name = "mysql"
+version = "28.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca3de8a73b7c70f76dbcdd4b6abc9b53bbb6c4f7bd6c79d8e8a7ea2157c02487"
+dependencies = [
+ "arc-swap",
+ "bufstream",
+ "bytes",
+ "crossbeam-queue",
+ "crossbeam-utils",
+ "flate2",
+ "io-enum",
+ "libc",
+ "lru",
+ "mysql_common",
+ "named_pipe",
+ "pem",
+ "percent-encoding",
+ "socket2",
+ "twox-hash",
+ "url",
+]
+
+[[package]]
+name = "mysql_common"
+version = "0.37.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0f27695f286b461da077b8c2f72f47feaa04ce3c3f9c0976257410e90e21208a"
+dependencies = [
+ "base64 0.22.1",
+ "bitflags 2.13.2",
+ "btoi",
+ "byteorder",
+ "bytes",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.3.4",
+ "num-bigint 0.4.8",
+ "num-traits",
+ "regex",
+ "saturating",
+ "serde",
+ "serde_json",
+ "sha1 0.10.7",
+ "sha2 0.10.9",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "named_pipe"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad9c443cce91fc3e12f017290db75dde490d685cdaaf508d7159d7cf41f0eb2b"
+dependencies = [
+ "winapi",
+]
 
 [[package]]
 name = "new_debug_unreachable"
@@ -4369,6 +4549,120 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxigraph"
+version = "0.5.13"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b993c12c391a7733c93171f9d07fbd80e4b99060ce3e4c76e0875cb3e63d0a8"
+dependencies = [
+ "dashmap",
+ "getrandom 0.3.4",
+ "libc",
+ "oxiri",
+ "oxrdf",
+ "oxrdfio",
+ "oxsdatatypes",
+ "rand 0.8.8",
+ "rand 0.9.5",
+ "rustc-hash 2.1.3",
+ "siphasher",
+ "sparesults",
+ "spareval",
+ "spargebra",
+ "thiserror",
+]
+
+[[package]]
+name = "oxilangtag"
+version = "0.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d3b4eb570abd4a1dcb062c31fd37b832264d9dc7292c3e69acfe926c87b063f"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "oxiri"
+version = "0.2.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "54b4ed3a7192fa19f5f48f99871f2755047fabefd7f222f12a1df1773796a102"
+
+[[package]]
+name = "oxjsonld"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1554d73123a75723a4e0a4d400a3fb19ca09673563a2557090267729622fcb2"
+dependencies = [
+ "json-event-parser",
+ "oxiri",
+ "oxrdf",
+ "ryu-js",
+ "thiserror",
+]
+
+[[package]]
+name = "oxrdf"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "08037a3c3cf580d065caec6a864cf97f51be219862d95c691a48c7543406d675"
+dependencies = [
+ "hex",
+ "oxilangtag",
+ "oxiri",
+ "oxsdatatypes",
+ "rand 0.8.8",
+ "sha2 0.10.9",
+ "thiserror",
+]
+
+[[package]]
+name = "oxrdfio"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e8e92599fc40510b01a1fa55548dffcc7160dde5cf1776e14b150a5cbcc607b4"
+dependencies = [
+ "oxjsonld",
+ "oxrdf",
+ "oxrdfxml",
+ "oxttl",
+ "thiserror",
+]
+
+[[package]]
+name = "oxrdfxml"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b69a81d41e2ee7d0d296980e6e44d3d2282f558cd82a8b3b4988c2eb06a6e07d"
+dependencies = [
+ "oxilangtag",
+ "oxiri",
+ "oxrdf",
+ "quick-xml 0.37.5",
+ "thiserror",
+]
+
+[[package]]
+name = "oxsdatatypes"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "034779b2d182d5069cd28b1f921ba334cad708ab1340db9776312464b6874b78"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "oxttl"
+version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2f5a5c0e82734bb66c9e2a82839bafca5cc129531c51b92f428a4f43405793d"
+dependencies = [
+ "memchr",
+ "oxilangtag",
+ "oxiri",
+ "oxrdf",
+ "thiserror",
+]
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4432,6 +4726,43 @@ dependencies = [
  "postscript",
  "type1-encoding-parser",
  "unicode-normalization",
+]
+
+[[package]]
+name = "peg"
+version = "0.8.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0aad070be5b63aa72103f2fcdd70a83adbd5e90112ce5b574171ff1c65501773"
+dependencies = [
+ "peg-macros",
+ "peg-runtime",
+]
+
+[[package]]
+name = "peg-macros"
+version = "0.8.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ddd8ef6825cae95355031ae26a99b616a2a21f22ba2de0197c43dfb05acbe7ee"
+dependencies = [
+ "peg-runtime",
+ "proc-macro2",
+ "quote",
+]
+
+[[package]]
+name = "peg-runtime"
+version = "0.8.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7011d97b484a5ebdc4b1fdb3b12d5e4bbbea56e9d22b688f2e79e04b65a7d8a6"
+
+[[package]]
+name = "pem"
+version = "4.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d354a98a3d1251555de99e8fdd8afda05573c31b82f59063a7b0a29b5527f120"
+dependencies = [
+ "base64 0.23.1",
+ "serde_core",
 ]
 
 [[package]]
@@ -4617,7 +4948,7 @@ dependencies = [
  "byteorder",
  "bytes",
  "fallible-iterator 0.2.0",
- "hmac 0.13.0",
+ "hmac",
  "md-5 0.11.0",
  "memchr",
  "rand 0.10.3",
@@ -4697,6 +5028,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "quick-xml"
+version = "0.37.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "331e97a1af0bf59823e6eadffe373d7b27f485be8748f71471c662c1f269b7fb"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
@@ -5197,6 +5537,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
+name = "ryu-js"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
+
+[[package]]
 name = "same-file"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5204,6 +5550,12 @@ checksum = "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502"
 dependencies = [
  "winapi-util",
 ]
+
+[[package]]
+name = "saturating"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ece8e78b2f38ec51c51f5d475df0a7187ba5111b2a28bdc761ee05b075d40a71"
 
 [[package]]
 name = "schannel"
@@ -5345,9 +5697,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -5410,6 +5762,17 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
  "digest 0.10.7",
+]
+
+[[package]]
+name = "sha1"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aacc4cc499359472b4abe1bf11d0b12e688af9a805fa5e3016f9a386dc2d0214"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.1",
+ "digest 0.11.3",
 ]
 
 [[package]]
@@ -5524,6 +5887,67 @@ checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "sparesults"
+version = "0.3.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd0fd25bd7e7eb2af56a45bc65ca768a246a50163db9215fc26da002135f6ece"
+dependencies = [
+ "json-event-parser",
+ "memchr",
+ "oxrdf",
+ "quick-xml 0.37.5",
+ "thiserror",
+]
+
+[[package]]
+name = "spareval"
+version = "0.2.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "072b1b44c9003e54a7b0817b65ce156d94ab46250dcefe0f24a9b3cc4020c1c6"
+dependencies = [
+ "hex",
+ "json-event-parser",
+ "md-5 0.11.0",
+ "oxiri",
+ "oxrdf",
+ "oxsdatatypes",
+ "rand 0.8.8",
+ "regex",
+ "rustc-hash 2.1.3",
+ "sha1 0.11.0",
+ "sha2 0.11.1",
+ "sparesults",
+ "spargebra",
+ "sparopt",
+ "thiserror",
+]
+
+[[package]]
+name = "spargebra"
+version = "0.4.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "43d5fd4ba16eea5586aa54227ca2c0a394794a0f82e39c6c98a57cc6877f0230"
+dependencies = [
+ "oxilangtag",
+ "oxiri",
+ "oxrdf",
+ "peg",
+ "rand 0.8.8",
+ "thiserror",
+]
+
+[[package]]
+name = "sparopt"
+version = "0.3.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c1d1327a49bef5f6f294a2ddcf01635c5449a0654e9a35d3f50d7a45e4ecc78"
+dependencies = [
+ "oxrdf",
+ "rand 0.8.8",
+ "spargebra",
 ]
 
 [[package]]
@@ -6291,9 +6715,9 @@ dependencies = [
 
 [[package]]
 name = "typed-path"
-version = "0.12.3"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e28f89b80c87b8fb0cf04ab448d5dd0dd0ade2f8891bae878de66a75a28600e"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
 [[package]]
 name = "typeid"
@@ -6498,9 +6922,9 @@ dependencies = [
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",
@@ -7018,6 +7442,20 @@ name = "zeroize"
 version = "1.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
+dependencies = [
+ "zeroize_derive",
+]
+
+[[package]]
+name = "zeroize_derive"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "zerotrie"
@@ -7056,16 +7494,21 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "9.0.5"
+version = "9.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e04976da629d3b04204ba8105b396a193af8ad2583b2c79bfb3ab8af580a11e"
+checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
+ "constant_time_eq",
  "crc32fast",
  "flate2",
+ "getrandom 0.4.3",
  "indexmap",
+ "libc",
  "memchr",
  "nix",
  "typed-path",
+ "windows-sys 0.61.2",
+ "zeroize",
  "zopfli",
 ]
 

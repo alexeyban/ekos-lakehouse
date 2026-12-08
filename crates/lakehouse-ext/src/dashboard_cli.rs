@@ -655,6 +655,7 @@ fn model_delta(
                         prompt_version: "lakehouse-dashboard-delta-1",
                         max_tokens: 600,
                         history: &[],
+                        cache_prefix: None,
                     }))
                     .map_err(|e| anyhow::anyhow!("the change model ({}): {e}", provider.model_name()))?;
                 let body = resp.content;

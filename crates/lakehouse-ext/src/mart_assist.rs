@@ -53,6 +53,7 @@ pub async fn suggest(a: &Ask<'_>, model: &str, url: &str) -> anyhow::Result<(Jud
             prompt_version: assist::PROMPT_VERSION,
             max_tokens: 300,
             history: &[],
+            cache_prefix: None,
         })
         .await
         .map_err(|e| anyhow::anyhow!("{model} at {url}: {e}"))?;

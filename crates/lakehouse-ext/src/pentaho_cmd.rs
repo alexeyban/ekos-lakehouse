@@ -385,6 +385,7 @@ pub async fn draft_all_with(
                 prompt_version,
                 max_tokens: 2048,
                 history: &[],
+                cache_prefix: None,
             };
             let answer = match provider.complete(&req).await {
                 Ok(a) => a,

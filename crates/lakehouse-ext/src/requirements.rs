@@ -271,6 +271,7 @@ pub async fn draft_text(
                 prompt_version: "lakehouse-requirements-1",
                 max_tokens: 600,
                 history: &[],
+                cache_prefix: None,
             })
             .await
             .map_err(|e| anyhow::anyhow!("drafting {mart} with {}: {e}", provider.model_name()))?;

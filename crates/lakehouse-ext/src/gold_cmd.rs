@@ -172,6 +172,7 @@ pub async fn draft(
                     prompt_version: "lakehouse-gold-2",
                     max_tokens: 200,
                     history: &[],
+                    cache_prefix: None,
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("drafting `{}` with {model}: {e}", r.term))?;
