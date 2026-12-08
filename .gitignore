@@ -8,3 +8,4 @@ deploy/fixtures/.cache/
 
 # Local corpora and fixtures (EKOS RFC 0278): fetched, never vendored
 /.local/
+__pycache__/
