@@ -25,8 +25,11 @@ pub struct Prepared {
     pub union: ekos_lakehouse_bronze::plan::Plan,
     /// The IR of each transformation, for the generator.
     pub irs: Vec<Ir>,
-    /// Each file a step reads, once per landed name.
+    /// Each file a step reads, named as the translation's report names its `pentaho_files` table.
     pub files: Vec<FileSource>,
+    /// For each of `files`, the name the IR gives it (the generator's `file.<name>` source): two
+    /// steps reading files with one base name share it, the report tells them apart.
+    pub ir_names: Vec<String>,
     /// The tables the package writes, `(schema, table)` lower case: never a source to load.
     pub written: BTreeSet<(String, String)>,
 }
@@ -69,23 +72,46 @@ pub fn prepare(
                     .into_iter()
                     .map(|(_, ir)| ir)
                     .collect();
-                let mut seen = BTreeSet::new();
-                let files = irs
+                // (transformation, step) → the file source its node reads.
+                let by_step: BTreeMap<(String, String), FileSource> = irs
                     .iter()
-                    .flat_map(|ir| ir.nodes.iter())
-                    .filter_map(|n| match &n.op {
-                        Op::Source {
-                            query: SourceQuery::File(f),
-                        } => Some(f.clone()),
-                        _ => None,
+                    .flat_map(|ir| {
+                        ir.nodes.iter().filter_map(move |n| match &n.op {
+                            Op::Source {
+                                query: SourceQuery::File(f),
+                            } => Some(((ir.transformation.clone(), n.step.clone()), f.clone())),
+                            _ => None,
+                        })
                     })
-                    .filter(|f| seen.insert(f.name.clone()))
                     .collect();
+                let mut files = Vec::new();
+                let mut ir_names = Vec::new();
+                let mut seen = BTreeSet::new();
+                // A table two steps read under one name is landed once.
+                for r in translation
+                    .report
+                    .files
+                    .iter()
+                    .filter(|r| seen.insert(r.name.clone()))
+                {
+                    let found = by_step.iter().find(|((t, st), _)| {
+                        st == &r.step
+                            && (t == &r.transformation || r.transformation.ends_with(t.as_str()))
+                    });
+                    if let Some((_, f)) = found {
+                        ir_names.push(f.name.clone());
+                        files.push(FileSource {
+                            name: r.name.clone(),
+                            ..f.clone()
+                        });
+                    }
+                }
                 Prepared {
                     translation,
                     union: synth.union,
                     irs,
                     files,
+                    ir_names,
                     written,
                 }
             })
@@ -159,10 +185,11 @@ pub fn pentaho_nodes(
         .iter()
         .filter(|m| m.layer == ekos_lakehouse_pentaho_dbt::Layer::Gold && m.target.is_some())
         .map(|m| {
-            let sql = by_name
-                .get(m.name.as_str())
-                .map(|n| n.sql.clone())
-                .unwrap_or_default();
+            let node = by_name.get(m.name.as_str());
+            let sql = node.map(|n| n.sql.clone()).unwrap_or_default();
+            // Two transformations writing one table share a model name; the file is what is
+            // built, so a target whose file is disabled is not compared.
+            let file_enabled = node.is_some_and(|n| n.enabled);
             if let Some(i) = sql.find("dbt_scd_id AS \"") {
                 let rest = &sql[i + "dbt_scd_id AS \"".len()..];
                 if let Some(j) = rest.find('"') {
@@ -172,8 +199,13 @@ pub fn pentaho_nodes(
             Target {
                 model: m.name.clone(),
                 table: m.target.clone().unwrap_or_default(),
-                enabled: m.enabled,
-                disabled: m.gaps.first().cloned().unwrap_or_default(),
+                enabled: m.enabled && file_enabled,
+                disabled: if m.enabled && !file_enabled {
+                    "its model's file is disabled (another transformation writes the same table)"
+                        .to_string()
+                } else {
+                    m.gaps.first().cloned().unwrap_or_default()
+                },
                 jobs: vec![m.transformation.clone()],
                 clock: Vec::new(),
                 sql,
@@ -333,24 +365,29 @@ pub fn write_records(f: &FileSource, rows: &[Vec<Option<String>>]) -> Result<Vec
     let sep = option(f, "separator", ";");
     let enc = option(f, "enclosure", "");
     let header: usize = option(f, "header_lines", "0").parse().unwrap_or(0);
+    // Kettle refuses a file whose line ends are not the step's format (`DOS` wants CR LF).
+    let eol = if option(f, "line_format", "mixed").eq_ignore_ascii_case("DOS") {
+        "\r\n"
+    } else {
+        "\n"
+    };
     let mut text = String::new();
     for _ in 0..header {
         if is_fixed(f) {
-            text.push_str("header\n");
+            text.push_str("header");
         } else {
             let names: Vec<&str> = fields.iter().map(|x| x.name.as_str()).collect();
             text.push_str(&names.join(sep));
-            text.push('\n');
         }
+        text.push_str(eol);
     }
     for row in rows {
         let mut values = Vec::new();
         for (x, v) in fields.iter().zip(row) {
             let v = v.clone().unwrap_or_default();
             let v = match date_mask(&x.expr) {
-                Some(m) if !v.is_empty() => {
-                    ekos_lakehouse_etl_verify::format_java_date(&v, &m).unwrap_or(v)
-                }
+                Some(m) if !v.is_empty() => ekos_lakehouse_etl_verify::format_java_date(&v, &m)
+                    .map_err(|e| format!("`{}`: {e}", x.name))?,
                 _ => v,
             };
             if v.contains(['\n', '\r']) {
@@ -375,7 +412,7 @@ pub fn write_records(f: &FileSource, rows: &[Vec<Option<String>>]) -> Result<Vec
             }
         }
         text.push_str(&values.join(if is_fixed(f) { "" } else { sep }));
-        text.push('\n');
+        text.push_str(eol);
     }
     Ok(
         match option(f, "encoding", "UTF-8").to_ascii_uppercase().as_str() {
@@ -400,6 +437,21 @@ fn resolve(path: &str, variables: &BTreeMap<String, String>) -> String {
     out
 }
 
+/// `a/b/../c` → `a/c`, `./` dropped.
+fn normalize_path(p: &str) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for part in p.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                out.pop();
+            }
+            x => out.push(x),
+        }
+    }
+    out.join("/")
+}
+
 /// The plan's variables (`variables` object).
 fn plan_variables(plan_doc: &serde_json::Value) -> BTreeMap<String, String> {
     plan_doc["variables"]
@@ -419,6 +471,8 @@ struct PentahoLander<'a> {
     sources: PathBuf,
     /// `<run>/out/dumps`: a source table the run itself writes is landed as the run left it.
     dumps: PathBuf,
+    /// The package's own directory: a file named relative to it is the package's own input.
+    package: PathBuf,
     /// The plan's `sources` that a model of the translation writes: landed in `run_sources`, read
     /// by that model in place of its own SQL.
     taken_over: Vec<String>,
@@ -475,7 +529,25 @@ impl PentahoLander<'_> {
             let mut rows: Vec<Vec<Option<String>>> = Vec::new();
             let mut matched = Vec::new();
             let mut refused = None;
-            for (from, to) in inputs {
+            // A relative path names a file of the package itself (the sandbox mounts the staged
+            // package at /work/pkg).
+            let own = (!path.starts_with('/') && !path.contains("${"))
+                .then(|| (self.package.clone(), "/work/pkg".to_string()));
+            let own_inputs: Vec<(PathBuf, String)> = match &own {
+                Some((root, to)) => {
+                    let normal = normalize_path(&path);
+                    match normal.rsplit_once('/') {
+                        Some((dir, _)) => vec![(root.join(dir), format!("{to}/{dir}"))],
+                        None => vec![(root.clone(), to.clone())],
+                    }
+                }
+                None => Vec::new(),
+            };
+            let path = match &own {
+                Some((_, to)) => format!("{to}/{}", normalize_path(&path)),
+                None => path,
+            };
+            for (from, to) in inputs.iter().chain(&own_inputs) {
                 let Some(rel) = path.strip_prefix(&format!("{}/", to.trim_end_matches('/'))) else {
                     continue;
                 };
@@ -729,7 +801,7 @@ pub fn verify(
     ctx: &CommandContext<'_>,
     o: &VerifyOptions,
 ) -> anyhow::Result<()> {
-    let (_, p) = prepare(settings, ctx, &o.package)?;
+    let (package_dir, p) = prepare(settings, ctx, &o.package)?;
     let out_dir = o.run.join("out");
     let manifest: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(out_dir.join("manifest.json"))?)?;
@@ -808,6 +880,7 @@ pub fn verify(
         variables: plan_variables(&plan_doc),
         sources: out_dir.join("sources"),
         dumps: out_dir.join("dumps"),
+        package: package_dir,
         taken_over,
     };
     let h = vr::Harness {
@@ -899,8 +972,18 @@ pub fn gen_inputs(
                 schema: Some(schema.to_string()),
                 table: name.to_string(),
             };
+            // A table the package names without a schema is PostgreSQL's `public` one.
+            let bare =
+                (schema == "public").then(|| ekos_lakehouse_etl_verify::generate::SourceId {
+                    schema: None,
+                    table: name.to_string(),
+                });
             for (col, pg) in cols {
-                types.push((sid.clone(), col, ktype_of_pg(&pg)));
+                let ty = ktype_of_pg(&pg);
+                if let Some(b) = &bare {
+                    types.push((b.clone(), col.clone(), ty));
+                }
+                types.push((sid.clone(), col, ty));
             }
         }
     }
@@ -937,45 +1020,49 @@ pub fn gen_inputs(
         let label = s.source.to_string();
         purposes.insert(label.clone(), s.purposes.clone());
         if s.source.schema.as_deref() == Some("file") {
-            let Some(f) = p.files.iter().find(|f| f.name == s.source.table) else {
-                continue;
-            };
-            let path = resolve(&f.path, &variables);
-            if f.options.contains_key("mask") {
-                refused.push(
+            for (f, _) in p
+                .files
+                .iter()
+                .zip(&p.ir_names)
+                .filter(|(_, n)| **n == s.source.table)
+            {
+                let path = resolve(&f.path, &variables);
+                if f.options.contains_key("mask") {
+                    refused.push(
                     json!({"source": label, "why": "a file mask: the file's name is not known"}),
                 );
-                continue;
-            }
-            let Some((from, rel)) = inputs.iter().find_map(|(from, to)| {
-                Some((
-                    from,
-                    path.strip_prefix(&format!("{}/", to.trim_end_matches('/')))?,
-                ))
-            }) else {
-                refused.push(json!({"source": label, "why": format!("`{path}` is under no input of the plan")}));
-                continue;
-            };
-            // The generated row holds every IR field; the file holds the text fields only.
-            let order: Vec<usize> = text_fields(f)
-                .iter()
-                .filter_map(|x| s.columns.iter().position(|c| c.name == x.name))
-                .collect();
-            let rows: Vec<Vec<Option<String>>> = s
-                .rows
-                .iter()
-                .map(|r| order.iter().map(|i| r.get(*i).cloned().flatten()).collect())
-                .collect();
-            match write_records(f, &rows) {
-                Ok(bytes) => {
-                    let dest = o.out.join(from).join(rel);
-                    if let Some(d) = dest.parent() {
-                        std::fs::create_dir_all(d)?;
-                    }
-                    std::fs::write(&dest, bytes)?;
-                    written.push(json!({"source": label, "file": dest.display().to_string(), "rows": rows.len()}));
+                    continue;
                 }
-                Err(why) => refused.push(json!({"source": label, "why": why})),
+                let Some((from, rel)) = inputs.iter().find_map(|(from, to)| {
+                    Some((
+                        from,
+                        path.strip_prefix(&format!("{}/", to.trim_end_matches('/')))?,
+                    ))
+                }) else {
+                    refused.push(json!({"source": label, "why": format!("`{path}` is under no input of the plan")}));
+                    continue;
+                };
+                // The generated row holds every IR field; the file holds the text fields only.
+                let order: Vec<usize> = text_fields(f)
+                    .iter()
+                    .filter_map(|x| s.columns.iter().position(|c| c.name == x.name))
+                    .collect();
+                let rows: Vec<Vec<Option<String>>> = s
+                    .rows
+                    .iter()
+                    .map(|r| order.iter().map(|i| r.get(*i).cloned().flatten()).collect())
+                    .collect();
+                match write_records(f, &rows) {
+                    Ok(bytes) => {
+                        let dest = o.out.join(from).join(rel);
+                        if let Some(d) = dest.parent() {
+                            std::fs::create_dir_all(d)?;
+                        }
+                        std::fs::write(&dest, bytes)?;
+                        written.push(json!({"source": label, "file": dest.display().to_string(), "rows": rows.len()}));
+                    }
+                    Err(why) => refused.push(json!({"source": label, "why": why})),
+                }
             }
         } else {
             let key =
@@ -995,7 +1082,8 @@ pub fn gen_inputs(
             std::fs::create_dir_all(&dir)?;
             let header: Vec<String> = s.columns.iter().map(|c| c.name.clone()).collect();
             let text = ekos_lakehouse_etl_verify::write_pg_csv(&header, &s.rows);
-            let dest = dir.join(format!("{label}.csv").to_lowercase());
+            // `<schema>.<table>.csv`; a table named without a schema is in the default `public`.
+            let dest = dir.join(format!("{}.{}.csv", key.0, key.1));
             std::fs::write(&dest, text)?;
             written.push(
                 json!({"source": label, "file": dest.display().to_string(), "rows": s.rows.len()}),
@@ -1190,6 +1278,10 @@ mod tests {
             read_records(&f, &bytes).unwrap(),
             vec![vec!["7  ", "20240229"]]
         );
+        let dos = spec(&[("line_format", "DOS")], &[("a", "", Expr::col("a"))]);
+        let bytes = write_records(&dos, &[vec![Some("x".into())]]).unwrap();
+        assert_eq!(bytes, b"x\r\n");
+        assert_eq!(read_records(&dos, &bytes).unwrap(), vec![vec!["x"]]);
         assert!(write_records(&f, &[vec![Some("1234".into()), None]]).is_err());
     }
 
@@ -1199,6 +1291,7 @@ mod tests {
         assert!(!regex_lite_match(".*\\.csv", "a_csv"));
         let v = BTreeMap::from([("in".to_string(), "/data/in".to_string())]);
         assert_eq!(resolve("${in}\\Batch1/x.txt", &v), "/data/in/Batch1/x.txt");
+        assert_eq!(normalize_path("t/dyn/../files/./c.txt"), "t/files/c.txt");
         assert_eq!(trino_type_of_pg("numeric(12,2)"), "decimal(12,2)");
         assert_eq!(trino_type_of_pg("character varying(30)"), "varchar");
         assert_eq!(
@@ -1249,6 +1342,45 @@ mod tests {
         assert_eq!(gold.location, ("gold".into(), "dim".into()));
         assert_eq!(targets[0].jobs, vec!["t.ktr"]);
         assert!(surrogates.contains("sk_dim"));
+    }
+
+    /// RFC 0282 test 2, on the corpus (`EKOS_CORPUS_DIR`, skipped without it): TPC-DI's entries
+    /// are the jobs nothing calls — its Launcher and the four incremental-update jobs, which run
+    /// apart from it — with the `tpcdi.*` variables its README names (the password is never read
+    /// through a variable).
+    #[test]
+    fn the_proposed_plan_for_tpc_di_starts_at_the_jobs_nothing_calls() {
+        let Ok(dir) = std::env::var("EKOS_CORPUS_DIR") else {
+            eprintln!("skipped: EKOS_CORPUS_DIR is not set");
+            return;
+        };
+        let root = Path::new(&dir).join("pentaho/tpcdi-pdi");
+        let pk = crate::pentaho_cmd::read_dir(&root, &Default::default());
+        let plan = proposed_plan(&pk, "tpcdi-pdi");
+        let entry: Vec<&str> = plan["entry"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|e| e["job"].as_str())
+            .collect();
+        assert_eq!(entry.len(), 5, "{entry:?}");
+        assert!(entry.contains(&"ETLs/Launcher.kjb"));
+        assert!(
+            !entry.contains(&"ETLs/LoadDimensions.kjb"),
+            "called by the Launcher"
+        );
+        for v in [
+            "tpcdi.input.path",
+            "tpcdi.dbname",
+            "tpcdi.host",
+            "tpcdi.username",
+        ] {
+            assert!(
+                plan["variables"].get(v).is_some(),
+                "{v}: {}",
+                plan["variables"]
+            );
+        }
     }
 
     #[test]

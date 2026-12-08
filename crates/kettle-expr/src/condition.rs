@@ -250,7 +250,7 @@ mod tests {
         let d = literal("2020/01/31 00:00:00.000", KType::Date, None).unwrap();
         assert_eq!(
             d.sql(),
-            "parse_datetime('2020/01/31 00:00:00.000', 'yyyy/MM/dd HH:mm:ss.SSS')"
+            "CAST(parse_datetime('2020/01/31 00:00:00.000', 'yyyy/MM/dd HH:mm:ss.SSS') AS timestamp(3))"
         );
         assert_eq!(literal("", KType::String, None).unwrap(), Expr::null());
     }

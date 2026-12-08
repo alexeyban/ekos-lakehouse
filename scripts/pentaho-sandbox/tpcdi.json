@@ -1,0 +1,69 @@
+{
+  "about": "EKOS RFC 0282: the TPC-DI implementation in PDI, in the Docker sandbox. Every value the package does not state is a sandbox setting, recorded in the run's manifest.",
+  "package": "tpcdi-pdi",
+  "entry": [
+    {
+      "transformation": "ETLs/HistoricalLoad/DimDate.ktr"
+    },
+    {
+      "transformation": "ETLs/HistoricalLoad/DimTime.ktr"
+    },
+    {
+      "transformation": "ETLs/HistoricalLoad/Industry.ktr"
+    },
+    {
+      "transformation": "ETLs/HistoricalLoad/StatusType.ktr"
+    },
+    {
+      "transformation": "ETLs/HistoricalLoad/TaxRate.ktr"
+    },
+    {
+      "transformation": "ETLs/HistoricalLoad/TradeType.ktr"
+    },
+    {
+      "transformation": "ETLs/HistoricalLoad/FactHoldings.ktr"
+    }
+  ],
+  "entry_why": "the transformations behind the seven enabled gold models; Launcher.kjb also runs CustomerMgmt.xml (XML input, out of RFC 0279) and FINWIRE, whose models are disabled",
+  "variables": {
+    "tpcdi.input.path": "/data/in",
+    "tpcdi.dbname": "tpcdi",
+    "tpcdi.host": "db-postgres",
+    "tpcdi.username": "ekos"
+  },
+  "variables_why": "the README names these; the values point at the sandbox",
+  "connections": {
+    "tpcdi": {
+      "engine": "postgres",
+      "database": "tpcdi"
+    }
+  },
+  "sql": [
+    {
+      "file": "ETLs/Launcher.kjb",
+      "job_entry": "Create tables"
+    }
+  ],
+  "sql_why": "Launcher.kjb's own `Create tables` entry",
+  "drop_constraints": true,
+  "drop_constraints_why": "generated traps (nulls, duplicate keys) violate TPC-DI's NOT NULL and keys, and PostgreSQL then rolls back Kettle's whole batch: the constraints are the database's, so they are dropped and listed in the manifest, and the comparison is about what the transformations compute",
+  "load": [
+    {
+      "connection": "tpcdi",
+      "from": "tables"
+    }
+  ],
+  "inputs": [
+    {
+      "from": "in",
+      "to": "/data/in"
+    }
+  ],
+  "runs": [
+    {
+      "name": "r1"
+    }
+  ],
+  "data": "generated",
+  "data_why": "TPC's data generator (DIGen) is licensed and not fetched in this slice: inputs written by `lakehouse pentaho gen-inputs` from the package's IR (EKOS RFC 0281/0282)"
+}

@@ -28,6 +28,7 @@ a staged copy of the package; the original files are never written. Everything t
 Every value the package does not state is a sandbox setting, written into the manifest.
 """
 
+import html
 import json
 import re
 import secrets
@@ -57,13 +58,25 @@ def must(args, **kw):
     return r
 
 
-def sql_text(root: Path, item) -> str:
-    """A setup SQL file, from the package (a zip member when named), without data when asked."""
+def sql_text(root: Path, item, plan_dir: Path = Path(".")) -> str:
+    """A setup SQL file, from the package (a zip member when named) or, as `plan_file`, beside the
+    plan; without data when asked."""
     item = item if isinstance(item, dict) else {"file": item}
-    path = root / item["file"]
+    path = plan_dir / item["plan_file"] if "plan_file" in item else root / item["file"]
     if "member" in item:
         with zipfile.ZipFile(path) as z:
             text = z.read(item["member"]).decode("utf-8", "replace")
+    elif "job_entry" in item:
+        # The SQL of a job's SQL entry (TPC-DI's Launcher creates its tables this way).
+        job = path.read_text("utf-8", "replace")
+        text = ""
+        for entry in re.findall(r"<entry>(.*?)</entry>", job, re.S):
+            name = re.search(r"<name>(.*?)</name>", entry)
+            sql = re.search(r"<sql>(.*?)</sql>", entry, re.S)
+            if name and sql and html.unescape(name.group(1)) == item["job_entry"]:
+                text = html.unescape(sql.group(1))
+        if not text:
+            raise SystemExit(f"{item['file']} has no SQL entry `{item['job_entry']}`")
     else:
         text = path.read_text("utf-8", "replace")
     if item.get("data", True):
@@ -95,6 +108,8 @@ def stage(root: Path, dest: Path, plan, sandbox):
             if conn is None:
                 return m.group(0)
             values = {
+                "type": "POSTGRESQL",
+                "access": "Native",
                 "server": f"db-{conn['engine']}",
                 "port": "5432",
                 "database": conn["database"],
@@ -102,11 +117,27 @@ def stage(root: Path, dest: Path, plan, sandbox):
                 "password": sandbox.password,
             }
             for tag, value in values.items():
-                body = re.sub(rf"<{tag}>.*?</{tag}>", f"<{tag}>{value}</{tag}>", body, count=1, flags=re.S)
+                # A connection written empty has `<tag/>`.
+                body = re.sub(rf"<{tag}>.*?</{tag}>|<{tag}/>", f"<{tag}>{value}</{tag}>", body, count=1, flags=re.S)
+            # An attribute can name the port too (and wins over `<port>`).
+            body = re.sub(
+                r"(<code>PORT_NUMBER</code>\s*<attribute>).*?(</attribute>)",
+                r"\g<1>5432\g<2>",
+                body,
+                flags=re.S,
+            )
             replaced.append({"file": str(f.relative_to(dest)), "connection": name, "set": {k: v for k, v in values.items() if k != "password"}})
             return f"<connection><name>{name}</name>{body}</connection>"
 
         new = CONNECTION.sub(swap, text)
+        if plan.get("unix_paths"):
+            # A package written on Windows names files with backslashes, which Linux takes as part
+            # of the name: the staged copy uses `/` (`unix_paths`, recorded in the manifest).
+            new = re.sub(
+                r"<filename>([^<]*)</filename>",
+                lambda m: "<filename>" + m.group(1).replace(chr(92), "/") + "</filename>",
+                new,
+            )
         if new != text:
             f.write_text(new, "utf-8")
     for name in plan["connections"]:
@@ -215,6 +246,50 @@ END $$;
     return {"table": f"{schema}.{table}", "loaded": loaded, "refused": refused}
 
 
+def drop_constraints(sb, db):
+    """Every key, check and foreign key dropped, every NOT NULL and text length relaxed: a generated
+    trap (a null, a duplicate key, a long value) then reaches the transformation's output instead
+    of rolling its batch back.
+    The constraints are the database's, not the transformation's; each one dropped is listed."""
+    q = (
+        "SELECT n.nspname || '.' || c.relname || ' ' || con.conname FROM pg_constraint con "
+        "JOIN pg_class c ON c.oid = con.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY con.contype DESC"
+    )
+    r = run(["docker", "exec", sb.pg, "psql", "-U", sb.user, "-d", db, "-At", "-c", q])
+    dropped = []
+    sql = []
+    for line in r.stdout.splitlines():
+        table, name = line.split(" ", 1)
+        schema, rel = table.split(".", 1)
+        sql.append(f'ALTER TABLE "{schema}"."{rel}" DROP CONSTRAINT IF EXISTS "{name}" CASCADE;')
+        dropped.append(line)
+    q = (
+        "SELECT table_schema || '.' || table_name || ' ' || column_name FROM information_schema.columns "
+        "WHERE is_nullable = 'NO' AND table_schema NOT IN ('pg_catalog', 'information_schema')"
+    )
+    r = run(["docker", "exec", sb.pg, "psql", "-U", sb.user, "-d", db, "-At", "-c", q])
+    for line in r.stdout.splitlines():
+        table, col = line.split(" ", 1)
+        schema, rel = table.split(".", 1)
+        sql.append(f'ALTER TABLE "{schema}"."{rel}" ALTER COLUMN "{col}" DROP NOT NULL;')
+        dropped.append(f"{line} NOT NULL")
+    # A length limit is the database's too (and Iceberg has no fixed-width text): widened.
+    q = (
+        "SELECT table_schema || '.' || table_name || ' ' || column_name FROM information_schema.columns "
+        "WHERE data_type IN ('character', 'character varying') AND character_maximum_length IS NOT NULL "
+        "AND table_schema NOT IN ('pg_catalog', 'information_schema')"
+    )
+    r = run(["docker", "exec", sb.pg, "psql", "-U", sb.user, "-d", db, "-At", "-c", q])
+    for line in r.stdout.splitlines():
+        table, col = line.split(" ", 1)
+        schema, rel = table.split(".", 1)
+        sql.append(f'ALTER TABLE "{schema}"."{rel}" ALTER COLUMN "{col}" TYPE text;')
+        dropped.append(f"{line} length")
+    sb.psql(db, "\n".join(sql) + "\n")
+    return dropped
+
+
 def user_tables(sb, db):
     q = (
         "SELECT table_schema || '.' || table_name FROM information_schema.tables "
@@ -318,7 +393,7 @@ def catalog_only(root: Path, plan_path: Path, dest: Path):
         sb.start(databases)
         for db in sorted(set(databases)):
             for item in plan.get("sql", []):
-                sb.psql(db, sql_text(root, item))
+                sb.psql(db, sql_text(root, item, plan_path.parent))
             for t in user_tables(sb, db):
                 schema, table = t.split(".", 1)
                 types[t.lower()] = columns_of(sb, db, schema, table)
@@ -374,9 +449,11 @@ def main():
         sb.start(databases)
         for db in sorted(set(databases)):
             for item in plan.get("sql", []):
-                r = sb.psql(db, sql_text(root, item))
+                r = sb.psql(db, sql_text(root, item, plan_path.parent))
                 errors = [line for line in r.stderr.splitlines() if line.startswith("ERROR")]
-                manifest["sql"].append({"file": item if isinstance(item, str) else item["file"], "database": db, "errors": len(errors), "first_errors": errors[:3]})
+                manifest["sql"].append({"file": item if isinstance(item, str) else item.get("file", item.get("plan_file")), "database": db, "errors": len(errors), "first_errors": errors[:3]})
+            if plan.get("drop_constraints"):
+                manifest.setdefault("constraints_dropped", {})[db] = drop_constraints(sb, db)
         for run_spec in plan.get("runs", [{"name": "r1"}]):
             name = run_spec["name"]
             inputs_dir = rundir / ("inputs" if name == "r1" else f"inputs-{name}")

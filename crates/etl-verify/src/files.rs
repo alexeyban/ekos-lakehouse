@@ -422,6 +422,8 @@ pub fn format_java_date(value: &str, pattern: &str) -> Result<String, String> {
                 b'M' if run <= 2 => mo,
                 b'd' => d,
                 b'H' => h,
+                // A 12-hour clock: 1–12.
+                b'h' => (h + 11) % 12 + 1,
                 b'm' => mi,
                 b's' => s,
                 _ => return Err(format!("pattern `{pattern}` is not numeric")),

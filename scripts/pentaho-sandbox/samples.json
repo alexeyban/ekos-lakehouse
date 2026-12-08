@@ -1,0 +1,23 @@
+{
+  "about": "EKOS RFC 0282: the Pentaho samples (pentaho-kettle assemblies/samples) with an enabled gold model, in the Docker sandbox. Every value the package does not state is a sandbox setting, recorded in the run's manifest.",
+  "package": "pentaho-kettle",
+  "entry": [
+    {"transformation": "src/main/resources/transformations/General - check Sequence and Abort.ktr"},
+    {"transformation": "src/main/resources/transformations/dynamic-table/populate table.ktr"}
+  ],
+  "entry_why": "the two transformations behind the package's two enabled gold models with a target table",
+  "variables": {},
+  "connections": {
+    "SampleData": {"engine": "postgres", "database": "sampledata"},
+    "SampleDataAdmin.H2": {"engine": "postgres", "database": "sampledata"}
+  },
+  "connections_why": "the samples write to PDI's bundled H2 database; the sandbox points both connections at its PostgreSQL, as docs/pentaho-verify.md asks of an output connection",
+  "sql": [{"plan_file": "samples-setup.sql"}],
+  "unix_paths": true,
+  "unix_paths_why": "one sample names its input with backslashes (written on Windows), which Linux reads as part of the file name",
+  "load": [],
+  "inputs": [],
+  "runs": [{"name": "r1"}],
+  "data": "own",
+  "data_why": "the samples' own input files, in the repository"
+}

@@ -1,0 +1,110 @@
+"""EKOS RFC 0282: the Pentaho sandbox runner's own tests.
+
+    python3 -I -m unittest discover -s scripts/pentaho-sandbox -p 'test_*.py'
+
+The staging tests need nothing; the network test needs Docker and is skipped, saying so, without it.
+"""
+
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run  # noqa: E402
+
+KTR = """<transformation><info><name>t one</name></info>
+<connection><name>dw</name><server>${host}</server><type>H2</type><access>Native</access>
+<database>x</database><port>1</port><username/><password>Encrypted 2be98afc86aa7f2e4cb79ce10df90acde</password>
+<attributes><attribute><code>PORT_NUMBER</code><attribute>1521</attribute></attribute></attributes></connection>
+<connection><name>other</name><server>h</server><type>MYSQL</type><database>y</database><port>3306</port><username>u</username><password>p</password></connection>
+<step><name>in</name><type>CsvInput</type><filename>${Internal.Transformation.Filename.Directory}\\files\\a.txt</filename></step>
+</transformation>
+"""
+
+
+class Sb:
+    user = "ekos"
+    password = "secret"
+
+
+def digest(root: Path):
+    return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+class Staging(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.pkg = self.tmp / "pkg"
+        self.pkg.mkdir()
+        (self.pkg / "t.ktr").write_text(KTR, "utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_a_mapped_connection_points_at_the_sandbox_in_the_copy_only(self):
+        before = digest(self.pkg)
+        plan = {"connections": {"dw": {"engine": "postgres", "database": "dw"}}, "unix_paths": True}
+        replaced, defined = run.stage(self.pkg, self.tmp / "stage", plan, Sb())
+        self.assertEqual(digest(self.pkg), before)
+        text = (self.tmp / "stage" / "t.ktr").read_text("utf-8")
+        dw = text[text.index("<name>dw</name>"):text.index("</connection>")]
+        for want in ("<server>db-postgres</server>", "<type>POSTGRESQL</type>", "<port>5432</port>",
+                     "<database>dw</database>", "<username>ekos</username>", "<password>secret</password>"):
+            self.assertIn(want, dw)
+        self.assertIn("<attribute>5432</attribute>", dw)
+        self.assertIn("<server>h</server>", text)  # an unmapped connection is left as it was
+        self.assertIn("/files/a.txt</filename>", text)
+        self.assertEqual([r["connection"] for r in replaced], ["dw"])
+        self.assertNotIn("password", json.dumps(replaced))
+        self.assertEqual(defined, ["dw", "other"])
+
+    def test_a_connection_the_package_does_not_define_refuses_the_run(self):
+        plan = {"connections": {"missing": {"engine": "postgres", "database": "m"}}}
+        with self.assertRaises(SystemExit) as e:
+            run.stage(self.pkg, self.tmp / "stage", plan, Sb())
+        self.assertIn("missing", str(e.exception))
+
+    def test_names_map_a_transformation_to_its_path(self):
+        self.assertEqual(run.names_of(self.pkg), {"t one": "t.ktr"})
+
+    def test_kettle_log_counts_decide_whether_a_transformation_ran(self):
+        log = (
+            "2026/12/08 15:00:27 - a - Dispatching started for transformation [a]\n"
+            "2026/12/08 15:00:28 - s.0 - Finished processing (I=0, O=0, R=1, W=1, U=0, E=0)\n"
+            "2026/12/08 15:00:29 - b - Dispatching started for transformation [b]\n"
+            "2026/12/08 15:00:30 - s.0 - Finished processing (I=0, O=0, R=1, W=0, U=0, E=1)\n"
+        )
+        got = {j["name"]: j["exit"] for j in run.ran(log, {"a": "x/a.ktr"})}
+        self.assertEqual(got, {"a": 0, "b": 1})
+
+    def test_a_setup_dump_without_data_keeps_the_schema(self):
+        dump = "CREATE TABLE t (a int);\nCOPY t (a) FROM stdin;\n1\n2\n\\.\nCREATE INDEX i ON t (a);\n"
+        (self.pkg / "d.sql").write_text(dump, "utf-8")
+        text = run.sql_text(self.pkg, {"file": "d.sql", "data": False})
+        self.assertEqual(text, "CREATE TABLE t (a int);\nCREATE INDEX i ON t (a);\n")
+
+
+@unittest.skipUnless(shutil.which("docker"), "skipped: Docker is not installed")
+class Network(unittest.TestCase):
+    def test_the_sandbox_network_has_no_route_out(self):
+        name = "ekos-pdi-test-net"
+        subprocess.run(["docker", "network", "rm", name], capture_output=True)
+        subprocess.run(["docker", "network", "create", "--internal", name], check=True, capture_output=True)
+        try:
+            r = subprocess.run(
+                ["docker", "run", "--rm", "--network", name, "--cap-drop", "ALL", run.PG_IMAGE,
+                 "bash", "-c", "timeout 5 bash -c 'echo > /dev/tcp/1.1.1.1/443' && echo reached || echo refused"],
+                capture_output=True, text=True, timeout=120,
+            )
+            self.assertIn("refused", r.stdout)
+        finally:
+            subprocess.run(["docker", "network", "rm", name], capture_output=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

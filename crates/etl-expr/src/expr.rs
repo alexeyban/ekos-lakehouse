@@ -565,7 +565,10 @@ fn render_call(func: Func, args: &[Expr]) -> String {
         Func::Levenshtein => plain("levenshtein_distance"),
         Func::Base64Encode => format!("to_base64(to_utf8({}))", arg(0)),
         Func::FormatDatetime => plain("format_datetime"),
-        Func::ParseDatetime => plain("parse_datetime"),
+        // Java's Date and Kettle's / Talend's dates have no zone; Trino's parse_datetime returns
+        // `timestamp with time zone`. Without the cast a date column became `… 00:00:00.000 UTC`
+        // (EKOS RFC 0282: found by execution on TPC-DI and the Pentaho samples).
+        Func::ParseDatetime => format!("CAST({} AS timestamp(3))", plain("parse_datetime")),
         Func::MakeDate => format!(
             "date_add('day', {} - 1, date_add('month', {} - 1, date_add('year', {} - 1970, DATE '1970-01-01')))",
             arg(2),
