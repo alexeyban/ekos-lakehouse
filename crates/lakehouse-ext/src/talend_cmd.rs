@@ -428,30 +428,6 @@ pub struct VerifyOptions {
     pub mutants: bool,
 }
 
-/// A value from Trino as text (`None` for null).
-fn trino_text(v: &serde_json::Value) -> Option<String> {
-    match v {
-        serde_json::Value::Null => None,
-        serde_json::Value::String(s) => Some(s.clone()),
-        other => Some(other.to_string()),
-    }
-}
-
-fn sql_str(v: &str) -> String {
-    format!("'{}'", v.replace('\'', "''"))
-}
-
-/// `name='value'` in a model's config line.
-fn config_value(sql: &str, name: &str) -> Option<String> {
-    let at = sql.find(&format!("{name}="))? + name.len() + 1;
-    let rest = &sql[at..];
-    if let Some(r) = rest.strip_prefix('\'') {
-        return Some(r[..r.find('\'')?].to_string());
-    }
-    let r = rest.strip_prefix('[')?;
-    Some(r[..r.find(']')?].to_string())
-}
-
 /// `lakehouse talend verify <project> --run <dir>`: EKOS RFC 0268 phase 3's comparison. The models'
 /// first build, on the same input as the sandbox run, against the tables the jobs wrote.
 pub fn verify(
@@ -459,6 +435,7 @@ pub fn verify(
     ctx: &CommandContext<'_>,
     o: &VerifyOptions,
 ) -> anyhow::Result<()> {
+    use crate::verify_run as vr;
     use ekos_lakehouse_talend_dbt::verify as v;
     let all = projects(ctx);
     let Some(dir) = all.iter().find(|p| p.name == o.project) else {
@@ -529,41 +506,48 @@ pub fn verify(
     }
     let prefix = format!("v{id}_");
     let pkg = ekos_lakehouse_etl_dbt::slug(&o.project);
-    // A person's reasons for surviving mutants; the tool never writes this file.
-    let reasons: std::collections::BTreeMap<String, String> = match std::fs::read_to_string(
-        state_dir(ctx).join(format!("{pkg}.mutation-reasons.json")),
-    ) {
-        Ok(text) => serde_json::from_str(&text)
-            .map_err(|e| anyhow::anyhow!("{pkg}.mutation-reasons.json: {e}"))?,
-        Err(_) => Default::default(),
-    };
+    let reasons = vr::read_reasons(&state_dir(ctx).join(format!("{pkg}.mutation-reasons.json")))?;
     // `gen-inputs` marks the plan of a run it wrote the inputs of.
     let data = if plan_doc["data"] == "generated" {
         ekos_lakehouse_etl_verify::DataOrigin::Generated
     } else {
         ekos_lakehouse_etl_verify::DataOrigin::Own
     };
-    let checking = Checking {
+    let checking = vr::Checking {
         tolerance: &o.tolerance,
         reasons: &reasons,
         mutants: o.mutants,
         data,
     };
-    let result = verify_in(
-        &t, &specs, &manifest, &plan_doc, &o.run, &out_dir, &plan, &exec, &schema, &prefix,
-        &checking,
-    );
-    // Everything this verification made goes, whatever happened.
-    for sc in &created {
-        if let Ok(r) = client.execute(&format!("SHOW TABLES FROM {sc}")) {
-            for row in r.rows {
-                if let Some(tname) = row.first().and_then(|x| x.as_str()) {
-                    let _ = client.execute(&format!("DROP TABLE {sc}.\"{tname}\""));
-                }
-            }
-        }
-        let _ = client.execute(&format!("DROP SCHEMA {sc}"));
-    }
+    let (nodes, targets, surrogates) = talend_nodes(&t);
+    let lander = TalendLander {
+        t: &t,
+        specs: &specs,
+    };
+    let h = vr::Harness {
+        nodes: &nodes,
+        targets: &targets,
+        surrogates: &surrogates,
+        files_source: "talend_files",
+        plan: &plan,
+        exec: &exec,
+        schema: &schema,
+        prefix: &prefix,
+        checking: &checking,
+        lander: &lander,
+    };
+    let rd = vr::RunDir {
+        run: &o.run,
+        out_dir: &out_dir,
+        manifest: &manifest,
+        plan_doc: &plan_doc,
+        legacy_dir: &|to: &str| to.replace('/', "\\"),
+        project: &t.report.project,
+        scope_one: "one Talend run from empty tables against each model's first build; incremental runs are not compared",
+        scope_two: "run 1 from empty tables against each model's first build; run 2 on the tables run 1 left against each model's second (incremental) build",
+    };
+    let result = vr::verify_in(&h, &rd);
+    vr::drop_schemas(&client, &created);
     let report = result?;
     let dir_state = state_dir(ctx);
     std::fs::create_dir_all(&dir_state)?;
@@ -574,175 +558,96 @@ pub fn verify(
     if o.json {
         println!("{}", serde_json::to_string(&report)?);
     } else {
-        for c in report["models"].as_array().into_iter().flatten() {
-            println!(
-                "{:<12} {} → {}{}",
-                c["result"].as_str().unwrap_or_default(),
-                c["model"].as_str().unwrap_or_default(),
-                c["table"].as_str().unwrap_or_default(),
-                c["reason"]
-                    .as_str()
-                    .map(|r| format!(": {r}"))
-                    .unwrap_or_default()
-            );
-        }
-        print_details(
-            report["models"]
-                .as_array()
-                .map(Vec::as_slice)
-                .unwrap_or_default(),
-        );
-        println!("run 1: {}", report["summary"].as_str().unwrap_or_default());
-        if let Some(second) = report["second_run"].as_object() {
-            for c in second["models"].as_array().into_iter().flatten() {
-                if c["result"] == "not_verified" {
-                    continue;
-                }
-                println!(
-                    "run 2: {:<12} {} → {}",
-                    c["result"].as_str().unwrap_or_default(),
-                    c["model"].as_str().unwrap_or_default(),
-                    c["table"].as_str().unwrap_or_default()
-                );
-            }
-            println!("run 2: {}", second["summary"].as_str().unwrap_or_default());
-        }
+        vr::print_report(&report);
     }
     Ok(())
 }
 
-/// Under the per-model lines: where each difference is, and each model's mutation check.
-fn print_details(models: &[serde_json::Value]) {
-    for c in models {
-        let name = c["model"].as_str().unwrap_or_default();
-        if let Some(cols) = c["by_column"]["columns"].as_array() {
-            let named: Vec<&str> = cols.iter().filter_map(|x| x["column"].as_str()).collect();
-            println!(
-                "  {name}: differs in {} (by {})",
-                if named.is_empty() {
-                    "no single column".to_string()
-                } else {
-                    named.join(", ")
-                },
-                c["by_column"]["basis"].as_str().unwrap_or_default()
-            );
-        }
-        let m = &c["mutation"];
-        if let Some(why) = m["not_run"].as_str().filter(|_| m["scored"] == json!(0)) {
-            println!("  {name}: mutation check not run: {why}");
-        } else if m.is_object() {
-            println!("  {name}: mutants {}/{} killed", m["killed"], m["scored"]);
-            for x in m["mutants"].as_array().into_iter().flatten() {
-                if x["status"] == "killed" {
-                    continue;
-                }
-                println!(
-                    "    {} {}: {} → {}{}",
-                    x["status"].as_str().unwrap_or_default(),
-                    x["id"].as_str().unwrap_or_default(),
-                    x["before"].as_str().unwrap_or_default(),
-                    x["after"].as_str().unwrap_or_default(),
-                    x["reason"]
-                        .as_str()
-                        .or(x["why"].as_str())
-                        .map(|r| format!(" ({r})"))
-                        .unwrap_or_default()
-                );
+/// The harness's nodes and targets from a Talend translation: every model of the report in its
+/// order, built where its layer's schema and its alias say; the gold models with a target table.
+fn talend_nodes(
+    t: &ekos_lakehouse_talend_dbt::Translation,
+) -> (
+    Vec<crate::verify_run::Node>,
+    Vec<crate::verify_run::Target>,
+    std::collections::BTreeSet<String>,
+) {
+    use crate::verify_run::{Node, NodeLayer, Target, config_value};
+    use ekos_lakehouse_talend_dbt::Layer;
+    let nodes = t
+        .report
+        .models
+        .iter()
+        .map(|m| {
+            let sql = t.files.get(&m.path).cloned().unwrap_or_default();
+            let (layer, location) = match m.layer {
+                Layer::Silver => (
+                    NodeLayer::Silver,
+                    (
+                        "silver_talend".to_string(),
+                        config_value(&sql, "alias").unwrap_or(m.name.clone()),
+                    ),
+                ),
+                Layer::Gold => (
+                    NodeLayer::Gold,
+                    (
+                        "gold_talend".to_string(),
+                        config_value(&sql, "alias").unwrap_or(m.name.clone()),
+                    ),
+                ),
+                Layer::Snapshot => (
+                    NodeLayer::Snapshot,
+                    ("snapshots_talend".to_string(), m.name.clone()),
+                ),
+            };
+            Node {
+                name: m.name.clone(),
+                layer,
+                sql,
+                enabled: m.enabled,
+                materialization: m.materialization.clone(),
+                location,
             }
-        }
-    }
+        })
+        .collect();
+    let targets = t
+        .report
+        .models
+        .iter()
+        .filter(|m| m.layer == Layer::Gold && m.target.is_some())
+        .map(|m| Target {
+            model: m.name.clone(),
+            table: m.target.clone().unwrap_or_default(),
+            enabled: m.enabled,
+            disabled: m.gaps.first().cloned().unwrap_or_default(),
+            jobs: m.job.split(", ").map(str::to_string).collect(),
+            clock: m.clock.clone(),
+            sql: t.files.get(&m.path).cloned().unwrap_or_default(),
+        })
+        .collect();
+    let surrogates = t
+        .report
+        .models
+        .iter()
+        .filter_map(|m| m.surrogate.as_ref().map(|s| s.to_lowercase()))
+        .collect();
+    (nodes, targets, surrogates)
 }
 
-/// A table as read: its header and rows.
-type Table = (Vec<String>, Vec<Vec<Option<String>>>);
-
-/// The model the comparer's control plants a difference in: its columns, and both sides.
-type Control = (Vec<String>, Table, Table);
-
-/// Where each model is built: `(schema, table)` by model name.
-type Locations = std::collections::BTreeMap<String, (String, String)>;
-
-/// How a run compares (RFC 0281): the tolerance, the mutation check and its reasons, the data.
-struct Checking<'a> {
-    tolerance: &'a ekos_lakehouse_etl_verify::Tolerance,
-    reasons: &'a std::collections::BTreeMap<String, String>,
-    mutants: bool,
-    data: ekos_lakehouse_etl_verify::DataOrigin,
-}
-
-/// What every step of a verification shares.
-struct Verify<'a> {
+/// Talend's file sources, parsed as each file component reads them and landed typed.
+struct TalendLander<'a> {
     t: &'a ekos_lakehouse_talend_dbt::Translation,
     specs: &'a [ekos_lakehouse_etl_verify::FileSpec],
-    plan: &'a ekos_lakehouse_bronze::plan::Plan,
-    exec: &'a dyn Fn(&str) -> Result<ekos_lakehouse_trino::QueryResult, String>,
-    schema: &'a dyn Fn(&str) -> String,
-    prefix: &'a str,
-    checking: &'a Checking<'a>,
 }
 
-fn refs_in(sql: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = sql;
-    while let Some(i) = rest.find("{{ ref('") {
-        let after = &rest[i + 8..];
-        let Some(j) = after.find("') }}") else { break };
-        out.push(after[..j].to_string());
-        rest = &after[j..];
-    }
-    out
-}
-
-/// A model's incremental run: each inline `{% if is_incremental() %}A{% else %}B{% endif %}` is A,
-/// and `{{ this }}` is the model's table from the run before (the ref `__this__`).
-fn incremental_branch(sql: &str) -> String {
-    let mut out = String::new();
-    let mut rest = sql;
-    let (open, els, end) = ("{% if is_incremental() %}", "{% else %}", "{% endif %}");
-    while let Some(i) = rest.find(open) {
-        out.push_str(&rest[..i]);
-        let after = &rest[i + open.len()..];
-        let (Some(e), Some(f)) = (after.find(els), after.find(end)) else {
-            out.push_str(&rest[i..]);
-            rest = "";
-            break;
-        };
-        out.push_str(&after[..e.min(f)]);
-        rest = &after[f + end.len()..];
-    }
-    out.push_str(rest);
-    out.replace("{{ this }}", "{{ ref('__this__') }}")
-}
-
-impl Verify<'_> {
-    fn sql_with(&self, sql: &str, locations: &Locations) -> String {
-        ekos_lakehouse_etl_dbt::engine_sql(
-            &ekos_lakehouse_talend_dbt::gates::sources_as_tables(sql),
-            locations,
-            self.plan,
-        )
-        .replace(
-            "\"talend_files\".\"",
-            &format!("{}.\"", (self.schema)("talend_files")),
-        )
-        .replace("\"iceberg\".\"", &format!("\"memory\".\"{}", self.prefix))
-    }
-
-    fn table(&self, loc: &(String, String)) -> String {
-        format!("{}.{}", (self.schema)(&loc.0), q(&loc.1))
-    }
-
-    fn run(&self, sql: &str) -> Result<ekos_lakehouse_trino::QueryResult, String> {
-        (self.exec)(sql)
-    }
-
-    /// Lands each file source from `inputs` (`(host copy, the VM directory it was in)`), replacing
-    /// what an earlier run landed.
+impl crate::verify_run::Lander for TalendLander<'_> {
     fn land(
         &self,
+        h: &crate::verify_run::Harness<'_>,
         inputs: &[(PathBuf, String)],
         replace: bool,
     ) -> anyhow::Result<Vec<serde_json::Value>> {
+        use crate::verify_run::{q, trino_type_name};
         use ekos_lakehouse_talend_dbt::verify as v;
         let mut landed = Vec::new();
         for (name, file) in &self.t.report.files {
@@ -784,580 +689,19 @@ impl Verify<'_> {
                     matched.push(fname);
                 }
             }
-            let target = format!("{}.{}", (self.schema)("talend_files"), q(name));
+            let target = format!("{}.{}", (h.schema)("talend_files"), q(name));
             if replace {
-                let _ = self.run(&format!("DROP TABLE IF EXISTS {target}"));
+                let _ = h.run(&format!("DROP TABLE IF EXISTS {target}"));
             }
-            let cols: Vec<String> = spec
+            let cols: Vec<(String, &str)> = spec
                 .columns
                 .iter()
-                .map(|(c, ty)| format!("{} {}", q(c), trino_type_name(*ty)))
+                .map(|(c, ty)| (c.clone(), trino_type_name(*ty)))
                 .collect();
-            self.run(&format!("CREATE TABLE {target} ({})", cols.join(", ")))
-                .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
-            for chunk in rows.chunks(200) {
-                let values: Vec<String> = chunk
-                    .iter()
-                    .map(|r| {
-                        let vals: Vec<String> = r
-                            .iter()
-                            .zip(&spec.columns)
-                            .map(|(x, (_, ty))| match x {
-                                None => format!("CAST(NULL AS {})", trino_type_name(*ty)),
-                                Some(s) => format!(
-                                    "CAST({} AS {})",
-                                    sql_str(s.trim_end()),
-                                    trino_type_name(*ty)
-                                ),
-                            })
-                            .collect();
-                        format!("({})", vals.join(", "))
-                    })
-                    .collect();
-                self.run(&format!(
-                    "INSERT INTO {target} VALUES {}",
-                    values.join(", ")
-                ))
-                .map_err(|e| anyhow::anyhow!("Trino, landing {name}: {e}"))?;
-            }
+            h.insert_rows(&target, &cols, &rows, name)?;
             landed.push(json!({"source": name, "file": file, "component": format!("{}:{}", spec.job, spec.component), "files": matched, "rows": rows.len(), "landed": true}));
         }
         Ok(landed)
-    }
-
-    /// Builds every enabled model in ref order with `build` (model, its SQL); a model reading one that
-    /// did not build does not build either.
-    fn build_all(
-        &self,
-        build: &dyn Fn(&ekos_lakehouse_talend_dbt::ModelReport, &str) -> Result<(), String>,
-    ) -> (
-        std::collections::BTreeSet<String>,
-        std::collections::BTreeMap<String, String>,
-    ) {
-        let mut built = std::collections::BTreeSet::new();
-        let mut failed = std::collections::BTreeMap::new();
-        let pending: Vec<&ekos_lakehouse_talend_dbt::ModelReport> =
-            self.t.report.models.iter().filter(|m| m.enabled).collect();
-        loop {
-            let mut progress = false;
-            for m in &pending {
-                if built.contains(&m.name) || failed.contains_key(&m.name) {
-                    continue;
-                }
-                let sql = self.t.files.get(&m.path).cloned().unwrap_or_default();
-                let deps = refs_in(&sql);
-                if let Some(d) = deps.iter().find(|d| failed.contains_key(*d)) {
-                    failed.insert(m.name.clone(), format!("reads `{d}`, which did not build"));
-                    progress = true;
-                    continue;
-                }
-                if !deps.iter().all(|d| built.contains(d)) {
-                    continue;
-                }
-                match build(m, &sql) {
-                    Ok(()) => {
-                        built.insert(m.name.clone());
-                    }
-                    Err(e) => {
-                        failed.insert(m.name.clone(), format!("Trino: {e}"));
-                    }
-                }
-                progress = true;
-            }
-            if !progress {
-                break;
-            }
-        }
-        (built, failed)
-    }
-
-    /// Compares each gold model that writes a table with the table the jobs left in `dumps`.
-    fn compare(
-        &self,
-        locations: &Locations,
-        failed: &std::collections::BTreeMap<String, String>,
-        dumps: &[PathBuf],
-        jobs_ran: &std::collections::BTreeMap<String, bool>,
-        job_errors: &std::collections::BTreeMap<String, Vec<String>>,
-        mutate: bool,
-    ) -> anyhow::Result<(Vec<ekos_lakehouse_etl_verify::ModelCheck>, Option<Control>)> {
-        use ekos_lakehouse_etl_verify as v;
-        use ekos_lakehouse_talend_dbt::Layer;
-        let surrogates: std::collections::BTreeSet<String> = self
-            .t
-            .report
-            .models
-            .iter()
-            .filter_map(|m| m.surrogate.as_ref().map(|s| s.to_lowercase()))
-            .collect();
-        let mut checks = Vec::new();
-        let mut control_rows = None;
-        for m in self
-            .t
-            .report
-            .models
-            .iter()
-            .filter(|m| m.layer == Layer::Gold && m.target.is_some())
-        {
-            let table = m.target.clone().unwrap_or_default();
-            let not = |reason: String| v::ModelCheck::not_verified(&m.name, &table, reason);
-            if !m.enabled {
-                checks.push(not(format!(
-                    "disabled: {}",
-                    m.gaps.first().cloned().unwrap_or_default()
-                )));
-                continue;
-            }
-            if let Some(why) = failed.get(&m.name) {
-                checks.push(not(why.clone()));
-                continue;
-            }
-            let jobs: Vec<&str> = m.job.split(", ").collect();
-            if let Some(j) = jobs
-                .iter()
-                .find(|j| !jobs_ran.get(**j).copied().unwrap_or(false))
-            {
-                checks.push(not(format!(
-                    "the job {j} did not run to its end in the sandbox"
-                )));
-                continue;
-            }
-            let Some(dump) = dumps.iter().find(|p| {
-                p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
-                    n.to_lowercase()
-                        .ends_with(&format!(".{}.csv", table.to_lowercase()))
-                })
-            }) else {
-                checks.push(not(format!("the run dumped no table `{table}`")));
-                continue;
-            };
-            let (th, trows) = v::parse_pg_csv(&std::fs::read_to_string(dump)?);
-            let r = self
-                .run(&format!(
-                    "SELECT * FROM {}",
-                    self.table(&locations[&m.name])
-                ))
-                .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
-            let dh: Vec<String> = r.columns.iter().map(|c| c.name.clone()).collect();
-            let drows: Vec<Vec<Option<String>>> = r
-                .rows
-                .iter()
-                .map(|row| row.iter().map(trino_text).collect())
-                .collect();
-            let (cols, excluded) = v::columns_to_compare(&th, &dh, &m.clock, &surrogates);
-            let sql = self.t.files.get(&m.path).cloned().unwrap_or_default();
-            let options = v::CompareOptions {
-                key: config_value(&sql, "unique_key")
-                    .unwrap_or_default()
-                    .split(',')
-                    .map(|k| k.trim().trim_matches('\'').to_string())
-                    .filter(|k| !k.is_empty())
-                    .collect(),
-                tolerance: self.checking.tolerance.clone(),
-            };
-            let (outcome, tolerance_applied) =
-                match v::compare_with(&cols, (&th, &trows), (&dh, &drows), &options) {
-                    Ok(c) => (c.outcome, c.tolerance_applied),
-                    Err(e) => (v::Outcome::NotVerified { reason: e }, 0),
-                };
-            let mutation = (mutate
-                && self.checking.mutants
-                && matches!(outcome, v::Outcome::Equal { rows } if rows > 0))
-            .then(|| {
-                let body = self.sql_with(&sql, locations);
-                let loc = &locations[&m.name];
-                let scratch = self.table(&(loc.0.clone(), format!("{}__mutant", loc.1)));
-                let mut run = |candidate: &str| -> Result<v::Outcome, String> {
-                    self.run(&format!("CREATE TABLE {scratch} AS {candidate}"))?;
-                    let read = self.run(&format!("SELECT * FROM {scratch}"));
-                    let _ = self.run(&format!("DROP TABLE {scratch}"));
-                    let r = read?;
-                    let mh: Vec<String> = r.columns.iter().map(|c| c.name.clone()).collect();
-                    let mrows: Vec<Vec<Option<String>>> = r
-                        .rows
-                        .iter()
-                        .map(|row| row.iter().map(trino_text).collect())
-                        .collect();
-                    v::compare_with(&cols, (&th, &trows), (&mh, &mrows), &options)
-                        .map(|c| c.outcome)
-                };
-                v::mutate::check(
-                    &m.name,
-                    &body,
-                    v::mutate::MAX_MUTANTS,
-                    &[self.prefix],
-                    self.checking.reasons,
-                    &mut run,
-                )
-            });
-            if control_rows.is_none() && matches!(outcome, v::Outcome::Equal { rows } if rows > 0) {
-                control_rows = Some((
-                    cols.clone(),
-                    (th.clone(), trows.clone()),
-                    (dh.clone(), drows.clone()),
-                ));
-            }
-            let job_errors: Vec<String> = jobs
-                .iter()
-                .flat_map(|j| job_errors.get(*j).cloned().unwrap_or_default())
-                .collect();
-            checks.push(v::ModelCheck {
-                model: m.name.clone(),
-                table,
-                columns: cols,
-                excluded,
-                outcome,
-                job_errors,
-                tolerance_applied,
-                mutation,
-            });
-        }
-        Ok((checks, control_rows))
-    }
-}
-
-/// The run's dumps after its last job: the latest step directory of run `run` (`r1_…`), or of
-/// any step for a run made before runs were named.
-fn last_dumps(out_dir: &Path, run: &str) -> anyhow::Result<Option<Vec<PathBuf>>> {
-    let steps: Vec<PathBuf> = std::fs::read_dir(out_dir.join("dumps"))?
-        .flatten()
-        .map(|e| e.path())
-        .collect();
-    let named = steps.iter().any(|p| {
-        p.file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|n| n.starts_with("r1_"))
-    });
-    let last = steps
-        .iter()
-        .filter(|p| {
-            !named
-                || p.file_name()
-                    .and_then(|n| n.to_str())
-                    .is_some_and(|n| n.starts_with(&format!("{run}_")))
-        })
-        .max();
-    Ok(match last {
-        Some(d) => Some(std::fs::read_dir(d)?.flatten().map(|e| e.path()).collect()),
-        None => None,
-    })
-}
-
-fn checks_summary(
-    checks: &[ekos_lakehouse_etl_verify::ModelCheck],
-    built: usize,
-    failed: usize,
-) -> String {
-    let count = |r: &str| checks.iter().filter(|c| c.result() == r).count();
-    format!(
-        "{} equal, {} differ, {} not verified; {built} models built, {failed} failed to build",
-        count("equal"),
-        count("differs"),
-        count("not_verified")
-    )
-}
-
-/// Lands, builds and compares, for the first run and, when the run has one, the second; returns
-/// the report.
-#[allow(clippy::too_many_arguments)]
-fn verify_in(
-    t: &ekos_lakehouse_talend_dbt::Translation,
-    specs: &[ekos_lakehouse_etl_verify::FileSpec],
-    manifest: &serde_json::Value,
-    plan_doc: &serde_json::Value,
-    run: &Path,
-    out_dir: &Path,
-    plan: &ekos_lakehouse_bronze::plan::Plan,
-    exec: &dyn Fn(&str) -> Result<ekos_lakehouse_trino::QueryResult, String>,
-    schema: &dyn Fn(&str) -> String,
-    prefix: &str,
-    checking: &Checking<'_>,
-) -> anyhow::Result<serde_json::Value> {
-    use ekos_lakehouse_etl_verify as v;
-    use ekos_lakehouse_talend_dbt::Layer;
-    let ctx = Verify {
-        t,
-        specs,
-        plan,
-        exec,
-        schema,
-        prefix,
-        checking,
-    };
-    let inputs_of = |dir: &str| -> Vec<(PathBuf, String)> {
-        plan_doc["inputs"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .zip(
-                manifest["sandbox_settings"]["inputs"]
-                    .as_array()
-                    .into_iter()
-                    .flatten(),
-            )
-            .map(|(p, m)| {
-                (
-                    run.join(dir).join(p["from"].as_str().unwrap_or_default()),
-                    m["to"].as_str().unwrap_or_default().replace('/', "\\"),
-                )
-            })
-            .collect()
-    };
-    let jobs_ran = |name: &str| -> std::collections::BTreeMap<String, bool> {
-        manifest["jobs"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|j| j["run"].as_str().is_none_or(|r| r == name))
-            .map(|j| {
-                (
-                    j["job"].as_str().unwrap_or_default().to_string(),
-                    j["exit"] == json!(0),
-                )
-            })
-            .collect()
-    };
-    // The lines a job wrote to its error output on a run (the runner keeps the first three).
-    let job_errors = |name: &str| -> std::collections::BTreeMap<String, Vec<String>> {
-        manifest["jobs"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|j| j["run"].as_str().is_none_or(|r| r == name))
-            .map(|j| {
-                (
-                    j["job"].as_str().unwrap_or_default().to_string(),
-                    j["exception"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|e| e.as_str().map(|t| t.chars().take(400).collect()))
-                        .collect(),
-                )
-            })
-            .collect()
-    };
-    let alias_of = |m: &ekos_lakehouse_talend_dbt::ModelReport| -> (String, String) {
-        let sql = t.files.get(&m.path).map(String::as_str).unwrap_or_default();
-        match m.layer {
-            Layer::Silver => (
-                "silver_talend".into(),
-                config_value(sql, "alias").unwrap_or(m.name.clone()),
-            ),
-            Layer::Gold => (
-                "gold_talend".into(),
-                config_value(sql, "alias").unwrap_or(m.name.clone()),
-            ),
-            Layer::Snapshot => ("snapshots_talend".into(), m.name.clone()),
-        }
-    };
-    let locations: Locations = t
-        .report
-        .models
-        .iter()
-        .map(|m| (m.name.clone(), alias_of(m)))
-        .collect();
-
-    // Run 1: each model's first build.
-    let landed = ctx.land(&inputs_of("inputs"), false)?;
-    let (built, failed) = ctx.build_all(&|m, sql| {
-        let body = ctx.sql_with(sql, &locations);
-        let body = if m.layer == Layer::Snapshot {
-            // dbt's first version: from now, open, with a version id over the key and its start.
-            let key: Vec<String> = config_value(sql, "unique_key")
-                .unwrap_or_default()
-                .split(',')
-                .map(|k| format!("CAST(b.{} AS varchar)", q(k.trim().trim_matches('\''))))
-                .collect();
-            format!(
-                "SELECT b.*, CAST(current_timestamp AS timestamp(6)) AS dbt_valid_from, CAST(NULL AS timestamp(6)) AS dbt_valid_to, to_hex(md5(to_utf8(concat_ws('|', {}, CAST(current_timestamp AS varchar))))) AS dbt_scd_id FROM (\n{body}\n) AS b",
-                key.join(", ")
-            )
-        } else {
-            body
-        };
-        ctx.run(&format!("CREATE TABLE {} AS {body}", ctx.table(&locations[&m.name]))).map(|_| ())
-    });
-    let dumps =
-        last_dumps(out_dir, "r1")?.ok_or_else(|| anyhow::anyhow!("the run has no dumps"))?;
-    let (checks, control_rows) = ctx.compare(
-        &locations,
-        &failed,
-        &dumps,
-        &jobs_ran("r1"),
-        &job_errors("r1"),
-        true,
-    )?;
-    // The comparer's control: one dbt row removed must be found.
-    let control = match &control_rows {
-        Some((cols, (th, trows), (dh, drows))) => v::Control::plant(cols, (th, trows), (dh, drows)),
-        None => v::Control::not_run("no model compared equal with rows to plant a difference in"),
-    };
-    let report = v::Report::new(checks, control, checking.tolerance.clone(), checking.data);
-    let summary = report.summary(built.len(), failed.len());
-
-    // Run 2: the jobs again on the tables run 1 left, the models as dbt's second run builds them.
-    let second = if run.join("inputs-r2").is_dir() {
-        Some(second_run(
-            &ctx,
-            &locations,
-            &built,
-            &inputs_of("inputs-r2"),
-            out_dir,
-            &jobs_ran("r2"),
-            &job_errors("r2"),
-        )?)
-    } else {
-        None
-    };
-    Ok(json!({
-        "project": t.report.project,
-        "run": run.display().to_string(),
-        "run_day": manifest["run_day"],
-        "scope": if second.is_some() {
-            "run 1 from empty tables against each model's first build; run 2 on the tables run 1 left against each model's second (incremental) build"
-        } else {
-            "one Talend run from empty tables against each model's first build; incremental runs are not compared"
-        },
-        "data": report.data,
-        "tolerance": report.tolerance,
-        "tolerance_in_words": report.tolerance_in_words,
-        "landed": landed,
-        "build_failures": failed,
-        "models": report.models,
-        "control": report.control,
-        "mutation_score": report.mutation_score,
-        "summary": summary,
-        "second_run": second,
-    }))
-}
-
-/// Run 2: re-land the run-2 inputs, build each model as dbt's incremental run would on run 1's
-/// tables, and compare with the tables after the jobs' second run. Every table is new (`…__r2`):
-/// Trino's memory catalog has no MERGE.
-fn second_run(
-    ctx: &Verify<'_>,
-    first: &Locations,
-    built_first: &std::collections::BTreeSet<String>,
-    inputs: &[(PathBuf, String)],
-    out_dir: &Path,
-    jobs_ran: &std::collections::BTreeMap<String, bool>,
-    job_errors: &std::collections::BTreeMap<String, Vec<String>>,
-) -> anyhow::Result<serde_json::Value> {
-    use ekos_lakehouse_talend_dbt::Layer;
-    let landed = ctx.land(inputs, true)?;
-    let second: Locations = first
-        .iter()
-        .map(|(k, (s, a))| (k.clone(), (s.clone(), format!("{a}__r2"))))
-        .collect();
-    let (built, mut failed) = ctx.build_all(&|m, sql| {
-        if !built_first.contains(&m.name) {
-            return Err("it did not build on run 1".into());
-        }
-        let old = ctx.table(&first[&m.name]);
-        let new = ctx.table(&second[&m.name]);
-        let mut locs = second.clone();
-        locs.insert("__this__".into(), first[&m.name].clone());
-        let keys = || -> Vec<String> {
-            config_value(sql, "unique_key")
-                .unwrap_or_default()
-                .split(',')
-                .map(|k| k.trim().trim_matches('\'').to_string())
-                .filter(|k| !k.is_empty())
-                .collect()
-        };
-        let same = |a: &str, b: &str| {
-            keys().iter().map(|k| format!("{a}.{} = {b}.{}", q(k), q(k))).collect::<Vec<_>>().join(" AND ")
-        };
-        if m.layer == Layer::Snapshot {
-            // dbt's check strategy: close the current version of a key whose compared columns changed,
-            // insert the new versions and new keys; keys gone from the source are left as they are.
-            let src = format!("{}.{}", (ctx.schema)(&first[&m.name].0), q(&format!("{}__src", first[&m.name].1)));
-            ctx.run(&format!("CREATE TABLE {src} AS {}", ctx.sql_with(sql, &locs)))?;
-            let cols: Vec<String> = ctx
-                .run(&format!("SELECT * FROM {src} WHERE false"))?
-                .columns
-                .iter()
-                .map(|c| c.name.clone())
-                .collect();
-            let check: Vec<String> = config_value(sql, "check_cols")
-                .unwrap_or_default()
-                .split(',')
-                .map(|k| k.trim().trim_matches('\'').to_string())
-                .filter(|k| !k.is_empty())
-                .collect();
-            let changed = |a: &str, b: &str| {
-                check.iter().map(|c| format!("{a}.{} IS DISTINCT FROM {b}.{}", q(c), q(c))).collect::<Vec<_>>().join(" OR ")
-            };
-            let key_text: Vec<String> = keys().iter().map(|k| format!("CAST(s.{} AS varchar)", q(k))).collect();
-            let o_cols: Vec<String> = cols.iter().map(|c| format!("o.{}", q(c))).collect();
-            let s_cols: Vec<String> = cols.iter().map(|c| format!("s.{}", q(c))).collect();
-            let sql2 = format!(
-                "SELECT {oc}, o.dbt_valid_from, CASE WHEN o.dbt_valid_to IS NULL AND EXISTS (SELECT 1 FROM {src} s WHERE {k} AND ({ch})) THEN CAST(current_timestamp AS timestamp(6)) ELSE o.dbt_valid_to END AS dbt_valid_to, o.dbt_scd_id FROM {old} o \
-                 UNION ALL \
-                 SELECT {sc}, CAST(current_timestamp AS timestamp(6)), CAST(NULL AS timestamp(6)), to_hex(md5(to_utf8(concat_ws('|', {kt}, CAST(current_timestamp AS varchar))))) FROM {src} s \
-                 WHERE NOT EXISTS (SELECT 1 FROM {old} o WHERE o.dbt_valid_to IS NULL AND {k}) \
-                    OR EXISTS (SELECT 1 FROM {old} o WHERE o.dbt_valid_to IS NULL AND {k} AND ({ch}))",
-                oc = o_cols.join(", "),
-                sc = s_cols.join(", "),
-                k = same("o", "s"),
-                ch = changed("o", "s"),
-                kt = key_text.join(", "),
-            );
-            return ctx.run(&format!("CREATE TABLE {new} AS {sql2}")).map(|_| ());
-        }
-        let materialization = m.materialization.as_str();
-        if !materialization.starts_with("incremental") {
-            // A table or a view: built again.
-            return ctx.run(&format!("CREATE TABLE {new} AS {}", ctx.sql_with(sql, &locs))).map(|_| ());
-        }
-        let inc = ctx.sql_with(&incremental_branch(sql), &locs);
-        if materialization.contains("append") {
-            return ctx
-                .run(&format!("CREATE TABLE {new} AS SELECT * FROM {old} UNION ALL SELECT * FROM (\n{inc}\n) AS n"))
-                .map(|_| ());
-        }
-        // A merge: the incremental rows replace the rows with their keys.
-        let tmp = format!("{}.{}", (ctx.schema)(&second[&m.name].0), q(&format!("{}__inc", first[&m.name].1)));
-        ctx.run(&format!("CREATE TABLE {tmp} AS {inc}"))?;
-        ctx.run(&format!(
-            "CREATE TABLE {new} AS SELECT * FROM {old} o WHERE NOT EXISTS (SELECT 1 FROM {tmp} n WHERE {}) UNION ALL SELECT * FROM {tmp}",
-            same("o", "n")
-        ))
-        .map(|_| ())
-    });
-    for m in ctx
-        .t
-        .report
-        .models
-        .iter()
-        .filter(|m| m.enabled && !built.contains(&m.name))
-    {
-        failed
-            .entry(m.name.clone())
-            .or_insert_with(|| "not built".into());
-    }
-    let dumps =
-        last_dumps(out_dir, "r2")?.ok_or_else(|| anyhow::anyhow!("the run has no run-2 dumps"))?;
-    let (checks, _) = ctx.compare(&second, &failed, &dumps, jobs_ran, job_errors, false)?;
-    let summary = checks_summary(&checks, built.len(), failed.len());
-    Ok(json!({ "landed": landed, "build_failures": failed, "models": checks, "summary": summary }))
-}
-
-fn q(s: &str) -> String {
-    format!("\"{}\"", s.replace('"', "\"\""))
-}
-
-fn trino_type_name(t: ekos_lakehouse_etl_expr::KType) -> &'static str {
-    use ekos_lakehouse_etl_expr::KType;
-    match t {
-        KType::Integer => "bigint",
-        KType::Number => "double",
-        KType::BigNumber => "decimal(38,10)",
-        KType::Timestamp => "timestamp(6)",
-        KType::Date => "date",
-        KType::Boolean => "boolean",
-        _ => "varchar",
     }
 }
 

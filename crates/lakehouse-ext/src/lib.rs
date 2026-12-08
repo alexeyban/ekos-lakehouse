@@ -39,6 +39,7 @@ pub mod source_oracle;
 pub mod spec;
 pub mod sync;
 pub mod talend_cmd;
+pub mod verify_run;
 pub mod workflow;
 pub mod writer_warnings;
 
