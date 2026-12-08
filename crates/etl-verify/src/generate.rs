@@ -68,6 +68,10 @@ pub struct GenOptions {
     /// Timestamp columns that can hold only a date (a file column whose pattern has no time):
     /// generated as dates.
     pub date_only: Vec<(SourceId, String)>,
+    /// A column's type as the source database declares it, over what the IR guessed (EKOS RFC
+    /// 0282: a translation planned without the database's catalog types a `bigint` money column
+    /// as a decimal, and a generated `1.5` is then refused by the table).
+    pub types: Vec<(SourceId, String, KType)>,
 }
 
 impl Default for GenOptions {
@@ -75,6 +79,7 @@ impl Default for GenOptions {
         GenOptions {
             max_rows: 500,
             date_only: Vec::new(),
+            types: Vec::new(),
         }
     }
 }
@@ -105,14 +110,22 @@ pub fn generate(irs: &[Ir], options: &GenOptions) -> Dataset {
     for ir in irs {
         for n in &ir.nodes {
             match source_of(n) {
-                Ok(Some((sid, fields))) => {
-                    if let std::collections::btree_map::Entry::Vacant(e) =
-                        columns.entry(sid.clone())
-                    {
+                Ok(Some((sid, fields))) => match columns.entry(sid.clone()) {
+                    std::collections::btree_map::Entry::Vacant(e) => {
                         order.push(sid);
                         e.insert(fields);
                     }
-                }
+                    // A table read by several queries (EKOS RFC 0282: SICONV reads its ODS table
+                    // with a different select list in each transformation): every column any of
+                    // them reads.
+                    std::collections::btree_map::Entry::Occupied(mut e) => {
+                        for f in fields {
+                            if !e.get().iter().any(|x| x.name == f.name) {
+                                e.get_mut().push(f);
+                            }
+                        }
+                    }
+                },
                 Ok(None) => {}
                 Err(why) => untraced.push(Untraced {
                     transformation: ir.transformation.clone(),
@@ -138,6 +151,13 @@ pub fn generate(irs: &[Ir], options: &GenOptions) -> Dataset {
                     order.push(sid);
                     e.insert(fs);
                 }
+            }
+        }
+    }
+    for (sid, col, ty) in &options.types {
+        for f in columns.get_mut(sid).into_iter().flatten() {
+            if f.name.eq_ignore_ascii_case(col) {
+                f.ty = *ty;
             }
         }
     }

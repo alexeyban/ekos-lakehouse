@@ -348,6 +348,7 @@ pub fn translate(package: &Package, plan: &Plan, s: &Settings) -> Translation {
 
     let (irs, written) = resolve_fixpoint(package, plan, s, &targets);
     let mut irs = irs;
+    dimension_key_defaults(&mut irs);
     let resolver = Resolver {
         sources: ekos_lakehouse_etl_dbt::catalog::SourceMap::with_extras(
             &s.sources,
@@ -471,6 +472,50 @@ fn resolve_fixpoint(
     (irs, written)
 }
 
+/// A lookup of a translated dimension's technical key: its "not found" value `0` becomes the
+/// text `'0'`. The key is dbt's version id (text), and the dimension's unknown-member row has the
+/// key `'0'`, so a failed lookup points at it as in Kettle (EKOS RFC 0282: an integer default made
+/// SICONV's fact model fail to plan on Trino).
+fn dimension_key_defaults(irs: &mut [Ir]) {
+    let mut dims: BTreeMap<TableKey, String> = BTreeMap::new();
+    for ir in irs.iter() {
+        for n in &ir.nodes {
+            if let Op::Sink { sink } = &n.op
+                && let Some(scd) = &sink.scd
+            {
+                dims.insert(key(&sink.target), scd.technical_key.to_lowercase());
+            }
+        }
+    }
+    for ir in irs.iter_mut() {
+        for n in ir.nodes.iter_mut() {
+            let Op::Lookup {
+                table: Some(t),
+                values,
+                ..
+            } = &mut n.op
+            else {
+                continue;
+            };
+            let Some(tk) = dims.get(&key(t)) else {
+                continue;
+            };
+            for v in values.iter_mut() {
+                if v.name.to_lowercase() == *tk
+                    && matches!(
+                        &v.default,
+                        Some(Expr::Lit {
+                            value: ekos_lakehouse_kettle_expr::Lit::Int(0)
+                        })
+                    )
+                {
+                    v.default = Some(Expr::str("0"));
+                }
+            }
+        }
+    }
+}
+
 /// The IR of every transformation translated on its own (not the Mapping-only ones), resolved
 /// as `translate` resolves it.
 pub fn build_irs<'p>(
@@ -485,6 +530,43 @@ pub fn build_irs<'p>(
         .collect();
     let (irs, _) = resolve_fixpoint(package, plan, s, &targets);
     targets.into_iter().zip(irs).collect()
+}
+
+/// What a package reads from each lakehouse engine, and every table it writes (EKOS RFC 0280's
+/// first pass, shared by `corpus-eval` and `pentaho verify`, RFC 0282): the plans a translation
+/// runs against when no deployed plan exists (`Sources::plans`). A table the package itself writes
+/// is not a source.
+pub fn source_reads(package: &Package, s: &Settings) -> ekos_lakehouse_etl_dbt::synth::Sources {
+    use ekos_lakehouse_etl_dbt::synth::{Sources, key as skey};
+    let empty = ekos_lakehouse_bronze::plan::plan(&[], &Default::default());
+    let mut reads = Sources::default();
+    for (_, ir) in build_irs(package, &empty, s) {
+        for n in &ir.nodes {
+            match &n.op {
+                Op::Sink { sink } => {
+                    reads
+                        .written
+                        .insert(skey(sink.target.schema.as_deref(), &sink.target.table));
+                }
+                Op::Source {
+                    query: SourceQuery::Sql { tables, .. },
+                } => {
+                    for (t, engine) in tables.iter().filter_map(|t| {
+                        let e = t.connection.as_ref()?.engine().lakehouse()?;
+                        Some((t, e))
+                    }) {
+                        reads.add_read(
+                            engine,
+                            skey(t.schema.as_deref(), &t.table),
+                            n.schema.iter().map(|f| (f.name.clone(), f.ty)),
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    reads
 }
 
 /// Every sink's target table → its gold model and output fields.
@@ -1166,13 +1248,24 @@ fn translate_one(
                     ));
                 }
                 if let Some(f) = &scd.date_from {
-                    sel.push(format!(
-                        "CAST(s.dbt_valid_from AS timestamp(6)) AS {}",
-                        q(f)
-                    ));
+                    // Kettle starts a key's first version at the dimension's minimum date, unless
+                    // the step names another start (EKOS RFC 0282, measured on PDI 9.4).
+                    sel.push(if scd.start_date_alternative {
+                        format!("CAST(s.dbt_valid_from AS timestamp(6)) AS {}", q(f))
+                    } else {
+                        format!(
+                            "CASE WHEN row_number() OVER (PARTITION BY {part} ORDER BY s.dbt_valid_from) = 1 THEN TIMESTAMP '{:04}-01-01 00:00:00.000000' ELSE CAST(s.dbt_valid_from AS timestamp(6)) END AS {}",
+                            scd.min_year,
+                            q(f)
+                        )
+                    });
                 }
                 if let Some(to) = &scd.date_to {
-                    sel.push(format!("coalesce(CAST(s.dbt_valid_to AS timestamp(6)), TIMESTAMP '2199-12-31 00:00:00.000000') AS {}", q(to)));
+                    sel.push(format!(
+                        "coalesce(CAST(s.dbt_valid_to AS timestamp(6)), TIMESTAMP '{:04}-12-31 23:59:59.999000') AS {}",
+                        scd.max_year,
+                        q(to)
+                    ));
                 }
                 sel.extend(key_cols.iter().map(|k| format!("s.{}", q(k))));
                 sel.extend(type2.iter().map(|c| format!("s.{}", q(c))));
@@ -1182,13 +1275,29 @@ fn translate_one(
                     .map(|k| format!("c.{0} = s.{0}", q(k)))
                     .collect::<Vec<_>>()
                     .join(" AND ");
-                notes.push("dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value".into());
+                notes.push("dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added".into());
+                // Kettle's unknown member: the row it inserts into an empty dimension.
+                let mut zero = vec![format!("'0' AS {}", q(&scd.technical_key))];
+                if let Some(v) = &scd.version {
+                    zero.push(format!("1 AS {}", q(v)));
+                }
+                for c in [&scd.date_from, &scd.date_to].into_iter().flatten() {
+                    zero.push(format!("CAST(NULL AS timestamp(6)) AS {}", q(c)));
+                }
+                zero.extend(
+                    key_cols
+                        .iter()
+                        .chain(&type2)
+                        .chain(&type1)
+                        .map(|c| format!("NULL AS {}", q(c))),
+                );
+                let zero_row = format!("\nUNION ALL\nSELECT {}", zero.join(", "));
                 tests.push(format!(
                     "    columns:\n      - name: {}\n        tests: [unique, not_null]",
                     scd.technical_key
                 ));
                 format!(
-                    "{HEADER}\n{{{{ config(materialized='table', schema='gold', alias='{target}') }}}}\n\nSELECT {}\nFROM {{{{ ref('{snap}') }}}} AS s\nLEFT JOIN {{{{ ref('{stage}') }}}} AS c ON {on}\n",
+                    "{HEADER}\n{{{{ config(materialized='table', schema='gold', alias='{target}') }}}}\n\nSELECT {}\nFROM {{{{ ref('{snap}') }}}} AS s\nLEFT JOIN {{{{ ref('{stage}') }}}} AS c ON {on}{zero_row}\n",
                     sel.join(",\n       ")
                 )
             }

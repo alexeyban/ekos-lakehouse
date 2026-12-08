@@ -8,6 +8,7 @@
 //! - [`report`]: a run's report.
 
 pub mod compare;
+pub mod coverage;
 pub mod files;
 pub mod generate;
 pub mod mutate;
@@ -19,6 +20,6 @@ pub use compare::{
 };
 pub use files::{
     FileSpec, date_only_columns, format_java_date, java_date, mask_matches, parse_file,
-    parse_pg_csv, parse_xlsx, pattern_is_date_only, write_file,
+    parse_pg_csv, parse_xlsx, pattern_is_date_only, write_file, write_pg_csv,
 };
 pub use report::{DataOrigin, Report};

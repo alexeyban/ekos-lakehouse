@@ -2,9 +2,9 @@
 //! synthetic plan → `talend-dbt` → counts.
 
 use crate::score::{GATES, Score, top};
-use crate::synth::{Sources, Synth, key};
 use crate::{panic_message, rootcause};
 use ekos_lakehouse_bronze::plan::Plan;
+use ekos_lakehouse_etl_dbt::synth::{Sources, Synth, key};
 use ekos_lakehouse_etl_expr::Fidelity;
 use ekos_lakehouse_etl_rel::{NoCatalog, Op, SourceQuery};
 use ekos_lakehouse_talend_dbt::{Settings, translate};

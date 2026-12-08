@@ -29,6 +29,7 @@ pub mod mart_rows;
 pub mod marts;
 pub mod monitor;
 pub mod pentaho_cmd;
+pub mod pentaho_verify;
 pub mod plan_cmd;
 pub mod reconcile;
 pub mod requirements;
@@ -610,6 +611,32 @@ impl EkosExtension for LakehouseExtension {
                                         .help("Do not plan the models on Trino"),
                                 )
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("verify")
+                                .about("Compare the models' first build with what Kettle wrote in the Docker sandbox (EKOS RFC 0282)")
+                                .arg(clap::Arg::new("package").required(true).help("The package's name (see `pentaho scan`)"))
+                                .arg(clap::Arg::new("run").long("run").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox runner's output directory (scripts/pentaho-sandbox/run.py)"))
+                                .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").required(true).help("A Trino used only for this: the sources and models go into its memory catalog, and are dropped after"))
+                                .arg(clap::Arg::new("decimals").long("decimals").value_name("N").value_parser(clap::value_parser!(u32)).help("Round numbers half-even to N decimals on both sides before comparing; written into the report with how many values it changed (default: exact)"))
+                                .arg(clap::Arg::new("fraction-digits").long("fraction-digits").value_name("N").value_parser(clap::value_parser!(u32)).help("Truncate timestamp fractions to N digits on both sides; written into the report (default: exact)"))
+                                .arg(clap::Arg::new("no-mutants").long("no-mutants").action(clap::ArgAction::SetTrue).help("Skip the mutation check (EKOS RFC 0281)"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("gen-inputs")
+                                .about("Write a package's input files and source table rows from rows generated from its IR (EKOS RFC 0281/0282)")
+                                .arg(clap::Arg::new("package").required(true).help("The package's name"))
+                                .arg(clap::Arg::new("plan").long("plan").value_name("FILE").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox plan: its variables and inputs say where each file goes"))
+                                .arg(clap::Arg::new("out").long("out").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("Where the files go (<from>/… per input, tables/<schema>.<table>.csv), with generated.json and purposes.json"))
+                                .arg(clap::Arg::new("max-rows").long("max-rows").value_name("N").value_parser(clap::value_parser!(usize)).default_value("500").help("At most this many rows per source; probes past it are listed"))
+                                .arg(clap::Arg::new("catalog").long("catalog").value_name("FILE").value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox database's column types (scripts/pentaho-sandbox/run.py --catalog), over the IR's guesses"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("plan-verify")
+                                .about("Print a starting sandbox plan for a package: its entry jobs and the variables it reads (EKOS RFC 0282); nothing is run")
+                                .arg(clap::Arg::new("package").required(true).help("The package's name")),
                         )
                         .subcommand(
                             clap::Command::new("report")
@@ -1379,6 +1406,12 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse pentaho translate", Class::External, true),
             // Reads translation reports from the pipeline repository (files and branches).
             ("lakehouse pentaho report", Class::Read, false),
+            // EKOS RFC 0282: reaches a Trino and reads a sandbox run's output.
+            ("lakehouse pentaho verify", Class::External, false),
+            // Reads the package (redacted) and writes generated files where it is told.
+            ("lakehouse pentaho gen-inputs", Class::Local, false),
+            // Reads the package (redacted); prints.
+            ("lakehouse pentaho plan-verify", Class::Read, false),
             // EKOS RFC 0268: reads the project's own source files (redacted), nothing else.
             ("lakehouse talend scan", Class::Read, false),
             ("lakehouse talend report", Class::Read, false),
@@ -1910,6 +1943,45 @@ impl EkosExtension for LakehouseExtension {
                         m.get_one::<String>("package").map(String::as_str),
                         m.get_one::<String>("step").map(String::as_str),
                         m.get_flag("json"),
+                    ),
+                    Some(("verify", m)) => {
+                        let o = pentaho_verify::VerifyOptions {
+                            package: m.get_one::<String>("package").expect("required").clone(),
+                            run: ctx
+                                .invoked_from
+                                .join(m.get_one::<std::path::PathBuf>("run").expect("required")),
+                            trino_url: m.get_one::<String>("trino-url").expect("required").clone(),
+                            json: m.get_flag("json"),
+                            tolerance: ekos_lakehouse_etl_verify::Tolerance {
+                                decimals: m.get_one::<u32>("decimals").copied(),
+                                fraction_digits: m.get_one::<u32>("fraction-digits").copied(),
+                            },
+                            mutants: !m.get_flag("no-mutants"),
+                        };
+                        tokio::task::block_in_place(|| pentaho_verify::verify(&settings, ctx, &o))
+                    }
+                    Some(("gen-inputs", m)) => pentaho_verify::gen_inputs(
+                        &settings,
+                        ctx,
+                        &pentaho_verify::GenInputsOptions {
+                            package: m.get_one::<String>("package").expect("required").clone(),
+                            plan: ctx
+                                .invoked_from
+                                .join(m.get_one::<std::path::PathBuf>("plan").expect("required")),
+                            out: ctx
+                                .invoked_from
+                                .join(m.get_one::<std::path::PathBuf>("out").expect("required")),
+                            max_rows: *m.get_one::<usize>("max-rows").expect("default"),
+                            catalog: m
+                                .get_one::<std::path::PathBuf>("catalog")
+                                .map(|c| ctx.invoked_from.join(c)),
+                            json: m.get_flag("json"),
+                        },
+                    ),
+                    Some(("plan-verify", m)) => pentaho_verify::plan_verify(
+                        &settings,
+                        ctx,
+                        m.get_one::<String>("package").expect("required"),
                     ),
                     other => anyhow::bail!("unknown pentaho command {other:?}"),
                 }

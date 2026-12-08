@@ -1119,6 +1119,7 @@ pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Res
         &v::generate::GenOptions {
             max_rows: o.max_rows,
             date_only: v::date_only_columns(&specs),
+            types: Vec::new(),
         },
     );
     let mut files: Vec<PathBuf> = Vec::new();

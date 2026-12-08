@@ -2,14 +2,11 @@
 //! counts, with root causes separated from cascades.
 
 use crate::score::{GATES, Score, top};
-use crate::synth::{Sources, key};
 use crate::talend::{Output, Run};
 use crate::{panic_message, rootcause};
-use ekos_lakehouse_bronze::plan::{PlanSettings, plan};
-use ekos_lakehouse_etl_rel::{Op, SourceQuery};
 use ekos_lakehouse_kettle::{SourceFile, read_package};
 use ekos_lakehouse_kettle_expr::semantics::Fidelity;
-use ekos_lakehouse_pentaho_dbt::{Settings, build_irs, translate};
+use ekos_lakehouse_pentaho_dbt::{Settings, source_reads, translate};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -167,34 +164,7 @@ pub fn run(name: &str, files: &[SourceFile]) -> Run {
             ..Settings::default()
         };
         // Pass 1: what each transformation reads, per engine, and writes.
-        let empty = plan(&[], &PlanSettings::default());
-        let mut reads = Sources::default();
-        for (_, ir) in build_irs(&package, &empty, &settings) {
-            for n in &ir.nodes {
-                match &n.op {
-                    Op::Sink { sink } => {
-                        reads
-                            .written
-                            .insert(key(sink.target.schema.as_deref(), &sink.target.table));
-                    }
-                    Op::Source {
-                        query: SourceQuery::Sql { tables, .. },
-                    } => {
-                        for (t, engine) in tables.iter().filter_map(|t| {
-                            let e = t.connection.as_ref()?.engine().lakehouse()?;
-                            Some((t, e))
-                        }) {
-                            reads.add_read(
-                                engine,
-                                key(t.schema.as_deref(), &t.table),
-                                n.schema.iter().map(|f| (f.name.clone(), f.ty)),
-                            );
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
+        let reads = source_reads(&package, &settings);
         let synth = reads.plans();
         let settings = Settings {
             sources: synth.extras,

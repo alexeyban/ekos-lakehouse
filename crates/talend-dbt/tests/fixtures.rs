@@ -576,13 +576,13 @@ fn generated_inputs_read_back_through_each_file_component() {
         let want: Vec<(&str, usize, usize, usize, usize)> = match var {
             "EKOS_TALEND_FIXTURE_B" => vec![("Alimentation_Data_Warehouse", 6, 115, 21, 62)],
             "EKOS_TALEND_FIXTURE_C" => vec![
-                ("Account4", 3, 21, 10, 8),
-                ("Account5", 13, 193, 62, 13),
-                ("Akhil", 6, 73, 12, 11),
+                ("Account4", 3, 33, 10, 8),
+                ("Account5", 13, 212, 62, 13),
+                ("Akhil", 6, 122, 12, 7),
             ],
             "EKOS_TALEND_FIXTURE_D" => vec![
                 ("SSS1", 1, 19, 4, 0),
-                ("SSS_SOurce", 4, 43, 17, 12),
+                ("SSS_SOurce", 4, 55, 17, 12),
                 ("DB_Sql", 0, 0, 0, 0),
             ],
             _ => vec![

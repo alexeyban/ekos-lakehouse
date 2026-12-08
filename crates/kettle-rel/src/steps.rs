@@ -1537,6 +1537,15 @@ impl Builder<'_> {
             date_from: Some(from),
             date_to: Some(to),
             field_modes,
+            min_year: x
+                .text_at("min_year")
+                .and_then(|y| y.trim().parse().ok())
+                .unwrap_or(1900),
+            max_year: x
+                .text_at("max_year")
+                .and_then(|y| y.trim().parse().ok())
+                .unwrap_or(2199),
+            start_date_alternative: x.flag_at("use_start_date_alternative", false),
         };
         let sink = Sink {
             mode: SinkMode::Dimension,

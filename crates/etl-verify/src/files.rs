@@ -282,6 +282,28 @@ fn civil_from_days(z: i64) -> String {
     format!("{:04}-{:02}-{:02}", if m <= 2 { y + 1 } else { y }, m, d)
 }
 
+/// Rows as PostgreSQL's CSV with a header, the inverse of [`parse_pg_csv`]: every non-null value
+/// quoted (so `""` stays an empty string), a null an unquoted empty field (EKOS RFC 0282: the
+/// source tables the sandbox loads).
+pub fn write_pg_csv(header: &[String], rows: &[Vec<Option<String>>]) -> String {
+    let quote = |v: &str| format!("\"{}\"", v.replace('"', "\"\""));
+    let mut out = header
+        .iter()
+        .map(|h| quote(h))
+        .collect::<Vec<_>>()
+        .join(",");
+    out.push('\n');
+    for r in rows {
+        let cells: Vec<String> = r
+            .iter()
+            .map(|v| v.as_deref().map(quote).unwrap_or_default())
+            .collect();
+        out.push_str(&cells.join(","));
+        out.push('\n');
+    }
+    out
+}
+
 /// A table PostgreSQL wrote with `\copy … with (format csv, header)`: its header and rows. A
 /// quoted field is text (`""` is an empty string); an unquoted empty field is NULL.
 pub fn parse_pg_csv(text: &str) -> (Vec<String>, Vec<Vec<Option<String>>>) {

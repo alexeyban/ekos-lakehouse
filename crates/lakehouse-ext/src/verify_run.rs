@@ -191,6 +191,10 @@ impl Harness<'_> {
             &format!("{}.\"", (self.schema)(self.files_source)),
         )
         .replace("\"iceberg\".\"", &format!("\"memory\".\"{}", self.prefix))
+        .replace(
+            "\"run_sources\".",
+            &format!("{}.", (self.schema)("run_sources")),
+        )
     }
 
     pub fn table(&self, loc: &(String, String)) -> String {
@@ -249,13 +253,18 @@ impl Harness<'_> {
         let mut built = BTreeSet::new();
         let mut failed = BTreeMap::new();
         let pending: Vec<&Node> = self.nodes.iter().filter(|m| m.enabled).collect();
+        // A ref that is not a node is a landed source table (a silver model of the plan).
+        let names: BTreeSet<&str> = self.nodes.iter().map(|n| n.name.as_str()).collect();
         loop {
             let mut progress = false;
             for m in &pending {
                 if built.contains(&m.name) || failed.contains_key(&m.name) {
                     continue;
                 }
-                let deps = refs_in(&m.sql);
+                let deps: Vec<String> = refs_in(&m.sql)
+                    .into_iter()
+                    .filter(|d| names.contains(d.as_str()))
+                    .collect();
                 if let Some(d) = deps.iter().find(|d| failed.contains_key(*d)) {
                     failed.insert(m.name.clone(), format!("reads `{d}`, which did not build"));
                     progress = true;
@@ -277,6 +286,20 @@ impl Harness<'_> {
             if !progress {
                 break;
             }
+        }
+        // A node still waiting reads a disabled node: it never builds.
+        for m in &pending {
+            if built.contains(&m.name) || failed.contains_key(&m.name) {
+                continue;
+            }
+            let why = match refs_in(&m.sql)
+                .into_iter()
+                .find(|d| names.contains(d.as_str()) && !built.contains(d))
+            {
+                Some(d) => format!("reads `{d}`, which is disabled"),
+                None => "waits on a model that never built".to_string(),
+            };
+            failed.insert(m.name.clone(), why);
         }
         (built, failed)
     }

@@ -1,0 +1,61 @@
+{
+  "about": "EKOS RFC 0282: SICONV-Analytics in the Docker sandbox. Every value the package does not state is a sandbox setting, recorded in the run's manifest.",
+  "package": "siconv-analytics",
+  "entry": [
+    {
+      "transformation": "etls/tr_dim_tempo_brazil.ktr"
+    },
+    {
+      "transformation": "etls/tr_dim_ano.ktr"
+    },
+    {
+      "transformation": "etls/tr_stg_convenios_siconv.ktr"
+    },
+    {
+      "job": "etls/job_load_dimensions.kjb"
+    },
+    {
+      "transformation": "etls/tr_fato_convenios_siconv.ktr"
+    }
+  ],
+  "entry_why": "job_dm_convenios_siconv.kjb starts from convenios.csv.zip, downloaded from the government portal and not in the repository; the run starts after it, at staging, with the two time dimensions no job calls first (the fact looks them up)",
+  "variables": {
+    "etl_path": "/work/pkg/etls",
+    "hostname": "db-postgres",
+    "port": "5432",
+    "database": "siconv",
+    "user": "ekos"
+  },
+  "connections": {
+    "siconv-dw": {
+      "engine": "postgres",
+      "database": "siconv"
+    }
+  },
+  "sql": [
+    {
+      "file": "dw-siconv.backup.zip",
+      "member": "postgresql9.2-dw-siconv.backup",
+      "data": false
+    }
+  ],
+  "sql_why": "the authors' dump gives the schema; its rows are the warehouse's own output and its sources (ods_siconv, stg_convenios_sincov) are empty, so no data is loaded from it",
+  "load": [
+    {
+      "connection": "siconv-dw",
+      "from": "tables"
+    }
+  ],
+  "sources": [
+    "ods.ods_siconv"
+  ],
+  "sources_why": "the run starts after tr_load_siconv_csv, which writes the ODS table from the downloaded CSV: here it is the source. The dimensions and dw.dim_tempo are written by the run itself",
+  "inputs": [],
+  "runs": [
+    {
+      "name": "r1"
+    }
+  ],
+  "data": "generated",
+  "data_why": "the repository holds no source rows: inputs written by `lakehouse pentaho gen-inputs` from the package's IR (EKOS RFC 0281/0282)"
+}

@@ -16,7 +16,6 @@ pub mod pentaho;
 pub mod rootcause;
 pub mod score;
 pub mod scoreboard;
-mod synth;
 pub mod talend;
 
 /// Run `f` on a thread with a 64 MiB stack: a real project's expressions nest deeper than the

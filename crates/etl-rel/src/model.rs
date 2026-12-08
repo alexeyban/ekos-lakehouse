@@ -189,6 +189,24 @@ pub struct Scd {
     pub date_to: Option<String>,
     /// Per field: `insert` (type 2, new version), `update` / `punch_through` (type 1).
     pub field_modes: Vec<(String, String)>,
+    /// The dimension's date range (`min_year`, `max_year`): a key's first version starts at
+    /// `min_year`-01-01 00:00:00 and an open version ends at `max_year`-12-31 23:59:59.999
+    /// (EKOS RFC 0282: measured on PDI 9.4).
+    #[serde(default = "default_min_year")]
+    pub min_year: i32,
+    #[serde(default = "default_max_year")]
+    pub max_year: i32,
+    /// `use_start_date_alternative`: the first version starts at another date than `min_year`.
+    #[serde(default)]
+    pub start_date_alternative: bool,
+}
+
+fn default_min_year() -> i32 {
+    1900
+}
+
+fn default_max_year() -> i32 {
+    2199
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

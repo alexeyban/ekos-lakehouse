@@ -1,12 +1,13 @@
+//! (EKOS RFC 0282: moved from `corpus-eval`, shared with `pentaho verify`.)
 //! The synthetic bronze plans a corpus project is translated against: one lakehouse source per
 //! engine the jobs read (EKOS RFC 0280), each holding every table its jobs read through that
 //! engine and no job writes, with the columns the jobs read from it. A real run plans from the
 //! source database's catalog; the corpus has none, so this is the plan the translator would get
 //! if the source held exactly what the jobs use.
 
+use crate::catalog::{ConnectionMatch, ExtraSource};
 use ekos_lakehouse_bronze::plan::{Plan, PlanSettings, plan};
 use ekos_lakehouse_bronze::{SourceColumn, SourceEngine, SourceTable, TypeKind};
-use ekos_lakehouse_etl_dbt::catalog::{ConnectionMatch, ExtraSource};
 use ekos_lakehouse_etl_expr::KType;
 use std::collections::{BTreeMap, BTreeSet};
 
