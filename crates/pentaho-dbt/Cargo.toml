@@ -23,5 +23,6 @@ sha2.workspace = true
 sqlparser = { workspace = true, features = ["visitor"] }
 
 [dev-dependencies]
+ekos-lakehouse-etl-verify.workspace = true
 ekos-lakehouse-trino.workspace = true
 serde_yaml.workspace = true

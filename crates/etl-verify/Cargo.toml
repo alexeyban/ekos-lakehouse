@@ -1,0 +1,18 @@
+[package]
+name = "ekos-lakehouse-etl-verify"
+description = "Engine-neutral differential verification of translated ETL jobs: file readers, comparison, mutation check and generated test data (EKOS RFC 0281). Pure"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ekos-lakehouse-etl-expr.workspace = true
+ekos-lakehouse-etl-rel.workspace = true
+roxmltree.workspace = true
+zip.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlparser = { workspace = true, features = ["visitor"] }

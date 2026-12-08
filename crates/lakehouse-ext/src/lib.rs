@@ -556,6 +556,19 @@ impl EkosExtension for LakehouseExtension {
                                 .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").required(true).help("A Trino used only for this: the files and models go into its memory catalog, and are dropped after"))
                                 .arg(clap::Arg::new("faithful").long("faithful").value_name("JOB").action(clap::ArgAction::Append).help("As for translate"))
                                 .arg(clap::Arg::new("locale").long("locale").value_name("TAG").help("As for translate"))
+                                .arg(clap::Arg::new("decimals").long("decimals").value_name("N").value_parser(clap::value_parser!(u32)).help("Round numbers half-even to N decimals on both sides before comparing; written into the report with how many values it changed (default: exact)"))
+                                .arg(clap::Arg::new("fraction-digits").long("fraction-digits").value_name("N").value_parser(clap::value_parser!(u32)).help("Truncate timestamp fractions to N digits on both sides; written into the report (default: exact)"))
+                                .arg(clap::Arg::new("no-mutants").long("no-mutants").action(clap::ArgAction::SetTrue).help("Skip the mutation check (EKOS RFC 0281): wrong versions of each equal model's SQL that the data must tell apart"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("gen-inputs")
+                                .about("Write a project's input files again from rows generated from its jobs' IR: every filter's boundary, every join's hit and miss, the traps of each type (EKOS RFC 0281)")
+                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
+                                .arg(clap::Arg::new("like").long("like").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The inputs as the sandbox plan names them: each file a job reads is generated again under the same name, other files are copied"))
+                                .arg(clap::Arg::new("out").long("out").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("Where the files go, in the same layout, with generated.json"))
+                                .arg(clap::Arg::new("max-rows").long("max-rows").value_name("N").value_parser(clap::value_parser!(usize)).default_value("500").help("At most this many rows per source; probes past it are listed"))
+                                .arg(clap::Arg::new("locale").long("locale").value_name("TAG").help("As for translate"))
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
                         )
                         .subcommand(
@@ -1370,6 +1383,7 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse talend report", Class::Read, false),
             // Reaches a Trino and reads a sandbox run's output.
             ("lakehouse talend verify", Class::External, false),
+            ("lakehouse talend gen-inputs", Class::Local, false),
             // Reads the source files and the deployed plan, plans on Trino, branches the
             // repository. No model call.
             ("lakehouse talend translate", Class::External, false),
@@ -1757,6 +1771,24 @@ impl EkosExtension for LakehouseExtension {
                 let settings = settings::load_with(ctx.config, engines)?;
                 match p.subcommand() {
                     Some(("scan", m)) => talend_cmd::scan(ctx, m.get_flag("json")),
+                    Some(("gen-inputs", m)) => talend_cmd::gen_inputs(
+                        ctx,
+                        &talend_cmd::GenInputsOptions {
+                            project: m
+                                .get_one::<String>("talend-project")
+                                .expect("required")
+                                .clone(),
+                            like: ctx
+                                .invoked_from
+                                .join(m.get_one::<std::path::PathBuf>("like").expect("required")),
+                            out: ctx
+                                .invoked_from
+                                .join(m.get_one::<std::path::PathBuf>("out").expect("required")),
+                            max_rows: *m.get_one::<usize>("max-rows").expect("default"),
+                            locale: m.get_one::<String>("locale").cloned(),
+                            json: m.get_flag("json"),
+                        },
+                    ),
                     Some(("verify", m)) => {
                         let o = talend_cmd::VerifyOptions {
                             project: m
@@ -1782,6 +1814,11 @@ impl EkosExtension for LakehouseExtension {
                                 .unwrap_or_default(),
                             locale: m.get_one::<String>("locale").cloned(),
                             json: m.get_flag("json"),
+                            tolerance: ekos_lakehouse_etl_verify::Tolerance {
+                                decimals: m.get_one::<u32>("decimals").copied(),
+                                fraction_digits: m.get_one::<u32>("fraction-digits").copied(),
+                            },
+                            mutants: !m.get_flag("no-mutants"),
                         };
                         tokio::task::block_in_place(|| talend_cmd::verify(&settings, ctx, &o))
                     }

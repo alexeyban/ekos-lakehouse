@@ -482,3 +482,118 @@ fn fixture_e_delete_then_insert_is_a_keyed_replace() {
     // and stays refused.
     assert_eq!(keyed, 19);
 }
+
+/// EKOS RFC 0281 §5 on real projects: the generator's rows for every file a job reads, written in
+/// that file component's format, read back to the same rows; and what the generator could not trace.
+/// Returns, per project: (file sources generated, rows written, rows left out, untraced facts).
+fn generated_round_trip(root: &Path) -> Vec<(String, usize, usize, usize, usize)> {
+    use ekos_lakehouse_etl_verify::generate::{GenOptions, generate};
+    use ekos_lakehouse_etl_verify::{parse_file, write_file};
+    use ekos_lakehouse_talend_dbt::verify::{file_specs, lowered_irs};
+    let mut out = Vec::new();
+    for p in projects(root) {
+        let options = ekos_lakehouse_talend_rel::Options::default();
+        let (irs, specs) = (lowered_irs(&p, &options), file_specs(&p, &options));
+        let data = generate(
+            &irs,
+            &GenOptions {
+                date_only: ekos_lakehouse_etl_verify::date_only_columns(&specs),
+                ..Default::default()
+            },
+        );
+        let (mut sources, mut written, mut left_out) = (0, 0, 0);
+        for spec in specs.iter().filter(|s| !s.excel && !s.csv_quoting) {
+            let Some(g) = data.sources.iter().find(|g| {
+                g.source.schema.as_deref() == Some("files") && g.source.table == spec.file
+            }) else {
+                continue;
+            };
+            if let Err(e) = write_file(spec, &[]) {
+                eprintln!("not written: {e}");
+                continue;
+            }
+            sources += 1;
+            let order: Vec<usize> = spec
+                .columns
+                .iter()
+                .filter(|(n, _)| n != "$path")
+                .map(|(n, _)| g.columns.iter().position(|c| c.name == *n).unwrap())
+                .collect();
+            let rows: Vec<Vec<Option<String>>> = g
+                .rows
+                .iter()
+                .map(|r| order.iter().map(|i| r[*i].clone()).collect::<Vec<_>>())
+                .filter(|r| {
+                    let ok = write_file(spec, std::slice::from_ref(r)).is_ok();
+                    left_out += usize::from(!ok);
+                    ok
+                })
+                .collect();
+            written += rows.len();
+            let bytes = write_file(spec, &rows).unwrap();
+            let back = parse_file(&bytes, spec, "p").unwrap();
+            let with_path = spec.columns.iter().any(|(n, _)| n == "$path");
+            let want: Vec<Vec<Option<String>>> = rows
+                .into_iter()
+                .map(|mut r| {
+                    if with_path {
+                        r.push(Some("p".into()));
+                    }
+                    r
+                })
+                .collect();
+            assert_eq!(back, want, "{} / {}", spec.job, spec.component);
+        }
+        out.push((
+            p.label.clone(),
+            sources,
+            written,
+            left_out,
+            data.untraced.len(),
+        ));
+    }
+    out
+}
+
+#[test]
+fn generated_inputs_read_back_through_each_file_component() {
+    for var in [
+        "EKOS_TALEND_FIXTURE_B",
+        "EKOS_TALEND_FIXTURE_C",
+        "EKOS_TALEND_FIXTURE_D",
+        "EKOS_TALEND_FIXTURE_E",
+    ] {
+        let Some(root) = fixture(var) else { continue };
+        let root2 = root.clone();
+        let got = std::thread::Builder::new()
+            .stack_size(8 << 20)
+            .spawn(move || generated_round_trip(&root2))
+            .unwrap()
+            .join()
+            .unwrap();
+        eprintln!("{var}: {got:?}");
+        // (project, file sources written, rows, rows left out, IR facts untraced)
+        let want: Vec<(&str, usize, usize, usize, usize)> = match var {
+            "EKOS_TALEND_FIXTURE_B" => vec![("Alimentation_Data_Warehouse", 6, 115, 21, 62)],
+            "EKOS_TALEND_FIXTURE_C" => vec![
+                ("Account4", 3, 21, 10, 8),
+                ("Account5", 13, 193, 62, 13),
+                ("Akhil", 6, 73, 12, 11),
+            ],
+            "EKOS_TALEND_FIXTURE_D" => vec![
+                ("SSS1", 1, 19, 4, 0),
+                ("SSS_SOurce", 4, 43, 17, 12),
+                ("DB_Sql", 0, 0, 0, 0),
+            ],
+            _ => vec![
+                ("POC-DataCloud-GitHub", 0, 0, 0, 0),
+                ("POC_DataCloud", 4, 334, 208, 69),
+            ],
+        };
+        let want: Vec<(String, usize, usize, usize, usize)> = want
+            .into_iter()
+            .map(|(p, a, b, c, d)| (p.to_string(), a, b, c, d))
+            .collect();
+        assert_eq!(got, want, "{var}");
+    }
+}

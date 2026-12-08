@@ -422,6 +422,10 @@ pub struct VerifyOptions {
     pub faithful: std::collections::BTreeSet<String>,
     pub locale: Option<String>,
     pub json: bool,
+    /// RFC 0281 §3: what equality allows; exact by default, always written into the report.
+    pub tolerance: ekos_lakehouse_etl_verify::Tolerance,
+    /// RFC 0281 §4: run the mutation check on every model that compares equal with rows.
+    pub mutants: bool,
 }
 
 /// A value from Trino as text (`None` for null).
@@ -524,8 +528,30 @@ pub fn verify(
         created.push(schema(sc));
     }
     let prefix = format!("v{id}_");
+    let pkg = ekos_lakehouse_etl_dbt::slug(&o.project);
+    // A person's reasons for surviving mutants; the tool never writes this file.
+    let reasons: std::collections::BTreeMap<String, String> = match std::fs::read_to_string(
+        state_dir(ctx).join(format!("{pkg}.mutation-reasons.json")),
+    ) {
+        Ok(text) => serde_json::from_str(&text)
+            .map_err(|e| anyhow::anyhow!("{pkg}.mutation-reasons.json: {e}"))?,
+        Err(_) => Default::default(),
+    };
+    // `gen-inputs` marks the plan of a run it wrote the inputs of.
+    let data = if plan_doc["data"] == "generated" {
+        ekos_lakehouse_etl_verify::DataOrigin::Generated
+    } else {
+        ekos_lakehouse_etl_verify::DataOrigin::Own
+    };
+    let checking = Checking {
+        tolerance: &o.tolerance,
+        reasons: &reasons,
+        mutants: o.mutants,
+        data,
+    };
     let result = verify_in(
         &t, &specs, &manifest, &plan_doc, &o.run, &out_dir, &plan, &exec, &schema, &prefix,
+        &checking,
     );
     // Everything this verification made goes, whatever happened.
     for sc in &created {
@@ -539,7 +565,6 @@ pub fn verify(
         let _ = client.execute(&format!("DROP SCHEMA {sc}"));
     }
     let report = result?;
-    let pkg = ekos_lakehouse_etl_dbt::slug(&o.project);
     let dir_state = state_dir(ctx);
     std::fs::create_dir_all(&dir_state)?;
     std::fs::write(
@@ -561,6 +586,12 @@ pub fn verify(
                     .unwrap_or_default()
             );
         }
+        print_details(
+            report["models"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default(),
+        );
         println!("run 1: {}", report["summary"].as_str().unwrap_or_default());
         if let Some(second) = report["second_run"].as_object() {
             for c in second["models"].as_array().into_iter().flatten() {
@@ -580,6 +611,48 @@ pub fn verify(
     Ok(())
 }
 
+/// Under the per-model lines: where each difference is, and each model's mutation check.
+fn print_details(models: &[serde_json::Value]) {
+    for c in models {
+        let name = c["model"].as_str().unwrap_or_default();
+        if let Some(cols) = c["by_column"]["columns"].as_array() {
+            let named: Vec<&str> = cols.iter().filter_map(|x| x["column"].as_str()).collect();
+            println!(
+                "  {name}: differs in {} (by {})",
+                if named.is_empty() {
+                    "no single column".to_string()
+                } else {
+                    named.join(", ")
+                },
+                c["by_column"]["basis"].as_str().unwrap_or_default()
+            );
+        }
+        let m = &c["mutation"];
+        if let Some(why) = m["not_run"].as_str().filter(|_| m["scored"] == json!(0)) {
+            println!("  {name}: mutation check not run: {why}");
+        } else if m.is_object() {
+            println!("  {name}: mutants {}/{} killed", m["killed"], m["scored"]);
+            for x in m["mutants"].as_array().into_iter().flatten() {
+                if x["status"] == "killed" {
+                    continue;
+                }
+                println!(
+                    "    {} {}: {} → {}{}",
+                    x["status"].as_str().unwrap_or_default(),
+                    x["id"].as_str().unwrap_or_default(),
+                    x["before"].as_str().unwrap_or_default(),
+                    x["after"].as_str().unwrap_or_default(),
+                    x["reason"]
+                        .as_str()
+                        .or(x["why"].as_str())
+                        .map(|r| format!(" ({r})"))
+                        .unwrap_or_default()
+                );
+            }
+        }
+    }
+}
+
 /// A table as read: its header and rows.
 type Table = (Vec<String>, Vec<Vec<Option<String>>>);
 
@@ -589,14 +662,23 @@ type Control = (Vec<String>, Table, Table);
 /// Where each model is built: `(schema, table)` by model name.
 type Locations = std::collections::BTreeMap<String, (String, String)>;
 
+/// How a run compares (RFC 0281): the tolerance, the mutation check and its reasons, the data.
+struct Checking<'a> {
+    tolerance: &'a ekos_lakehouse_etl_verify::Tolerance,
+    reasons: &'a std::collections::BTreeMap<String, String>,
+    mutants: bool,
+    data: ekos_lakehouse_etl_verify::DataOrigin,
+}
+
 /// What every step of a verification shares.
 struct Verify<'a> {
     t: &'a ekos_lakehouse_talend_dbt::Translation,
-    specs: &'a [ekos_lakehouse_talend_dbt::verify::FileSpec],
+    specs: &'a [ekos_lakehouse_etl_verify::FileSpec],
     plan: &'a ekos_lakehouse_bronze::plan::Plan,
     exec: &'a dyn Fn(&str) -> Result<ekos_lakehouse_trino::QueryResult, String>,
     schema: &'a dyn Fn(&str) -> String,
     prefix: &'a str,
+    checking: &'a Checking<'a>,
 }
 
 fn refs_in(sql: &str) -> Vec<String> {
@@ -797,12 +879,10 @@ impl Verify<'_> {
         dumps: &[PathBuf],
         jobs_ran: &std::collections::BTreeMap<String, bool>,
         job_errors: &std::collections::BTreeMap<String, Vec<String>>,
-    ) -> anyhow::Result<(
-        Vec<ekos_lakehouse_talend_dbt::verify::ModelCheck>,
-        Option<Control>,
-    )> {
+        mutate: bool,
+    ) -> anyhow::Result<(Vec<ekos_lakehouse_etl_verify::ModelCheck>, Option<Control>)> {
+        use ekos_lakehouse_etl_verify as v;
         use ekos_lakehouse_talend_dbt::Layer;
-        use ekos_lakehouse_talend_dbt::verify as v;
         let surrogates: std::collections::BTreeSet<String> = self
             .t
             .report
@@ -820,14 +900,7 @@ impl Verify<'_> {
             .filter(|m| m.layer == Layer::Gold && m.target.is_some())
         {
             let table = m.target.clone().unwrap_or_default();
-            let not = |reason: String| v::ModelCheck {
-                model: m.name.clone(),
-                table: table.clone(),
-                columns: vec![],
-                excluded: vec![],
-                outcome: v::Outcome::NotVerified { reason },
-                job_errors: vec![],
-            };
+            let not = |reason: String| v::ModelCheck::not_verified(&m.name, &table, reason);
             if !m.enabled {
                 checks.push(not(format!(
                     "disabled: {}",
@@ -872,8 +945,51 @@ impl Verify<'_> {
                 .map(|row| row.iter().map(trino_text).collect())
                 .collect();
             let (cols, excluded) = v::columns_to_compare(&th, &dh, &m.clock, &surrogates);
-            let outcome = v::compare(&cols, (&th, &trows), (&dh, &drows))
-                .unwrap_or_else(|e| v::Outcome::NotVerified { reason: e });
+            let sql = self.t.files.get(&m.path).cloned().unwrap_or_default();
+            let options = v::CompareOptions {
+                key: config_value(&sql, "unique_key")
+                    .unwrap_or_default()
+                    .split(',')
+                    .map(|k| k.trim().trim_matches('\'').to_string())
+                    .filter(|k| !k.is_empty())
+                    .collect(),
+                tolerance: self.checking.tolerance.clone(),
+            };
+            let (outcome, tolerance_applied) =
+                match v::compare_with(&cols, (&th, &trows), (&dh, &drows), &options) {
+                    Ok(c) => (c.outcome, c.tolerance_applied),
+                    Err(e) => (v::Outcome::NotVerified { reason: e }, 0),
+                };
+            let mutation = (mutate
+                && self.checking.mutants
+                && matches!(outcome, v::Outcome::Equal { rows } if rows > 0))
+            .then(|| {
+                let body = self.sql_with(&sql, locations);
+                let loc = &locations[&m.name];
+                let scratch = self.table(&(loc.0.clone(), format!("{}__mutant", loc.1)));
+                let mut run = |candidate: &str| -> Result<v::Outcome, String> {
+                    self.run(&format!("CREATE TABLE {scratch} AS {candidate}"))?;
+                    let read = self.run(&format!("SELECT * FROM {scratch}"));
+                    let _ = self.run(&format!("DROP TABLE {scratch}"));
+                    let r = read?;
+                    let mh: Vec<String> = r.columns.iter().map(|c| c.name.clone()).collect();
+                    let mrows: Vec<Vec<Option<String>>> = r
+                        .rows
+                        .iter()
+                        .map(|row| row.iter().map(trino_text).collect())
+                        .collect();
+                    v::compare_with(&cols, (&th, &trows), (&mh, &mrows), &options)
+                        .map(|c| c.outcome)
+                };
+                v::mutate::check(
+                    &m.name,
+                    &body,
+                    v::mutate::MAX_MUTANTS,
+                    &[self.prefix],
+                    self.checking.reasons,
+                    &mut run,
+                )
+            });
             if control_rows.is_none() && matches!(outcome, v::Outcome::Equal { rows } if rows > 0) {
                 control_rows = Some((
                     cols.clone(),
@@ -892,6 +1008,8 @@ impl Verify<'_> {
                 excluded,
                 outcome,
                 job_errors,
+                tolerance_applied,
+                mutation,
             });
         }
         Ok((checks, control_rows))
@@ -926,21 +1044,11 @@ fn last_dumps(out_dir: &Path, run: &str) -> anyhow::Result<Option<Vec<PathBuf>>>
 }
 
 fn checks_summary(
-    checks: &[ekos_lakehouse_talend_dbt::verify::ModelCheck],
+    checks: &[ekos_lakehouse_etl_verify::ModelCheck],
     built: usize,
     failed: usize,
 ) -> String {
-    let count = |r: &str| {
-        checks
-            .iter()
-            .filter(|c| {
-                serde_json::to_value(&c.outcome)
-                    .ok()
-                    .and_then(|v| v["result"].as_str().map(|s| s == r))
-                    .unwrap_or(false)
-            })
-            .count()
-    };
+    let count = |r: &str| checks.iter().filter(|c| c.result() == r).count();
     format!(
         "{} equal, {} differ, {} not verified; {built} models built, {failed} failed to build",
         count("equal"),
@@ -954,7 +1062,7 @@ fn checks_summary(
 #[allow(clippy::too_many_arguments)]
 fn verify_in(
     t: &ekos_lakehouse_talend_dbt::Translation,
-    specs: &[ekos_lakehouse_talend_dbt::verify::FileSpec],
+    specs: &[ekos_lakehouse_etl_verify::FileSpec],
     manifest: &serde_json::Value,
     plan_doc: &serde_json::Value,
     run: &Path,
@@ -963,9 +1071,10 @@ fn verify_in(
     exec: &dyn Fn(&str) -> Result<ekos_lakehouse_trino::QueryResult, String>,
     schema: &dyn Fn(&str) -> String,
     prefix: &str,
+    checking: &Checking<'_>,
 ) -> anyhow::Result<serde_json::Value> {
+    use ekos_lakehouse_etl_verify as v;
     use ekos_lakehouse_talend_dbt::Layer;
-    use ekos_lakehouse_talend_dbt::verify as v;
     let ctx = Verify {
         t,
         specs,
@@ -973,6 +1082,7 @@ fn verify_in(
         exec,
         schema,
         prefix,
+        checking,
     };
     let inputs_of = |dir: &str| -> Vec<(PathBuf, String)> {
         plan_doc["inputs"]
@@ -1076,34 +1186,15 @@ fn verify_in(
         &dumps,
         &jobs_ran("r1"),
         &job_errors("r1"),
+        true,
     )?;
     // The comparer's control: one dbt row removed must be found.
     let control = match &control_rows {
-        Some((cols, (th, trows), (dh, drows))) => {
-            let found = matches!(
-                v::compare(cols, (th, trows), (dh, &drows[1..])),
-                Ok(v::Outcome::Differs {
-                    only_talend_count: 1,
-                    ..
-                })
-            );
-            json!({"ran": true, "found_the_planted_difference": found})
-        }
-        None => {
-            json!({"ran": false, "why": "no model compared equal with rows to plant a difference in"})
-        }
+        Some((cols, (th, trows), (dh, drows))) => v::Control::plant(cols, (th, trows), (dh, drows)),
+        None => v::Control::not_run("no model compared equal with rows to plant a difference in"),
     };
-    let control_word = if control["found_the_planted_difference"] == json!(true) {
-        "passed"
-    } else if control["ran"] == json!(true) {
-        "FAILED: the result is not trusted"
-    } else {
-        "not run"
-    };
-    let summary = format!(
-        "{}; comparer control: {control_word}",
-        checks_summary(&checks, built.len(), failed.len())
-    );
+    let report = v::Report::new(checks, control, checking.tolerance.clone(), checking.data);
+    let summary = report.summary(built.len(), failed.len());
 
     // Run 2: the jobs again on the tables run 1 left, the models as dbt's second run builds them.
     let second = if run.join("inputs-r2").is_dir() {
@@ -1128,10 +1219,14 @@ fn verify_in(
         } else {
             "one Talend run from empty tables against each model's first build; incremental runs are not compared"
         },
+        "data": report.data,
+        "tolerance": report.tolerance,
+        "tolerance_in_words": report.tolerance_in_words,
         "landed": landed,
         "build_failures": failed,
-        "models": checks,
-        "control": control,
+        "models": report.models,
+        "control": report.control,
+        "mutation_score": report.mutation_score,
         "summary": summary,
         "second_run": second,
     }))
@@ -1244,7 +1339,7 @@ fn second_run(
     }
     let dumps =
         last_dumps(out_dir, "r2")?.ok_or_else(|| anyhow::anyhow!("the run has no run-2 dumps"))?;
-    let (checks, _) = ctx.compare(&second, &failed, &dumps, jobs_ran, job_errors)?;
+    let (checks, _) = ctx.compare(&second, &failed, &dumps, jobs_ran, job_errors, false)?;
     let summary = checks_summary(&checks, built.len(), failed.len());
     Ok(json!({ "landed": landed, "build_failures": failed, "models": checks, "summary": summary }))
 }
@@ -1284,8 +1379,11 @@ fn verification_of(dir: &Path, project: &str) -> serde_json::Value {
                 "model": m["model"],
                 "table": m["table"],
                 "result": m["result"],
-                "rows": m["rows"].as_u64().or(m["talend_rows"].as_u64()),
-                "only_talend": m["only_talend_count"],
+                // Reports written before RFC 0281 spell the legacy side `talend`.
+                "rows": m["rows"].as_u64().or(m["legacy_rows"].as_u64()).or(m["talend_rows"].as_u64()),
+                "only_legacy": if m["only_legacy_count"].is_null() { m["only_talend_count"].clone() } else { m["only_legacy_count"].clone() },
+                "columns": m["by_column"]["columns"].as_array().map(|x| x.iter().filter_map(|c| c["column"].as_str()).collect::<Vec<_>>().join(", ")),
+                "mutants": m["mutation"]["scored"].as_u64().map(|n| format!("{}/{n} killed", m["mutation"]["killed"])),
                 "only_dbt": m["only_dbt_count"],
                 "excluded": m["excluded"].as_array().map(|x| x.iter().filter_map(|e| e[0].as_str()).collect::<Vec<_>>().join(", ")),
                 "reason": m["reason"],
@@ -1298,6 +1396,8 @@ fn verification_of(dir: &Path, project: &str) -> serde_json::Value {
         "run_day": v["run_day"],
         "scope": v["scope"],
         "control": v["control"],
+        "mutation_score": v["mutation_score"],
+        "tolerance": v["tolerance_in_words"],
         "models": rows,
     })
 }
@@ -1619,6 +1719,175 @@ fn propose(
         ));
     }
     Ok((format!("branch {branch}"), w))
+}
+
+/// Options of `lakehouse talend gen-inputs`.
+pub struct GenInputsOptions {
+    pub project: String,
+    /// The inputs as the plan names them (`scripts/talend-sandbox` project root, or a run's `inputs`).
+    pub like: PathBuf,
+    /// Where the generated files go, in the same layout.
+    pub out: PathBuf,
+    pub max_rows: usize,
+    pub locale: Option<String>,
+    pub json: bool,
+}
+
+/// `lakehouse talend gen-inputs <project> --like <dir> --out <dir>`: EKOS RFC 0281 §5. Every file in
+/// `--like` that a job's file component reads is written again in `--out` from rows the generator built
+/// from the jobs' IR, in that component's format; other files are copied as they are. A row a delimited
+/// file cannot hold (a null text field, a separator inside a value) is left out and listed. Writes
+/// `generated.json` beside the files: the sources written, the rows and why each exists, what was left
+/// out, and the IR facts no row could be built for.
+pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Result<()> {
+    use ekos_lakehouse_etl_verify as v;
+    let all = projects(ctx);
+    let Some(dir) = all.iter().find(|p| p.name == o.project) else {
+        anyhow::bail!("no Talend project `{}`", o.project);
+    };
+    let locale = match o.locale.as_deref() {
+        None => None,
+        Some(tag) => Some(
+            ekos_lakehouse_talend_dbt::Locale::parse(tag)
+                .ok_or_else(|| anyhow::anyhow!("unknown locale `{tag}`"))?,
+        ),
+    };
+    let project = read_dir(&dir.path, &ctx.config.redaction_config());
+    let options = ekos_lakehouse_talend_rel::Options {
+        locale,
+        drafts: saved_drafts(&state_dir(ctx), &o.project),
+    };
+    let (irs, specs) = std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(64 << 20)
+            .spawn_scoped(scope, || {
+                (
+                    ekos_lakehouse_talend_dbt::verify::lowered_irs(&project, &options),
+                    ekos_lakehouse_talend_dbt::verify::file_specs(&project, &options),
+                )
+            })
+            .map(|h| h.join())
+    })
+    .map_err(|e| anyhow::anyhow!("cannot start the lowering: {e}"))?
+    .map_err(|_| anyhow::anyhow!("the lowering failed"))?;
+    let data = v::generate::generate(
+        &irs,
+        &v::generate::GenOptions {
+            max_rows: o.max_rows,
+            date_only: v::date_only_columns(&specs),
+        },
+    );
+    let mut files: Vec<PathBuf> = Vec::new();
+    let mut stack = vec![o.like.clone()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d)?.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    let mut written = Vec::new();
+    let mut copied = Vec::new();
+    for f in &files {
+        let rel = f.strip_prefix(&o.like)?;
+        let dest = o.out.join(rel);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let name = f.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+        let spec = specs.iter().find(|s| v::mask_matches(&s.file, name));
+        let generated = spec.and_then(|s| {
+            data.sources
+                .iter()
+                .find(|g| g.source.schema.as_deref() == Some("files") && g.source.table == s.file)
+        });
+        let (Some(spec), Some(g)) = (spec, generated) else {
+            std::fs::copy(f, &dest)?;
+            copied.push(json!({"file": rel, "why": match spec {
+                None => "no file component of the latest jobs reads it",
+                Some(_) => "the generator has no rows for its source",
+            }}));
+            continue;
+        };
+        if let Err(e) = v::write_file(spec, &[]) {
+            std::fs::copy(f, &dest)?;
+            copied.push(json!({"file": rel, "why": e}));
+            continue;
+        }
+        // The generator's columns in the file's order; `$path` is the reader's.
+        let order: Vec<usize> = spec
+            .columns
+            .iter()
+            .filter(|(n, _)| n != "$path")
+            .map(|(n, _)| g.columns.iter().position(|c| c.name == *n))
+            .collect::<Option<Vec<usize>>>()
+            .ok_or_else(|| anyhow::anyhow!("{}: the IR's columns are not the file's", spec.file))?;
+        let mut rows = Vec::new();
+        let mut purposes = Vec::new();
+        let mut left_out = Vec::new();
+        for (row, purpose) in g.rows.iter().zip(&g.purposes) {
+            let r: Vec<Option<String>> = order.iter().map(|i| row[*i].clone()).collect();
+            match v::write_file(spec, std::slice::from_ref(&r)) {
+                Ok(_) => {
+                    rows.push(r);
+                    purposes.push(purpose.clone());
+                }
+                Err(e) => left_out.push(json!({"purpose": purpose, "why": e})),
+            }
+        }
+        std::fs::write(
+            &dest,
+            v::write_file(spec, &rows).map_err(|e| anyhow::anyhow!(e))?,
+        )?;
+        written.push(json!({
+            "file": rel,
+            "component": format!("{} / {}", spec.job, spec.component),
+            "rows": rows.len(),
+            "purposes": purposes,
+            "left_out": left_out,
+        }));
+    }
+    let report = json!({
+        "about": "EKOS RFC 0281: input files generated from the jobs' relational IR. Each row's purpose says which filter, key or trap it is for.",
+        "project": o.project,
+        "max_rows": o.max_rows,
+        "written": written,
+        "copied": copied,
+        "untraced": data.untraced,
+        "cut": data.cut,
+    });
+    std::fs::write(
+        o.out.join("generated.json"),
+        serde_json::to_string_pretty(&report)? + "\n",
+    )?;
+    if o.json {
+        println!("{}", serde_json::to_string(&report)?);
+    } else {
+        for w in &written {
+            println!(
+                "generated  {} ({} rows, {} left out)",
+                w["file"].as_str().unwrap_or_default(),
+                w["rows"],
+                w["left_out"].as_array().map_or(0, Vec::len)
+            );
+        }
+        for c in &copied {
+            println!(
+                "copied     {}: {}",
+                c["file"].as_str().unwrap_or_default(),
+                c["why"].as_str().unwrap_or_default()
+            );
+        }
+        println!(
+            "{} IR facts had no row (see generated.json: untraced)",
+            data.untraced.len()
+        );
+    }
+    Ok(())
 }
 
 #[cfg(test)]

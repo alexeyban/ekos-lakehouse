@@ -1675,6 +1675,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ekos-lakehouse-etl-verify"
+version = "0.1.1"
+dependencies = [
+ "ekos-lakehouse-etl-expr",
+ "ekos-lakehouse-etl-rel",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sqlparser",
+ "zip",
+]
+
+[[package]]
 name = "ekos-lakehouse-ext"
 version = "0.1.1"
 dependencies = [
@@ -1691,6 +1705,7 @@ dependencies = [
  "ekos-lakehouse-etl-dbt",
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
+ "ekos-lakehouse-etl-verify",
  "ekos-lakehouse-gold",
  "ekos-lakehouse-health",
  "ekos-lakehouse-kettle",
@@ -1791,6 +1806,7 @@ dependencies = [
  "ekos-lakehouse-bronze",
  "ekos-lakehouse-etl-dbt",
  "ekos-lakehouse-etl-rel",
+ "ekos-lakehouse-etl-verify",
  "ekos-lakehouse-kettle",
  "ekos-lakehouse-kettle-expr",
  "ekos-lakehouse-kettle-rel",
@@ -1823,6 +1839,7 @@ dependencies = [
  "ekos-lakehouse-etl-dbt",
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
+ "ekos-lakehouse-etl-verify",
  "ekos-lakehouse-talend-rel",
  "ekos-talend 1.8.3 (git+https://github.com/alexeyban/EKOS?rev=172e8930537b185f932e98b7ba7b346500f57b87)",
  "roxmltree",

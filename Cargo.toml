@@ -11,6 +11,7 @@ members = [
     "crates/etl-expr",
     "crates/etl-rel",
     "crates/etl-dbt",
+    "crates/etl-verify",
     "crates/kettle",
     "crates/kettle-expr",
     "crates/kettle-rel",
@@ -62,6 +63,7 @@ ekos-lakehouse-health  = { path = "crates/health" }
 ekos-lakehouse-etl-expr = { path = "crates/etl-expr" }
 ekos-lakehouse-etl-rel  = { path = "crates/etl-rel" }
 ekos-lakehouse-etl-dbt  = { path = "crates/etl-dbt" }
+ekos-lakehouse-etl-verify = { path = "crates/etl-verify" }
 ekos-lakehouse-kettle  = { path = "crates/kettle" }
 ekos-lakehouse-kettle-expr = { path = "crates/kettle-expr" }
 ekos-lakehouse-kettle-rel  = { path = "crates/kettle-rel" }
