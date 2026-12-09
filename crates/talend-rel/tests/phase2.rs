@@ -824,3 +824,42 @@ fn a_gap_is_offered_for_a_draft_and_a_draft_replaces_it() {
     assert!(matches!(nodes.last().unwrap().op, Op::Project { .. }));
     assert!(l.draftable.is_empty());
 }
+
+/// EKOS RFC 0284: an output column with no expression (oVirt's `delete_date`) is a null of its
+/// declared type; an untyped NULL column cannot be stored, as building the model on Trino showed.
+#[test]
+fn a_tmap_column_without_expression_is_a_typed_null() {
+    let body = [
+        node(
+            "tFileInputDelimited",
+            "tFileInputDelimited_1",
+            &format!("{}{}", param("FILENAME", "\"/in/a.csv\""), strings(&["ID"])),
+        ),
+        node(
+            "tMap",
+            "tMap_1",
+            r#"<nodeData xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TalendMapper:MapperData"><outputTables name="out"><mapperTableEntries name="ID" expression="row1.ID" type="id_String"/><mapperTableEntries name="D" type="id_Date"/></outputTables><inputTables name="row1"/></nodeData>"#,
+        ),
+        node("tLogRow", "tLogRow_1", &strings(&["ID", "D"])),
+        link("row1", "tFileInputDelimited_1", "tMap_1"),
+        link("out", "tMap_1", "tLogRow_1"),
+    ]
+    .concat();
+    let l = lowered(&body, "");
+    no_gaps(&l);
+    let out = of(&l.ir, "tMap_1").into_iter().last().unwrap();
+    let Op::Project { items } = &out.op else {
+        panic!("{:?}", out.op)
+    };
+    let d = &items.iter().find(|(n, _)| n == "D").unwrap().1;
+    assert!(
+        matches!(
+            d,
+            Expr::Cast {
+                to: ekos_lakehouse_etl_expr::KType::Timestamp,
+                ..
+            }
+        ),
+        "{d:?}"
+    );
+}

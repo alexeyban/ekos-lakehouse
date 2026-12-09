@@ -5,6 +5,8 @@
   "database": "vente_db",
   "jvm_locale": "fr_FR",
   "jvm_locale_why": "the project does not state its JVM's locale; its day names, holidays and context are French, and the translation is checked with --locale fr_FR. The VM's own Java would run en_US",
+  "timezone": "America/Los_Angeles",
+  "timezone_why": "the project does not state one; the VM's runs used the VM's local zone, Pacific time (a rejected line holds a java.util.Date printed as `PST`). run.py passes it as user.timezone so a Linux run reproduces them; vm-run.ps1 does not set it",
   "sql": [
     "scriptSQL_partie_1/1-script_create_schema.sql",
     "scriptSQL_partie_1/2-script_create_table_ods.sql",

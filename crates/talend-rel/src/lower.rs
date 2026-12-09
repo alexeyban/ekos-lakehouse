@@ -2367,7 +2367,21 @@ impl Builder<'_> {
                             declared
                         },
                     ));
-                    items.push((e.name.clone(), l.expr));
+                    // An output column with no expression is a null of its declared type: an
+                    // untyped NULL column cannot be stored (EKOS RFC 0284: oVirt's `delete_date`,
+                    // found by building the model on Trino).
+                    let expr = match l.expr {
+                        Expr::Lit {
+                            value: ekos_lakehouse_etl_expr::Lit::Null,
+                        } if declared != KType::Unknown => Expr::Cast {
+                            arg: Box::new(Expr::null()),
+                            to: declared,
+                            length: -1,
+                            precision: -1,
+                        },
+                        other => other,
+                    };
+                    items.push((e.name.clone(), expr));
                 }
                 Err(g) => {
                     failure.get_or_insert(format!("`{}`: {}", e.name, g.reason));

@@ -11,6 +11,7 @@ use ekos::extension::CommandContext;
 use ekos_common::redaction::{RedactionConfig, is_excluded_path, redact};
 use ekos_talend::{PROJECT_MARKER, Project, ProjectFile, Role, read_project, role};
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// A file larger than this is skipped (a job item is rarely over a few MB).
@@ -455,17 +456,22 @@ pub fn verify(
         ),
     };
     let project = read_dir(&dir.path, &ctx.config.redaction_config());
+    // The project is translated as `corpus-eval` translates it (EKOS RFC 0284): against one
+    // synthetic lakehouse source per engine its jobs read, whose every table is landed from the
+    // run's own dump of the sandbox databases, taken before any job ran. A project whose jobs read
+    // no table (fixture B reads files) gets empty plans: nothing changes for it.
+    let synth = ekos_lakehouse_talend_dbt::verify::synthetic_plans(&project);
     let s = ekos_lakehouse_talend_dbt::Settings {
         project: o.project.clone(),
         source_database: settings.source_database.clone(),
-        sources: Vec::new(),
+        sources: synth.extras.clone(),
         faithful: o.faithful.clone(),
         locale,
         // The drafts `translate` kept, so what is verified is what it produced.
         drafts: saved_drafts(&state_dir(ctx), &o.project),
     };
-    // An empty plan: a model reading a lakehouse table is not verified, by name.
-    let plan = ekos_lakehouse_bronze::plan::plan(&[], &Default::default());
+    let own = synth.own;
+    let plan = synth.union;
     let options = ekos_lakehouse_talend_rel::Options {
         locale,
         drafts: s.drafts.clone(),
@@ -475,7 +481,7 @@ pub fn verify(
             .stack_size(64 << 20)
             .spawn_scoped(scope, || {
                 (
-                    ekos_lakehouse_talend_dbt::translate(&project, &plan, &s),
+                    ekos_lakehouse_talend_dbt::translate(&project, &own, &s),
                     v::file_specs(&project, &options),
                 )
             })
@@ -494,12 +500,17 @@ pub fn verify(
     let schema = |s: &str| format!("\"memory\".\"v{id}_{s}\"");
     let exec = |sql: &str| client.execute(sql).map_err(|e| e.to_string());
     let mut created: Vec<String> = Vec::new();
-    for sc in [
+    let mut wanted: std::collections::BTreeSet<String> = [
         "talend_files",
         "silver_talend",
         "gold_talend",
         "snapshots_talend",
-    ] {
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    wanted.extend(plan.tables.iter().map(ekos_lakehouse_silver::silver_schema));
+    for sc in &wanted {
         exec(&format!("CREATE SCHEMA {}", schema(sc)))
             .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
         created.push(schema(sc));
@@ -523,6 +534,8 @@ pub fn verify(
     let lander = TalendLander {
         t: &t,
         specs: &specs,
+        union: &plan,
+        setup: out_dir.join("dumps").join("r1_00_setup"),
     };
     let h = vr::Harness {
         nodes: &nodes,
@@ -536,12 +549,21 @@ pub fn verify(
         checking: &checking,
         lander: &lander,
     };
+    // A VM run saw Windows paths; a Linux run (RFC 0284) records the paths its jobs saw.
+    let posix = manifest["path_style"] == "posix";
+    let legacy_dir = |to: &str| {
+        if posix {
+            to.to_string()
+        } else {
+            to.replace('/', "\\")
+        }
+    };
     let rd = vr::RunDir {
         run: &o.run,
         out_dir: &out_dir,
         manifest: &manifest,
         plan_doc: &plan_doc,
-        legacy_dir: &|to: &str| to.replace('/', "\\"),
+        legacy_dir: &legacy_dir,
         project: &t.report.project,
         scope_one: "one Talend run from empty tables against each model's first build; incremental runs are not compared",
         scope_two: "run 1 from empty tables against each model's first build; run 2 on the tables run 1 left against each model's second (incremental) build",
@@ -638,6 +660,60 @@ fn talend_nodes(
 struct TalendLander<'a> {
     t: &'a ekos_lakehouse_talend_dbt::Translation,
     specs: &'a [ekos_lakehouse_etl_verify::FileSpec],
+    /// Every table of the synthetic sources (EKOS RFC 0284).
+    union: &'a ekos_lakehouse_bronze::plan::Plan,
+    /// The runner's dump of the sandbox databases before any job ran, with `catalog.json`.
+    setup: PathBuf,
+}
+
+impl TalendLander<'_> {
+    /// Each synthetic source table under its silver model's name, from the setup dump: both sides
+    /// read the same rows by construction. Types from the runner's catalog, else text.
+    fn land_tables(
+        &self,
+        h: &crate::verify_run::Harness<'_>,
+        replace: bool,
+    ) -> anyhow::Result<Vec<serde_json::Value>> {
+        use crate::verify_run::q;
+        let catalog: BTreeMap<String, Vec<(String, String)>> =
+            std::fs::read_to_string(self.setup.join("catalog.json"))
+                .ok()
+                .and_then(|t| serde_json::from_str(&t).ok())
+                .unwrap_or_default();
+        let mut landed = Vec::new();
+        for t in &self.union.tables {
+            let key = format!("{}.{}", t.schema, t.table).to_lowercase();
+            let target = format!(
+                "{}.{}",
+                (h.schema)(&ekos_lakehouse_silver::silver_schema(t)),
+                q(&t.table)
+            );
+            if replace {
+                let _ = h.run(&format!("DROP TABLE IF EXISTS {target}"));
+            }
+            let Ok(text) = std::fs::read_to_string(self.setup.join(format!("{key}.csv"))) else {
+                landed.push(json!({"source": key, "landed": false, "reason": "the run dumped no such source table"}));
+                continue;
+            };
+            let (header, rows) = ekos_lakehouse_etl_verify::parse_pg_csv(&text);
+            let types = catalog.get(&key);
+            let cols: Vec<(String, String)> = header
+                .iter()
+                .map(|c| {
+                    let ty = types
+                        .and_then(|ts| ts.iter().find(|(n, _)| n == c))
+                        .map(|(_, t)| crate::pentaho_verify::trino_type_of_pg(t))
+                        .unwrap_or_else(|| "varchar".into());
+                    (c.clone(), ty)
+                })
+                .collect();
+            let c: Vec<(String, &str)> =
+                cols.iter().map(|(n, t)| (n.clone(), t.as_str())).collect();
+            h.insert_rows(&target, &c, &rows, &key)?;
+            landed.push(json!({"source": key, "rows": rows.len(), "landed": true, "when": "before the run"}));
+        }
+        Ok(landed)
+    }
 }
 
 impl crate::verify_run::Lander for TalendLander<'_> {
@@ -680,8 +756,10 @@ impl crate::verify_run::Lander for TalendLander<'_> {
                     if !hit {
                         continue;
                     }
-                    // `$path` as the job saw it: the VM's absolute path (Java's `getAbsolutePath`).
-                    let vm_path = format!("{to}\\{fname}");
+                    // `$path` as the job saw it (Java's `getAbsolutePath`): the VM's Windows
+                    // path, or the Linux runner's (RFC 0284).
+                    let sep = if to.contains('\\') { '\\' } else { '/' };
+                    let vm_path = format!("{to}{sep}{fname}");
                     rows.extend(
                         v::parse_file(&std::fs::read(&f)?, spec, &vm_path)
                             .map_err(|e| anyhow::anyhow!(e))?,
@@ -701,6 +779,7 @@ impl crate::verify_run::Lander for TalendLander<'_> {
             h.insert_rows(&target, &cols, &rows, name)?;
             landed.push(json!({"source": name, "file": file, "component": format!("{}:{}", spec.job, spec.component), "files": matched, "rows": rows.len(), "landed": true}));
         }
+        landed.extend(self.land_tables(h, replace)?);
         Ok(landed)
     }
 }
@@ -1069,7 +1148,12 @@ fn propose(
 pub struct GenInputsOptions {
     pub project: String,
     /// The inputs as the plan names them (`scripts/talend-sandbox` project root, or a run's `inputs`).
-    pub like: PathBuf,
+    pub like: Option<PathBuf>,
+    /// The sandbox databases' relations and column types (`run.py --catalog`): every table the
+    /// jobs read and do not write gets rows (EKOS RFC 0284).
+    pub catalog: Option<PathBuf>,
+    /// The database a relation no catalog database holds is created in (with its DDL).
+    pub create_in: Option<String>,
     /// Where the generated files go, in the same layout.
     pub out: PathBuf,
     pub max_rows: usize,
@@ -1114,16 +1198,29 @@ pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Res
     })
     .map_err(|e| anyhow::anyhow!("cannot start the lowering: {e}"))?
     .map_err(|_| anyhow::anyhow!("the lowering failed"))?;
+    let catalog = match &o.catalog {
+        Some(path) => Some(SandboxCatalog::read(path)?),
+        None => None,
+    };
+    let not_null = not_null_columns(&project, &irs);
     let data = v::generate::generate(
         &irs,
         &v::generate::GenOptions {
             max_rows: o.max_rows,
             date_only: v::date_only_columns(&specs),
-            types: Vec::new(),
+            types: catalog
+                .as_ref()
+                .map(SandboxCatalog::types)
+                .unwrap_or_default(),
+            not_null: not_null.clone(),
         },
     );
+    let tables = match &catalog {
+        Some(c) => write_tables(&irs, &data, c, o)?,
+        None => json!([]),
+    };
     let mut files: Vec<PathBuf> = Vec::new();
-    let mut stack = vec![o.like.clone()];
+    let mut stack: Vec<PathBuf> = o.like.iter().cloned().collect();
     while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d)?.flatten() {
             let p = e.path();
@@ -1138,7 +1235,7 @@ pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Res
     let mut written = Vec::new();
     let mut copied = Vec::new();
     for f in &files {
-        let rel = f.strip_prefix(&o.like)?;
+        let rel = f.strip_prefix(o.like.as_deref().unwrap_or(Path::new("")))?;
         let dest = o.out.join(rel);
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent)?;
@@ -1202,6 +1299,8 @@ pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Res
         "max_rows": o.max_rows,
         "written": written,
         "copied": copied,
+        "tables": tables,
+        "not_null": not_null.iter().map(|(s, c)| format!("{s}.{c}")).collect::<Vec<_>>(),
         "untraced": data.untraced,
         "cut": data.cut,
     });
@@ -1233,6 +1332,483 @@ pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Res
         );
     }
     Ok(())
+}
+
+/// The sandbox's databases as `run.py --catalog` wrote them: per database, each relation
+/// (`schema.table`, lower case) with its columns' PostgreSQL types.
+struct SandboxCatalog {
+    databases: BTreeMap<String, BTreeMap<String, Vec<(String, String)>>>,
+}
+
+impl SandboxCatalog {
+    fn read(path: &Path) -> anyhow::Result<Self> {
+        let doc: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+        let databases = serde_json::from_value(doc["databases"].clone())
+            .map_err(|e| anyhow::anyhow!("{}: no `databases` ({e})", path.display()))?;
+        Ok(Self { databases })
+    }
+
+    /// Column names some catalog relation declares `uuid` (oVirt: every id the history tables
+    /// copy from the engine).
+    fn uuid_columns(&self) -> std::collections::BTreeSet<String> {
+        self.databases
+            .values()
+            .flat_map(|rels| rels.values())
+            .flatten()
+            .filter(|(_, ty)| ty == "uuid")
+            .map(|(c, _)| c.to_lowercase())
+            .collect()
+    }
+
+    /// The database holding `key`, when one does.
+    fn database_of(&self, key: &str) -> Option<&str> {
+        self.databases
+            .iter()
+            .find(|(_, rels)| rels.contains_key(key))
+            .map(|(db, _)| db.as_str())
+    }
+
+    /// The column types the generator takes over the IR's guesses (a table named without a
+    /// schema is PostgreSQL's `public` one).
+    fn types(
+        &self,
+    ) -> Vec<(
+        ekos_lakehouse_etl_verify::generate::SourceId,
+        String,
+        ekos_lakehouse_etl_expr::KType,
+    )> {
+        use ekos_lakehouse_etl_verify::generate::SourceId;
+        let mut out = Vec::new();
+        for rels in self.databases.values() {
+            for (rel, cols) in rels {
+                let Some((schema, table)) = rel.split_once('.') else {
+                    continue;
+                };
+                for (col, pg) in cols {
+                    let ty = crate::pentaho_verify::ktype_of_pg(pg);
+                    if schema == "public" {
+                        out.push((
+                            SourceId {
+                                schema: None,
+                                table: table.to_string(),
+                            },
+                            col.clone(),
+                            ty,
+                        ));
+                    }
+                    out.push((
+                        SourceId {
+                            schema: Some(schema.to_string()),
+                            table: table.to_string(),
+                        },
+                        col.clone(),
+                        ty,
+                    ));
+                }
+            }
+        }
+        out
+    }
+}
+
+/// The columns a query reads, per table (`schema.table`, lower case; `public` when it names no
+/// schema), and the column names it could not place: in a query over one table every unqualified
+/// column is that table's; a qualified one is its alias's table's; an unqualified one in a join is
+/// only listed. Output aliases (`… AS x`, read again by `ORDER BY x`) are not columns.
+pub fn columns_read(
+    sql: &str,
+) -> (
+    BTreeMap<String, std::collections::BTreeSet<String>>,
+    Vec<String>,
+) {
+    use sqlparser::ast::{Expr, SelectItem, TableFactor, Visit, Visitor};
+    use std::ops::ControlFlow;
+    #[derive(Default)]
+    struct Walk {
+        tables: Vec<(String, Option<String>)>,
+        idents: Vec<Vec<String>>,
+        aliases: std::collections::BTreeSet<String>,
+    }
+    impl Visitor for Walk {
+        type Break = ();
+        fn pre_visit_table_factor(&mut self, t: &TableFactor) -> ControlFlow<()> {
+            if let TableFactor::Table { name, alias, .. } = t {
+                let parts: Vec<String> = name.0.iter().map(|i| i.value.to_lowercase()).collect();
+                let key = match parts.as_slice() {
+                    [t] => format!("public.{t}"),
+                    [.., s, t] => format!("{s}.{t}"),
+                    [] => return ControlFlow::Continue(()),
+                };
+                self.tables
+                    .push((key, alias.as_ref().map(|a| a.name.value.to_lowercase())));
+            }
+            ControlFlow::Continue(())
+        }
+        fn pre_visit_expr(&mut self, e: &Expr) -> ControlFlow<()> {
+            match e {
+                Expr::Identifier(i) => self.idents.push(vec![i.value.to_lowercase()]),
+                Expr::CompoundIdentifier(parts) => self
+                    .idents
+                    .push(parts.iter().map(|i| i.value.to_lowercase()).collect()),
+                _ => {}
+            }
+            ControlFlow::Continue(())
+        }
+        fn pre_visit_query(&mut self, q: &sqlparser::ast::Query) -> ControlFlow<()> {
+            if let sqlparser::ast::SetExpr::Select(s) = q.body.as_ref() {
+                for item in &s.projection {
+                    if let SelectItem::ExprWithAlias { alias, .. } = item {
+                        self.aliases.insert(alias.value.to_lowercase());
+                    }
+                }
+            }
+            ControlFlow::Continue(())
+        }
+    }
+    let dialect = sqlparser::dialect::PostgreSqlDialect {};
+    let Ok(stmts) = sqlparser::parser::Parser::parse_sql(&dialect, sql) else {
+        return (BTreeMap::new(), Vec::new());
+    };
+    let mut w = Walk::default();
+    let _ = stmts.visit(&mut w);
+    let mut out: BTreeMap<String, std::collections::BTreeSet<String>> = BTreeMap::new();
+    let mut unplaced = Vec::new();
+    let distinct: std::collections::BTreeSet<&String> = w.tables.iter().map(|(t, _)| t).collect();
+    for id in &w.idents {
+        match id.as_slice() {
+            [col] if w.aliases.contains(col) => {}
+            [col] if distinct.len() == 1 => {
+                out.entry((*distinct.iter().next().expect("one")).clone())
+                    .or_default()
+                    .insert(col.clone());
+            }
+            [col] => unplaced.push(col.clone()),
+            [.., q, col] => {
+                let hit = w.tables.iter().find(|(t, a)| {
+                    a.as_deref() == Some(q.as_str()) || t.rsplit('.').next() == Some(q.as_str())
+                });
+                match hit {
+                    Some((t, _)) => {
+                        out.entry(t.clone()).or_default().insert(col.clone());
+                    }
+                    None => unplaced.push(id.join(".")),
+                }
+            }
+            [] => {}
+        }
+    }
+    for t in distinct {
+        out.entry(t.clone()).or_default();
+    }
+    (out, unplaced)
+}
+
+/// The database columns each SQL input's own Talend schema declares not nullable, or that its job
+/// copies into a non-nullable Java primitive (EKOS RFC 0284): the generator gives them no null.
+/// File inputs keep every trap: a file can hold an empty field.
+fn not_null_columns(
+    project: &Project,
+    irs: &[ekos_lakehouse_etl_rel::Ir],
+) -> Vec<(ekos_lakehouse_etl_verify::generate::SourceId, String)> {
+    use ekos_lakehouse_etl_rel::{Op, SourceQuery};
+    let mut out = Vec::new();
+    for ir in irs {
+        let Some(job) = project
+            .jobs
+            .iter()
+            // An IR is named by its job's path (`talend-rel`).
+            .find(|j| j.latest && j.path == ir.transformation)
+        else {
+            continue;
+        };
+        let expanded = project.expand(job).job;
+        for n in &ir.nodes {
+            let Op::Source {
+                query: SourceQuery::Sql { tables, .. },
+            } = &n.op
+            else {
+                continue;
+            };
+            let [t] = tables.as_slice() else { continue };
+            if t.schema.as_deref() == Some("files") {
+                continue;
+            }
+            let Some(c) = expanded.components.iter().find(|c| c.unique_name == n.step) else {
+                continue;
+            };
+            // A column of the job copied, under its name, into a non-nullable Java primitive
+            // (`id_Short` …): unboxing a null there kills the job (oVirt's ConfigurationSync,
+            // `storage_domain_type`), so the source cannot have held one.
+            let primitive_not_null = |name: &str| {
+                expanded
+                    .components
+                    .iter()
+                    .flat_map(|c| c.schemas.iter())
+                    .flat_map(|s| &s.columns)
+                    .any(|k| {
+                        !k.nullable
+                            && k.name == name
+                            && matches!(
+                                k.talend_type.as_deref(),
+                                Some(
+                                    "id_Short"
+                                        | "id_Integer"
+                                        | "id_Long"
+                                        | "id_Byte"
+                                        | "id_Boolean"
+                                        | "id_Double"
+                                        | "id_Float"
+                                        | "id_Character"
+                                )
+                            )
+                    })
+            };
+            for col in c
+                .schemas
+                .iter()
+                .flat_map(|s| &s.columns)
+                .filter(|k| !k.nullable || primitive_not_null(&k.name))
+            {
+                let sid = ekos_lakehouse_etl_verify::generate::SourceId {
+                    schema: t.schema.clone(),
+                    table: t.table.clone(),
+                };
+                if !out.contains(&(sid.clone(), col.name.clone())) {
+                    out.push((sid, col.name.clone()));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A column's type from one more query or sink: a known type wins over text (a query that only
+/// filters on `var_datetime` says nothing of its type; the sink that writes it does).
+fn keep_typed(
+    cols: &mut BTreeMap<String, ekos_lakehouse_etl_expr::KType>,
+    name: String,
+    ty: ekos_lakehouse_etl_expr::KType,
+) {
+    use ekos_lakehouse_etl_expr::KType;
+    let slot = cols.entry(name).or_insert(ty);
+    if matches!(*slot, KType::String | KType::Unknown) {
+        *slot = ty;
+    }
+}
+
+/// A created column's type: `uuid` when a catalog relation declares a column of that name so,
+/// else the generated type's.
+fn column_type(
+    name: &str,
+    ty: ekos_lakehouse_etl_expr::KType,
+    uuids: &std::collections::BTreeSet<String>,
+) -> &'static str {
+    if uuids.contains(&name.to_lowercase()) {
+        "uuid"
+    } else {
+        pg_type_of(ty)
+    }
+}
+
+/// A UUID-shaped text derived from a generated value (its SHA-256, version-4 layout).
+fn uuid_of(v: &str) -> String {
+    let h = sha256(v);
+    format!(
+        "{}-{}-4{}-8{}-{}",
+        &h[0..8],
+        &h[8..12],
+        &h[13..16],
+        &h[17..20],
+        &h[20..32]
+    )
+}
+
+/// A generated column's PostgreSQL type, for a relation the sandbox creates.
+fn pg_type_of(t: ekos_lakehouse_etl_expr::KType) -> &'static str {
+    use ekos_lakehouse_etl_expr::KType;
+    match t {
+        KType::Integer => "bigint",
+        KType::Number => "double precision",
+        KType::BigNumber => "numeric(38,10)",
+        KType::Timestamp => "timestamp",
+        KType::Date => "date",
+        KType::Boolean => "boolean",
+        _ => "text",
+    }
+}
+
+/// `gen-inputs --catalog` (EKOS RFC 0284): rows for every table the jobs read and do not write,
+/// as `<out>/tables/<database>/<schema>.<table>.csv`; a relation no catalog database holds goes to
+/// `--create-in`, whose `create.sql` creates it with the generated columns.
+fn write_tables(
+    irs: &[ekos_lakehouse_etl_rel::Ir],
+    data: &ekos_lakehouse_etl_verify::generate::Dataset,
+    catalog: &SandboxCatalog,
+    o: &GenInputsOptions,
+) -> anyhow::Result<serde_json::Value> {
+    use ekos_lakehouse_etl_dbt::synth::key;
+    use ekos_lakehouse_etl_rel::Op;
+    let written: std::collections::BTreeSet<(String, String)> = irs
+        .iter()
+        .flat_map(|ir| ir.nodes.iter())
+        .filter_map(|n| match &n.op {
+            Op::Sink { sink } => Some(key(sink.target.schema.as_deref(), &sink.target.table)),
+            _ => None,
+        })
+        .collect();
+    // Every table a source query names, with the columns it reads and the IR's types for them.
+    let mut read: BTreeMap<String, BTreeMap<String, ekos_lakehouse_etl_expr::KType>> =
+        BTreeMap::new();
+    let mut unplaced: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for n in irs.iter().flat_map(|ir| ir.nodes.iter()) {
+        if let Op::Source {
+            query: ekos_lakehouse_etl_rel::SourceQuery::Sql { text, .. },
+        } = &n.op
+        {
+            let (cols, lost) = columns_read(text);
+            unplaced.extend(lost);
+            for (t, cs) in cols {
+                let entry = read.entry(t).or_default();
+                for c in cs {
+                    let ty = n
+                        .schema
+                        .iter()
+                        .find(|f| f.name.eq_ignore_ascii_case(&c))
+                        .map_or(ekos_lakehouse_etl_expr::KType::String, |f| f.ty);
+                    keep_typed(entry, c, ty);
+                }
+            }
+        }
+    }
+    // A table a job writes, with the columns its sink writes: created when no database holds it
+    // (oVirt's engine-side `audit_log` and `dwh_history_timekeeping`), never given rows.
+    for n in irs.iter().flat_map(|ir| ir.nodes.iter()) {
+        if let Op::Sink { sink } = &n.op {
+            let k = key(sink.target.schema.as_deref(), &sink.target.table);
+            let entry = read.entry(format!("{}.{}", k.0, k.1)).or_default();
+            for f in &n.schema {
+                keep_typed(entry, f.name.to_lowercase(), f.ty);
+            }
+        }
+    }
+    let uuids = catalog.uuid_columns();
+    let mut out = Vec::new();
+    let mut create: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let generated: std::collections::BTreeSet<String> = data
+        .sources
+        .iter()
+        .filter(|s| s.source.schema.as_deref() != Some("files"))
+        .map(|s| {
+            let k = key(s.source.schema.as_deref(), &s.source.table);
+            format!("{}.{}", k.0, k.1)
+        })
+        .collect();
+    // A table some query reads that the generator has no rows for: created empty when no
+    // sandbox database holds it, so the job's query runs.
+    for (name, cols) in &read {
+        let (schema, table) = name.split_once('.').expect("schema.table");
+        let is_written = written.contains(&(schema.to_string(), table.to_string()));
+        if (generated.contains(name) && !is_written) || catalog.database_of(name).is_some() {
+            continue;
+        }
+        let Some(db) = o.create_in.clone() else {
+            out.push(json!({"table": name, "written": false, "why": "no sandbox database holds it and no --create-in names one"}));
+            continue;
+        };
+        let defs: Vec<String> = cols
+            .iter()
+            .map(|(c, ty)| format!("\"{c}\" {}", column_type(c, *ty, &uuids)))
+            .collect();
+        create.entry(db.clone()).or_default().push(format!(
+            "CREATE SCHEMA IF NOT EXISTS \"{schema}\";\nCREATE TABLE \"{schema}\".\"{table}\" ({});",
+            defs.join(", ")
+        ));
+        let why = if is_written {
+            "a job writes it and no setup script defines it: created empty"
+        } else {
+            "read by a query, no generated rows: created empty"
+        };
+        out.push(json!({"table": name, "database": db, "rows": 0, "written": true, "why": why}));
+    }
+    for s in data
+        .sources
+        .iter()
+        .filter(|s| s.source.schema.as_deref() != Some("files"))
+    {
+        let k = key(s.source.schema.as_deref(), &s.source.table);
+        let name = format!("{}.{}", k.0, k.1);
+        if written.contains(&k) {
+            out.push(json!({"table": name, "written": false, "why": "a job writes this table: it is not a source, and rows loaded into it would change the run"}));
+            continue;
+        }
+        let db = match catalog.database_of(&name) {
+            Some(db) => db.to_string(),
+            None => {
+                let Some(db) = o.create_in.clone() else {
+                    out.push(json!({"table": name, "written": false, "why": "no sandbox database holds it and no --create-in names one"}));
+                    continue;
+                };
+                let mut cols: Vec<String> = s
+                    .columns
+                    .iter()
+                    .map(|c| format!("\"{}\" {}", c.name, column_type(&c.name, c.ty, &uuids)))
+                    .collect();
+                // Columns the queries read and the generator did not fill (a column inside an
+                // expression, `cast(cluster_id as char(36))`), so every query runs.
+                for (c, ty) in read.get(&name).into_iter().flatten() {
+                    if !s.columns.iter().any(|g| g.name.eq_ignore_ascii_case(c)) {
+                        cols.push(format!("\"{c}\" {}", column_type(c, *ty, &uuids)));
+                    }
+                }
+                create.entry(db.clone()).or_default().push(format!(
+                    "CREATE SCHEMA IF NOT EXISTS \"{}\";\nCREATE TABLE \"{}\".\"{}\" ({});",
+                    k.0,
+                    k.0,
+                    k.1,
+                    cols.join(", ")
+                ));
+                db
+            }
+        };
+        let dir = o.out.join("tables").join(&db);
+        std::fs::create_dir_all(&dir)?;
+        let header: Vec<String> = s.columns.iter().map(|c| c.name.clone()).collect();
+        // A column created `uuid` takes a UUID derived from each generated value: equal values
+        // stay equal, distinct ones distinct, so keys and joins hold.
+        let created = catalog.database_of(&name).is_none();
+        let rows: Vec<Vec<Option<String>>> = s
+            .rows
+            .iter()
+            .map(|r| {
+                r.iter()
+                    .zip(&s.columns)
+                    .map(|(v, c)| match v {
+                        Some(v) if created && uuids.contains(&c.name.to_lowercase()) => {
+                            Some(uuid_of(v))
+                        }
+                        other => other.clone(),
+                    })
+                    .collect()
+            })
+            .collect();
+        std::fs::write(
+            dir.join(format!("{name}.csv")),
+            ekos_lakehouse_etl_verify::write_pg_csv(&header, &rows),
+        )?;
+        out.push(json!({"table": name, "database": db, "rows": s.rows.len(), "written": true}));
+    }
+    for (db, stmts) in create {
+        let dir = o.out.join("tables").join(&db);
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(
+            dir.join("create.sql"),
+            "-- EKOS RFC 0284: relations the jobs read that no sandbox database defines, with the generated columns.\n"
+                .to_string()
+                + &stmts.join("\n")
+                + "\n",
+        )?;
+    }
+    Ok(json!({"tables": out, "unplaced_columns": unplaced}))
 }
 
 #[cfg(test)]

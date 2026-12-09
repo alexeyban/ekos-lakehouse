@@ -83,6 +83,19 @@ fn values_normalize_across_engines() {
     assert_eq!(normalize(Some("12.50")), Some("12.5".into()));
     assert_eq!(normalize(Some("3.000")), Some("3".into()));
     assert_eq!(normalize(Some("t")), Some("true".into()));
+    // A timestamptz in a UTC session is the naive timestamp; another offset is another instant.
+    assert_eq!(
+        normalize(Some("2024-01-15 10:30:00+00")),
+        Some("2024-01-15 10:30:00".into())
+    );
+    assert_eq!(
+        normalize(Some("2024-01-15 00:00:00+00:00")),
+        Some("2024-01-15".into())
+    );
+    assert_eq!(
+        normalize(Some("2024-01-15 10:30:00+02")),
+        Some("2024-01-15 10:30:00+02".into())
+    );
     assert_eq!(
         normalize(Some("2026-11-22 16:16:30.000")),
         Some("2026-11-22 16:16:30".into())

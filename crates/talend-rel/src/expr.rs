@@ -882,13 +882,18 @@ fn context_literal(v: &str, ty: KType) -> Expr {
         KType::Number | KType::BigNumber => Expr::num(v.trim()),
         KType::Boolean => Expr::bool(v.trim().eq_ignore_ascii_case("true")),
         // A date context's default (`yyyy-MM-dd HH:mm:ss`) is a timestamp, not text: date
-        // arithmetic over a text literal does not type-check in SQL.
-        KType::Date | KType::Timestamp if is_datetime_text(v) => Expr::Cast {
-            arg: Box::new(Expr::str(v.trim())),
-            to: KType::Timestamp,
-            length: -1,
-            precision: -1,
-        },
+        // arithmetic over a text literal does not type-check in SQL. The Studio stores it as
+        // `pattern;value` (EKOS RFC 0284: oVirt's `lastDayAggr`), the value after the `;`.
+        KType::Date | KType::Timestamp
+            if is_datetime_text(v.split_once(';').map_or(v, |(_, x)| x)) =>
+        {
+            Expr::Cast {
+                arg: Box::new(Expr::str(v.split_once(';').map_or(v, |(_, x)| x).trim())),
+                to: KType::Timestamp,
+                length: -1,
+                precision: -1,
+            }
+        }
         _ => Expr::str(v),
     }
 }
@@ -905,6 +910,11 @@ fn is_datetime_text(v: &str) -> bool {
         && digits(5..7)
         && b[7] == b'-'
         && digits(8..10);
+    // A fraction after the seconds (`…:47.000000`) is part of the value.
+    let b = match b.get(19) {
+        Some(b'.') if b.len() > 20 && b[20..].iter().all(u8::is_ascii_digit) => &b[..19],
+        _ => b,
+    };
     let time = match b.len() {
         10 => true,
         16 | 19 => {
@@ -974,6 +984,27 @@ pub fn is_exact(l: &Lowered) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_date_context_stored_with_its_pattern_is_a_timestamp() {
+        let cast = |v: &str| match context_literal(v, KType::Timestamp) {
+            Expr::Cast { arg, to, .. } => Some((*arg, to)),
+            _ => None,
+        };
+        assert_eq!(
+            cast("yyyy-MM-dd HH:mm:ss;2000-01-01 00:00:00"),
+            Some((Expr::str("2000-01-01 00:00:00"), KType::Timestamp))
+        );
+        assert_eq!(
+            cast("yyyy-MM-dd HH:mm:ss.SSSSSS;2011-07-03 12:46:47.000000"),
+            Some((Expr::str("2011-07-03 12:46:47.000000"), KType::Timestamp))
+        );
+        assert_eq!(
+            cast("2020-01-01 00:00:00"),
+            Some((Expr::str("2020-01-01 00:00:00"), KType::Timestamp))
+        );
+        assert_eq!(cast("not a date"), None);
+    }
 
     fn scope_lower(src: &str) -> Result<(Lowered, KType), Gap> {
         let column = |q: &str, c: &str| match (q, c) {

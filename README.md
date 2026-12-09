@@ -116,14 +116,18 @@ ekos-lakehouse lakehouse talend translate <project> --locale fr_FR   # the JVM l
 ekos-lakehouse lakehouse talend translate <project> --faithful jLoad   # no pattern recognition for this job
 ekos-lakehouse lakehouse talend translate <project> --allow-metered    # a paid model drafts the gaps (Ollama: no flag)
 ekos-lakehouse lakehouse talend report --talend-project <project>   # the latest translation, for the console
+ekos-lakehouse lakehouse talend build-inventory <project>   # per job: jar, classes, generated Java, or .item only
+ekos-lakehouse lakehouse talend plan-verify <project>       # a starting sandbox plan (jobs in tRunJob order)
 ekos-lakehouse lakehouse talend verify <project> --run <dir> --trino-url http://127.0.0.1:58110 --locale fr_FR
                                          # compare the models with what the project's own jobs wrote
 ```
 
-`verify` reads a run of `scripts/talend-sandbox/run.sh`, which executes the project's built jobs only in an
-isolated virtual machine (no route out, reverted to a clean snapshot before and after). The jobs are third-party
-code, never run on a developer machine. A plan's `runs` add a second run on changed inputs, which `verify`
-compares with each model's incremental build. See EKOS RFC 0268 phase 3 and `scripts/talend-sandbox/fixture-b.json`.
+`verify` reads a run of `scripts/talend-sandbox/run.py`, which executes the project's jobs on Linux in a Docker
+sandbox with no route out (EKOS RFC 0284; `run.sh` runs the same jobs in the Windows VM of RFC 0268 phase 3). The
+jobs are third-party code, never run on a developer machine. They are built without the Studio when the project
+ships jars or the Java its Studio generated; a project of `.item` files only goes through the Studio's own code
+generator, run headless (`codegen.py`). A plan's `runs` add a second run on changed inputs, which `verify`
+compares with each model's incremental build. See [docs/talend-verify.md](docs/talend-verify.md).
 
 Generic JDBC components (`tJDBCInput`, `tJDBCOutput`, `tJDBCRow`) read the engine from their URL or driver class;
 a URL taken from a context variable's default makes the model `rewritten`, with a note that a run can pass

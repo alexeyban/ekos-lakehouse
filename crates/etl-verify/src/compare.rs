@@ -31,6 +31,16 @@ pub fn normalize(v: Option<&str>) -> Option<String> {
             t.to_string()
         });
     }
+    // A `timestamptz` printed in a UTC session (`… 10:30:00+00`, EKOS RFC 0284: oVirt's history
+    // tables) is the naive timestamp the other side has; any other offset is another instant and
+    // is left as written.
+    let v = if is_timestamp(v) {
+        v.strip_suffix("+00:00")
+            .or_else(|| v.strip_suffix("+00"))
+            .unwrap_or(v)
+    } else {
+        v
+    };
     // A date and the timestamp of its midnight are one value: `date` in one engine, `timestamp`
     // in the other.
     if is_timestamp(v) {

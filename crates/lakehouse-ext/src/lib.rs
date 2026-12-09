@@ -40,6 +40,7 @@ pub mod source_oracle;
 pub mod spec;
 pub mod sync;
 pub mod talend_cmd;
+pub mod talend_plan;
 pub mod verify_run;
 pub mod workflow;
 pub mod writer_warnings;
@@ -567,11 +568,24 @@ impl EkosExtension for LakehouseExtension {
                             clap::Command::new("gen-inputs")
                                 .about("Write a project's input files again from rows generated from its jobs' IR: every filter's boundary, every join's hit and miss, the traps of each type (EKOS RFC 0281)")
                                 .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
-                                .arg(clap::Arg::new("like").long("like").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The inputs as the sandbox plan names them: each file a job reads is generated again under the same name, other files are copied"))
+                                .arg(clap::Arg::new("like").long("like").value_name("DIR").required_unless_present("catalog").value_parser(clap::value_parser!(std::path::PathBuf)).help("The inputs as the sandbox plan names them: each file a job reads is generated again under the same name, other files are copied"))
+                                .arg(clap::Arg::new("catalog").long("catalog").value_name("FILE").value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox databases' relations (scripts/talend-sandbox/run.py --catalog): every table the jobs read and do not write gets rows in <out>/tables/<database>/ (EKOS RFC 0284)"))
+                                .arg(clap::Arg::new("create-in").long("create-in").value_name("DATABASE").requires("catalog").help("The sandbox database a relation no catalog database holds is created in, by <out>/tables/<database>/create.sql"))
                                 .arg(clap::Arg::new("out").long("out").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("Where the files go, in the same layout, with generated.json"))
                                 .arg(clap::Arg::new("max-rows").long("max-rows").value_name("N").value_parser(clap::value_parser!(usize)).default_value("500").help("At most this many rows per source; probes past it are listed"))
                                 .arg(clap::Arg::new("locale").long("locale").value_name("TAG").help("As for translate"))
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("build-inventory")
+                                .about("Per job, how the Linux runner would build it: a jar the Studio built, unpackaged classes, the Java the Studio generated, or not without the Studio (EKOS RFC 0284); nothing is built")
+                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("plan-verify")
+                                .about("Print a starting sandbox plan for a project: its jobs in the order their tRunJob calls run them, the databases, inputs and context defaults they name (EKOS RFC 0284); nothing is run")
+                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name")),
                         )
                         .subcommand(
                             clap::Command::new("report")
@@ -1418,6 +1432,9 @@ impl EkosExtension for LakehouseExtension {
             // Reaches a Trino and reads a sandbox run's output.
             ("lakehouse talend verify", Class::External, false),
             ("lakehouse talend gen-inputs", Class::Local, false),
+            // EKOS RFC 0284: read the project's files (redacted); print.
+            ("lakehouse talend build-inventory", Class::Read, false),
+            ("lakehouse talend plan-verify", Class::Read, false),
             // Reads the source files and the deployed plan, plans on Trino, branches the
             // repository. No model call.
             ("lakehouse talend translate", Class::External, false),
@@ -1805,6 +1822,15 @@ impl EkosExtension for LakehouseExtension {
                 let settings = settings::load_with(ctx.config, engines)?;
                 match p.subcommand() {
                     Some(("scan", m)) => talend_cmd::scan(ctx, m.get_flag("json")),
+                    Some(("build-inventory", m)) => talend_plan::build_inventory(
+                        ctx,
+                        m.get_one::<String>("talend-project").expect("required"),
+                        m.get_flag("json"),
+                    ),
+                    Some(("plan-verify", m)) => talend_plan::plan_verify(
+                        ctx,
+                        m.get_one::<String>("talend-project").expect("required"),
+                    ),
                     Some(("gen-inputs", m)) => talend_cmd::gen_inputs(
                         ctx,
                         &talend_cmd::GenInputsOptions {
@@ -1812,9 +1838,13 @@ impl EkosExtension for LakehouseExtension {
                                 .get_one::<String>("talend-project")
                                 .expect("required")
                                 .clone(),
-                            like: ctx
-                                .invoked_from
-                                .join(m.get_one::<std::path::PathBuf>("like").expect("required")),
+                            like: m
+                                .get_one::<std::path::PathBuf>("like")
+                                .map(|l| ctx.invoked_from.join(l)),
+                            catalog: m
+                                .get_one::<std::path::PathBuf>("catalog")
+                                .map(|c| ctx.invoked_from.join(c)),
+                            create_in: m.get_one::<String>("create-in").cloned(),
                             out: ctx
                                 .invoked_from
                                 .join(m.get_one::<std::path::PathBuf>("out").expect("required")),

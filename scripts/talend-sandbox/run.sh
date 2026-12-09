@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # EKOS RFC 0268 phase 3: run a Talend project's built jobs in the sandbox VM and bring back the tables
-# they wrote. The jobs are third-party code: they go only to the VM, which has no route out, and the VM
+# they wrote. RFC 0284: run.py runs the same payload on Linux, in Docker; this VM path stays for a
+# job that needs Windows. The jobs are third-party code: they go only to the VM, which has no route out, and the VM
 # is reverted to its clean snapshot before and after the run.
 #
 #   run.sh <project-root> <plan.json> <out-dir>
@@ -26,53 +27,16 @@ domain="${EKOS_SANDBOX_DOMAIN:-win11}"
 snapshot="${EKOS_SANDBOX_SNAPSHOT:-ekos-sandbox-clean}"
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=8)
 
-project="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["project"])' "$plan")"
 stage="$(mktemp -d)"
 cleanup() {
   rm -r -- "$stage"
 }
 trap cleanup EXIT
 
-# The payload: each job's built jar, the project's libraries, the files the plan names.
-mkdir -p "$stage/payload/jobs" "$stage/payload/lib" "$stage/payload/project"
-find "$root/$project/poms/jobs" -path '*/target/*.jar' ! -name classpath.jar -exec cp {} "$stage/payload/jobs/" \;
-cp "$root/$project/temp/lib/"*.jar "$stage/payload/lib/"
-find "$root/$project/poms/code" -path '*/target/*.jar' -exec cp {} "$stage/payload/lib/" \;
-# A job the build compiled but did not package: its own classes, zipped (nothing is compiled here). The
-# libraries the plan names from the Talend Studio the project was built with (EKOS_TALEND_STUDIO).
-python3 - "$root/$project/poms/jobs" "$stage/payload" "$plan" "${EKOS_TALEND_STUDIO:-}" <<'PY'
-import json, pathlib, shutil, sys, zipfile
-jobs, payload, plan, studio = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), json.load(open(sys.argv[3])), sys.argv[4]
-origins = []
-for classes in sorted(jobs.glob("**/target/classes")):
-    target = classes.parent
-    if any(j.name != "classpath.jar" for j in target.glob("*.jar")):
-        continue
-    name = target.parent.name.replace(".", "_") + ".jar"
-    with zipfile.ZipFile(payload / "jobs" / name, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in sorted(classes.rglob("*")):
-            if f.is_file():
-                z.write(f, f.relative_to(classes).as_posix())
-    origins.append({"jar": name, "from": "target/classes of " + target.parent.name, "why": "the build compiled the job but did not package it"})
-wanted = plan.get("studio_libs", [])
-if wanted and not studio:
-    sys.exit("the plan names Studio libraries: set EKOS_TALEND_STUDIO to the Talend Studio install")
-for pattern in wanted:
-    found = sorted(pathlib.Path(studio).glob("plugins/*/lib/" + pattern)) + sorted(pathlib.Path(studio).glob("configuration/.m2/repository/**/" + pattern))
-    if not found:
-        sys.exit(f"no {pattern} under {studio}")
-    shutil.copy2(found[0], payload / "lib" / found[0].name)
-    origins.append({"jar": found[0].name, "from": "Talend Studio: " + str(found[0].relative_to(studio)), "why": "a library the job's pom names that the project's temp/lib does not hold"})
-(payload / "origins.json").write_text(json.dumps(origins, indent=1))
-PY
-python3 - "$plan" "$root" "$stage/payload/project" <<'PY'
-import json, shutil, sys, pathlib
-plan, root, dest = json.load(open(sys.argv[1])), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
-for rel in plan["sql"] + [i["from"] for i in plan["inputs"]]:
-    src, dst = root / rel, dest / rel
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst)
-PY
+# The payload: each plan job's jar (built, packaged from its classes, or compiled from the Java
+# the Studio generated), the libraries, the files the plan names — build.py, as the Linux runner
+# (run.py) builds it. EKOS_TALEND_STUDIO: the Talend Studio for the plan's `studio_libs`.
+python3 "$here/build.py" "$root" "$plan" "$stage/payload"
 # A later run's inputs: run 1's, with the plan's edits made here (the fixture is never changed).
 python3 - "$plan" "$stage/payload" <<'PY'
 import json, shutil, sys, pathlib

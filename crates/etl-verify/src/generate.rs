@@ -72,6 +72,10 @@ pub struct GenOptions {
     /// 0282: a translation planned without the database's catalog types a `bigint` money column
     /// as a decimal, and a generated `1.5` is then refused by the table).
     pub types: Vec<(SourceId, String, KType)>,
+    /// Columns the job's own schema declares not nullable (EKOS RFC 0284: oVirt's
+    /// `storage_domain_type`, a Java `Short`): no null is generated for them. The source cannot
+    /// hold one, and the job dies unboxing it, so the trap would test nothing the translation does.
+    pub not_null: Vec<(SourceId, String)>,
 }
 
 impl Default for GenOptions {
@@ -80,6 +84,7 @@ impl Default for GenOptions {
             max_rows: 500,
             date_only: Vec::new(),
             types: Vec::new(),
+            not_null: Vec::new(),
         }
     }
 }
@@ -174,7 +179,14 @@ pub fn generate(irs: &[Ir], options: &GenOptions) -> Dataset {
     }
     for sid in &order {
         for f in &columns[sid] {
+            let not_null = options
+                .not_null
+                .iter()
+                .any(|(s, c)| s == sid && c.eq_ignore_ascii_case(&f.name));
             for (value, why) in traps(f) {
+                if value.is_none() && not_null {
+                    continue;
+                }
                 probes.push(Probe {
                     changes: vec![(sid.clone(), vec![(f.name.clone(), value)])],
                     purpose: format!("{sid}.{}: {why}", f.name),
@@ -921,6 +933,9 @@ fn key_values(f: &Field, k: usize) -> [String; 3] {
     }
 }
 
+/// The longest declared length the generator writes a value at; past it a length means "no limit".
+const MAX_DECLARED_LENGTH: i32 = 65_535;
+
 /// The known traps of a column's type, each with why.
 fn traps(f: &Field) -> Vec<(Option<String>, String)> {
     if f.name == "$path" {
@@ -935,7 +950,9 @@ fn traps(f: &Field) -> Vec<(Option<String>, String)> {
             ));
             out.push((Some(" A1 ".into()), "leading and trailing space".into()));
             out.push((Some(fit("Ünïcødé ✓", f)), "non-ASCII text".into()));
-            if f.length > 0 {
+            // Talend writes `Integer.MAX_VALUE` (2147483647) for "no limit" (EKOS RFC 0284: oVirt):
+            // a length past any real column's is no length.
+            if f.length > 0 && f.length <= MAX_DECLARED_LENGTH {
                 out.push((
                     Some("x".repeat(f.length as usize)),
                     "at the declared length".into(),
@@ -995,6 +1012,22 @@ fn traps(f: &Field) -> Vec<(Option<String>, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_length_meaning_no_limit_gets_no_value_at_the_length() {
+        let longest = |length: i32| {
+            let mut f = Field::new("c", KType::String);
+            f.length = length;
+            traps(&f)
+                .into_iter()
+                .filter_map(|(v, _)| v.map(|v| v.len()))
+                .max()
+                .unwrap_or(0)
+        };
+        assert_eq!(longest(4000), 4000);
+        // Talend's "no limit" (EKOS RFC 0284: oVirt's schemas) once made a 2 GB value.
+        assert!(longest(i32::MAX) < 100);
+    }
 
     #[test]
     fn day_arithmetic_crosses_months_and_leap_days() {

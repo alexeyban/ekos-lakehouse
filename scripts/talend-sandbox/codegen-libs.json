@@ -1,0 +1,39 @@
+{
+  "about": "EKOS RFC 0284 §5: for codegen.py, each jar the Studio's library check asks for (by its own name) and the talend-libs.lock file placed for it. The generator only checks that a library is present; none is compiled into the Java it writes, and the jobs run with the plan's libraries.",
+  "jars": {
+    "postgresql-42.2.14.jar": {
+      "lock": "org.postgresql:postgresql:42.2.14"
+    },
+    "postgresql-8.4-703.jdbc4.jar": {
+      "lock": "postgresql:postgresql:8.4-702.jdbc4",
+      "why": "Maven Central has no 8.4-703 build (Talend's repository does); the 8.4-702 build stands in for the presence check only"
+    },
+    "trove.jar": {
+      "lock": "trove:trove:1.0.2",
+      "why": "Talend's trove.jar is byte-identical to trove 1.0.2 (same SHA-256 as fixture B's copy)"
+    },
+    "jboss-marshalling-river-2.0.12.Final.jar": {
+      "lock": "org.jboss.marshalling:jboss-marshalling-river:2.0.12.Final",
+      "as": "mvn:org.jboss.marshalling/jboss-marshalling-river/2.0.12.Final",
+      "why": "the Studio adds this jar's coordinates to its index only during a logged-on run; stated here as it writes them"
+    },
+    "ini4j-0.5.1.jar": {
+      "lock": "org.ini4j:ini4j:0.5.1"
+    },
+    "commons-math3-3.6.1.jar": {
+      "lock": "org.apache.commons:commons-math3:3.6.1"
+    },
+    "xmlbeans-3.1.0.jar": {
+      "lock": "org.apache.xmlbeans:xmlbeans:3.1.0"
+    },
+    "SparseBitSet-1.2.jar": {
+      "lock": "com.zaxxer:SparseBitSet:1.2"
+    },
+    "commons-collections4-4.4.jar": {
+      "lock": "org.apache.commons:commons-collections4:4.4"
+    },
+    "curvesapi-1.06.jar": {
+      "lock": "com.github.virtuald:curvesapi:1.06"
+    }
+  }
+}

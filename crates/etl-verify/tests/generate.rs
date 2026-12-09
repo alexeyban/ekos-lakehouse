@@ -236,6 +236,37 @@ fn the_same_ir_gives_the_same_rows_and_the_cap_lists_what_it_cut() {
 }
 
 #[test]
+fn a_column_the_job_declares_not_nullable_gets_no_null() {
+    let orders = SourceId {
+        schema: Some("s".into()),
+        table: "orders".into(),
+    };
+    let nulls = |d: &ekos_lakehouse_etl_verify::generate::Dataset, col: &str| {
+        let s = d.sources.iter().find(|s| s.source == orders).unwrap();
+        let i = s.columns.iter().position(|c| c.name == col).unwrap();
+        s.rows.iter().filter(|r| r[i].is_none()).count()
+    };
+    let all = generate(&[ir()], &GenOptions::default());
+    let first = all
+        .sources
+        .iter()
+        .find(|s| s.source == orders)
+        .unwrap()
+        .columns[0]
+        .name
+        .clone();
+    assert!(nulls(&all, &first) > 0);
+    let kept = generate(
+        &[ir()],
+        &GenOptions {
+            not_null: vec![(orders.clone(), first.clone())],
+            ..Default::default()
+        },
+    );
+    assert_eq!(nulls(&kept, &first), 0);
+}
+
+#[test]
 fn a_source_query_that_is_not_plain_columns_is_untraced() {
     let mut ir = ir();
     if let Op::Source {

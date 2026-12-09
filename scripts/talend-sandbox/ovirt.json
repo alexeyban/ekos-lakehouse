@@ -1,0 +1,183 @@
+{
+  "about": "EKOS RFC 0284: oVirt DWH (the history ETL) on Linux. Every value here that the project does not state is a sandbox setting, recorded in the run's manifest.",
+  "project": "tos_project",
+  "package": "ovirt_engine_dwh",
+  "sources": "etl_export/src/main/java",
+  "resources": "etl_export/src/main/resources",
+  "sources_why": "the project commits the Java its Studio generated (etl_export) and builds it with ant + javac (ovirt-engine-dwh/historyETL/build.xml, release 11)",
+  "library_sources": [
+    "ovirt-engine-dwh/advancedPersistentLookupLib/src/main/java",
+    "ovirt-engine-dwh/etltermination/src/main/java"
+  ],
+  "java_release": "11",
+  "studio_libs": [
+    "dom4j-2.1.3.jar",
+    "commons-collections-3.2.2.jar",
+    "jackson-core-2.11.4.jar",
+    "jackson-databind-2.11.4.jar",
+    "jackson-annotations-2.11.4.jar"
+  ],
+  "studio_libs_why": "packaging/bin/dwh-classpath.sh takes dom4j, commons-collections and Jackson from the OS; the Talend Studio 8.0.1 holds them",
+  "libs": [
+    "org.postgresql:postgresql:42.2.14"
+  ],
+  "libs_why": "the PostgreSQL driver, also from the OS in dwh-classpath.sh; the Studio has none",
+  "timezone": "UTC",
+  "databases": [
+    {
+      "name": "ovirt_engine_history",
+      "schemas": [
+        "public"
+      ],
+      "sql": [
+        "packaging/dbscripts/common_sp.sql",
+        "packaging/dbscripts/create_tables.sql",
+        "packaging/dbscripts/upgrade/pre_upgrade/add_comment_col_to_schema_version.sql",
+        "packaging/dbscripts/upgrade/pre_upgrade/add_function_to_update_enum_table.sql",
+        "packaging/dbscripts/upgrade/pre_upgrade/changed_len_of_installed_by.sql",
+        "packaging/dbscripts/upgrade/pre_upgrade/set_default_lang_code.sql",
+        "packaging/dbscripts/upgrade/pre_upgrade/set_etl_minimal_version.sql",
+        "packaging/dbscripts/insert_data.sql",
+        "packaging/dbscripts/insert_timekeeping_values.sql",
+        "packaging/dbscripts/insert_enum_values.sql",
+        "packaging/dbscripts/insert_calendar_table_values.sql",
+        "packaging/dbscripts/upgrade/03_01_0000_set_version.sql",
+        "packaging/dbscripts/upgrade/03_02_0000_set_version.sql",
+        "packaging/dbscripts/upgrade/03_02_0010_add_vm_users_usage_tables.sql",
+        "packaging/dbscripts/upgrade/03_02_0020_add_storage_domain_status_columns.sql",
+        "packaging/dbscripts/upgrade/03_02_0030_drop_auto_suspend_column.sql",
+        "packaging/dbscripts/upgrade/03_02_0040_add_more_reports_enum_values.sql",
+        "packaging/dbscripts/upgrade/03_02_0050_add_function_to_update_enum_table.sql",
+        "packaging/dbscripts/upgrade/03_02_0060_updated_enums.sql",
+        "packaging/dbscripts/upgrade/03_02_0070_changed_vm_ip_column_to_text.sql",
+        "packaging/dbscripts/upgrade/03_02_0080_added_missing_os_enums.sql",
+        "packaging/dbscripts/upgrade/03_02_0090_updated_enums.sql",
+        "packaging/dbscripts/upgrade/03_03_0010_add_vm_client_ip.sql",
+        "packaging/dbscripts/upgrade/03_03_0020_add_pool_info.sql",
+        "packaging/dbscripts/upgrade/03_03_0030_change_vm_disks_tables.sql",
+        "packaging/dbscripts/upgrade/03_03_0040_add_vm_guest_user_login_info.sql",
+        "packaging/dbscripts/upgrade/03_03_0050_changed_users_vm_ip_column_to_text.sql",
+        "packaging/dbscripts/upgrade/03_04_0010_add_ksm_shared_mem.sql",
+        "packaging/dbscripts/upgrade/03_04_0020_add_vm_created_by.sql",
+        "packaging/dbscripts/upgrade/03_04_0030_drop_storage_pool_type.sql",
+        "packaging/dbscripts/upgrade/03_04_0040_drop_ad_domain_from_vm_configuration.sql",
+        "packaging/dbscripts/upgrade/03_04_0050_updated_enums.sql",
+        "packaging/dbscripts/upgrade/03_04_0060_added_missing_os_enums.sql",
+        "packaging/dbscripts/upgrade/03_04_0070_update_mem_shared_to_mb.sql",
+        "packaging/dbscripts/upgrade/03_04_0080_updated_enums.sql",
+        "packaging/dbscripts/upgrade/03_05_0010_add_HourlyAggFailed.sql",
+        "packaging/dbscripts/upgrade/03_05_0020_update_cpu_usage_percent.sql",
+        "packaging/dbscripts/upgrade/03_05_0030_add_users_history_table.sql",
+        "packaging/dbscripts/upgrade/03_05_0040_change_network_name_column.sql",
+        "packaging/dbscripts/upgrade/03_05_0050_updated_users_history_table_external_id.sql",
+        "packaging/dbscripts/upgrade/03_05_0060_updated_insert_calendar_table_values_script.sql",
+        "packaging/dbscripts/upgrade/03_05_0070_updated_history_id_to_bigint.sql",
+        "packaging/dbscripts/upgrade/03_06_0010_drop_pm_ip_address_from_host_configuration.sql",
+        "packaging/dbscripts/upgrade/03_06_0020_added_transmitted_and_received_totals.sql",
+        "packaging/dbscripts/upgrade/03_06_0030_added_host_hardware_details.sql",
+        "packaging/dbscripts/upgrade/03_06_0040_added_vm_buffered_cached_memory.sql",
+        "packaging/dbscripts/upgrade/03_06_0050_update_buffered_cached_memory_to_bigint.sql",
+        "packaging/dbscripts/upgrade/03_06_0060_remove_fk_to_users_table.sql",
+        "packaging/dbscripts/upgrade/04_00_0010_drop_disks_vm_map_table.sql",
+        "packaging/dbscripts/upgrade/04_00_0020_drop_datacenter_statistics_tables.sql",
+        "packaging/dbscripts/upgrade/04_00_0030_added_index_to_vm_disks_usage_tables.sql",
+        "packaging/dbscripts/upgrade/04_00_0040_drop_all_history_db_foreign_keys.sql",
+        "packaging/dbscripts/upgrade/04_01_0010_added_seconds_in_status_to_sample_tables.sql",
+        "packaging/dbscripts/upgrade/04_02_0010_updated_vm_template_name_length.sql",
+        "packaging/dbscripts/upgrade/04_02_0020__updated_vm_interface_history_id_to_bigint.sql",
+        "packaging/dbscripts/upgrade/04_03_0010_update_network_name_length.sql",
+        "packaging/dbscripts/upgrade/04_03_0020_update_rx_tx_rate_percition.sql",
+        "packaging/dbscripts/upgrade/04_04_0010_add_storage_and_storage_domain_enums.sql",
+        "packaging/dbscripts/upgrade/04_04_0020_added_vm_disk_read_write_ops.sql",
+        "packaging/dbscripts/upgrade/04_04_0030_update_vm_disk_read_write_ops_to_bigint.sql",
+        "packaging/dbscripts/upgrade/04_04_0040_added_host_count_threads_as_cores.sql",
+        "packaging/dbscripts/upgrade/04_04_0050_added_interface_rx_and_tx_drop.sql",
+        "packaging/dbscripts/upgrade/04_04_0060_added_number_of_threads.sql",
+        "packaging/dbscripts/upgrade/04_04_0070_updated_calendar_table_year_script.sql",
+        "packaging/dbscripts/upgrade/04_04_0080_update_vm_disk_read_write_rate_to_bigint.sql",
+        "packaging/dbscripts/upgrade/04_05_0010_update_interface_statistics_types.sql",
+        "packaging/dbscripts/upgrade/04_05_0020_update_vm_disk_read_write_ops_statistics.sql",
+        "packaging/dbscripts/upgrade/post_upgrade/0010_change_enum_lang_code.sql",
+        "packaging/dbscripts/create_functions.sql",
+        "packaging/dbscripts/create_sp.sql",
+        "packaging/dbscripts/create_views_3_6.sql",
+        "packaging/dbscripts/create_views_4_0.sql",
+        "packaging/dbscripts/create_views_4_1.sql",
+        "packaging/dbscripts/create_views_4_2.sql",
+        "packaging/dbscripts/create_views_4_3.sql",
+        "packaging/dbscripts/create_views_4_4.sql",
+        "packaging/dbscripts/create_views_4_5.sql",
+        "packaging/dbscripts/create_reports_views.sql",
+        "@plan/ovirt-history-seed.sql"
+      ],
+      "dump": true,
+      "why": "the history database from the project's own scripts, in the order ovirt-engine's dbfunc-common.sh applies a fresh schema (that file is in ovirt-engine): common procedures, tables, pre-upgrade scripts, the seed data (its init hook), upgrades in order, post-upgrade, functions, views by version",
+      "drop_constraints": true,
+      "drop_constraints_why": "generated rows carry traps (a null id, a duplicate key): with the history tables' keys and NOT NULLs the job's batch rolls back and nothing reaches the output to compare; each one dropped is listed in the manifest (RFC 0282's option)"
+    },
+    {
+      "name": "engine",
+      "schemas": [
+        "public"
+      ],
+      "sql": [
+        "@plan/ovirt-engine-seed.sql"
+      ],
+      "dump": true,
+      "why": "the engine database: only the relations the jobs read, as tables, created and filled by the run's `load` (EKOS RFC 0284 Decision 2: the real views live in ovirt-engine); the engine-side state the jobs read by name (heartbeat, versions, the DWH's identity) is seeded by ovirt-engine-seed.sql beside this plan, each row with the query that reads it"
+    }
+  ],
+  "context_params": {
+    "ovirtEngineDbJdbcConnection": "jdbc:postgresql://localhost:5432/engine?stringtype=unspecified",
+    "ovirtEngineHistoryDbJdbcConnection": "jdbc:postgresql://localhost:5432/ovirt_engine_history?stringtype=unspecified",
+    "ovirtEngineDbUser": "postgres",
+    "ovirtEngineHistoryDbUser": "postgres"
+  },
+  "context_params_why": "the project's defaults, stated so the run does not depend on a context file; the sandbox database trusts its network",
+  "jobs": [
+    "MinimalVersionCheck",
+    "SampleTimeKeepingJob",
+    "HourlyTimeKeepingJob",
+    "DailyTimeKeepingJob"
+  ],
+  "order_from": "one pass of HistoryETL: its version check, then ParallelRun's loop bodies once each (sampling, hourly and daily aggregation); DeleteTimeKeepingJob deletes old history and is left out",
+  "inputs": [],
+  "runs": [
+    {
+      "name": "r1"
+    }
+  ],
+  "job_timeout": 300,
+  "job_timeout_why": "a failing oVirt job waits in its error path (tSleep); five minutes is far past a passing job's time",
+  "closing_sleep": {
+    "DailyTimeKeepingJob": {
+      "component": "tJava_1",
+      "after_seconds": 60
+    },
+    "HourlyTimeKeepingJob": {
+      "component": "tJava_1",
+      "after_seconds": 60
+    },
+    "SampleTimeKeepingJob": {
+      "component": "tJava_4",
+      "after_seconds": 30
+    }
+  },
+  "closing_sleep_why": "a time-keeping job is one pass of HistoryETL's loop: after its work and commit, its post-job sleeps until the next period (DailyTimeKeepingJob's tJava_1 sleeps until the next midnight). After the stated time the runner reads the JVM's thread dump and stops the job only if its main thread sleeps in that component",
+  "calls": {
+    "SampleTimeKeepingJob": [
+      "SampleRunJobs",
+      "ConfigurationSync",
+      "StatisticsSync",
+      "HostConfigCheck",
+      "OsEnumUpdate"
+    ],
+    "HourlyTimeKeepingJob": [
+      "AggregationToHourly"
+    ],
+    "DailyTimeKeepingJob": [
+      "AggregationToDaily"
+    ]
+  },
+  "calls_why": "the jobs each entry runs in its own JVM through tRunJob (SampleTimeKeepingJob \u2192 SampleRunJobs \u2192 ConfigurationSync, StatisticsSync, HostConfigCheck, OsEnumUpdate), from the projects' tRunJob calls"
+}

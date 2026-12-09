@@ -10,6 +10,43 @@ pub use ekos_lakehouse_etl_verify::compare::*;
 pub use ekos_lakehouse_etl_verify::files::*;
 
 /// The relational IR of every latest job, expanded (joblets inlined): what the test-data generator
+/// The synthetic bronze plans a project is translated against when no deployed plan is given
+/// (moved from `corpus-eval` for `talend verify`, EKOS RFC 0284): one lakehouse source per engine
+/// the jobs read, holding every table their SQL inputs read and no job writes, with the columns
+/// they read.
+pub fn synthetic_plans(p: &Project) -> ekos_lakehouse_etl_dbt::synth::Synth {
+    use ekos_lakehouse_etl_dbt::synth::{Sources, key};
+    let mut reads = Sources::default();
+    for job in p.jobs.iter().filter(|j| j.latest) {
+        let l = ekos_lakehouse_talend_rel::lower_job(&p.expand(job).job, &p.routines, &NoCatalog);
+        for n in &l.ir.nodes {
+            match &n.op {
+                Op::Sink { sink } => {
+                    reads
+                        .written
+                        .insert(key(sink.target.schema.as_deref(), &sink.target.table));
+                }
+                Op::Source {
+                    query: SourceQuery::Sql { tables, .. },
+                } => {
+                    for (t, engine) in tables.iter().filter_map(|t| {
+                        let e = t.connection.as_ref()?.engine().lakehouse()?;
+                        Some((t, e))
+                    }) {
+                        reads.add_read(
+                            engine,
+                            key(t.schema.as_deref(), &t.table),
+                            n.schema.iter().map(|f| (f.name.clone(), f.ty)),
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    reads.plans()
+}
+
 /// (`etl-verify::generate`, RFC 0281) reads.
 pub fn lowered_irs(project: &Project, options: &Options) -> Vec<ekos_lakehouse_etl_rel::Ir> {
     project

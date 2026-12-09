@@ -343,6 +343,21 @@ impl Harness<'_> {
                 checks.push(not(why.clone()));
                 continue;
             }
+            // Another writer of the same table that the translation left disabled (EKOS RFC 0284:
+            // oVirt's ConfigurationSync writes each configuration table from two outputs): the
+            // run's table holds that writer's rows too, which this model does not stand for.
+            if let Some(other) = self
+                .targets
+                .iter()
+                .find(|o| o.model != m.model && !o.enabled && o.table.eq_ignore_ascii_case(&table))
+            {
+                checks.push(not(format!(
+                    "the table is also written by `{}`, which is disabled ({}): the run's table holds that writer's rows",
+                    other.model,
+                    other.disabled.chars().take(160).collect::<String>()
+                )));
+                continue;
+            }
             if let Some(j) = m
                 .jobs
                 .iter()

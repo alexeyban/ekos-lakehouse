@@ -479,7 +479,7 @@ struct PentahoLander<'a> {
 }
 
 /// A PostgreSQL type as the landed table's Trino type.
-fn trino_type_of_pg(t: &str) -> String {
+pub(crate) fn trino_type_of_pg(t: &str) -> String {
     let t = t.to_lowercase();
     let head = t.split('(').next().unwrap_or_default().trim();
     match head {
@@ -499,7 +499,7 @@ fn trino_type_of_pg(t: &str) -> String {
 }
 
 /// A PostgreSQL type as the generator's type.
-fn ktype_of_pg(t: &str) -> ekos_lakehouse_etl_expr::KType {
+pub(crate) fn ktype_of_pg(t: &str) -> ekos_lakehouse_etl_expr::KType {
     use ekos_lakehouse_etl_expr::KType;
     match trino_type_of_pg(t).split('(').next().unwrap_or_default() {
         "bigint" => KType::Integer,

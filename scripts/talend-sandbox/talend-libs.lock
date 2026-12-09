@@ -1,0 +1,20 @@
+# EKOS RFC 0284: libraries a project takes from its system rather than shipping them, pinned.
+# `group:artifact:version sha256`; fetched once from Maven Central by fetch-libs.sh into
+# EKOS_TALEND_LIBS (default ~/.cache/ekos-talend-libs), never during a build or a run.
+# A plan names what it needs in `libs`.
+#
+# oVirt DWH: its dwh-classpath.sh takes the driver from the OS; the Talend Studio has none
+# (it downloads drivers on demand). Same digest as fixture B's own copy; SHA-1 as Central publishes.
+org.postgresql:postgresql:42.2.14 48bbba05845b40bcce66ece3d7652153d27b5379d5ae90977b78eefd7c7a0287
+
+# The code generator's library check (codegen.py, RFC 0284 §5): files the Studio would download
+# on demand, mapped to its jar names by codegen-libs.json. The generator only checks presence.
+postgresql:postgresql:8.4-702.jdbc4 614727934086a416eaa23425ac5f57df937a258e6d327e6c23e9ff87b11fa138
+trove:trove:1.0.2 ad68a86cfd0255a2bc0525ce11ec49640caea7e34ff91eb89c3193dcccd77f05
+org.jboss.marshalling:jboss-marshalling-river:2.0.12.Final 7b922b611f76cf7ef7053ea77cf14a24cf4e5ee86c287eb3b35fea4d3d7f67ca
+org.ini4j:ini4j:0.5.1 1c0c86469cd3b928fda138d6bc0a69cdca3969a7a91c5483db84e657dc91336a
+org.apache.commons:commons-math3:3.6.1 1e56d7b058d28b65abd256b8458e3885b674c1d588fa43cd7d1cbb9c7ef2b308
+org.apache.xmlbeans:xmlbeans:3.1.0 a19ea1ec835a101165f7aa3c55427e81b5f2b187bfe7689a19277c51402620b0
+com.zaxxer:SparseBitSet:1.2 91e6b318c901a0f2dd1f6ce781d62474435ae627d22fbac9b21bbc39ffd804b6
+org.apache.commons:commons-collections4:4.4 1df8b9430b5c8ed143d7815e403e33ef5371b2400aadbe9bda0883762e0846d1
+com.github.virtuald:curvesapi:1.06 38bb45c99e6153260c19b97b99b6a7370a067de63344de6d1ea11922acaed86b

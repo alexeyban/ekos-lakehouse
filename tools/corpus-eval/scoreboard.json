@@ -8319,7 +8319,7 @@
           "enabled": 0
         }
       },
-      "questions": 32,
+      "questions": 28,
       "dbt_parse": "pass"
     },
     "talend/fixture-c/ACCOUNT4": {
@@ -8999,12 +8999,12 @@
       ],
       "models": {
         "gold": {
-          "total": 89,
+          "total": 90,
           "enabled": 9
         },
         "silver": {
-          "total": 155,
-          "enabled": 86
+          "total": 156,
+          "enabled": 87
         }
       },
       "rules": {
@@ -9013,8 +9013,8 @@
           "enabled": 4
         },
         "Chain": {
-          "total": 155,
-          "enabled": 86
+          "total": 156,
+          "enabled": 87
         },
         "Delete": {
           "total": 24,
@@ -9029,12 +9029,12 @@
           "enabled": 1
         },
         "Update": {
-          "total": 7,
+          "total": 8,
           "enabled": 3
         }
       },
       "gate_hits": 12,
-      "questions": 125,
+      "questions": 126,
       "dbt_parse": "pass"
     },
     "talend/packt-talend-cookbook/COOKBOOK": {

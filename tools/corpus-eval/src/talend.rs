@@ -4,11 +4,9 @@
 use crate::score::{GATES, Score, top};
 use crate::{panic_message, rootcause};
 use ekos_lakehouse_bronze::plan::Plan;
-use ekos_lakehouse_etl_dbt::synth::{Sources, Synth, key};
+use ekos_lakehouse_etl_dbt::synth::Synth;
 use ekos_lakehouse_etl_expr::Fidelity;
-use ekos_lakehouse_etl_rel::{NoCatalog, Op, SourceQuery};
 use ekos_lakehouse_talend_dbt::{Settings, translate};
-use ekos_lakehouse_talend_rel::lower_job;
 use ekos_talend::{PROJECT_MARKER, Project, ProjectFile, Role, read_project, role};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -92,35 +90,8 @@ pub fn projects(root: &Path) -> Vec<(String, Vec<ProjectFile>)> {
 }
 
 fn synthetic_plans(p: &Project) -> Synth {
-    let mut reads = Sources::default();
-    for job in p.jobs.iter().filter(|j| j.latest) {
-        let l = lower_job(&p.expand(job).job, &p.routines, &NoCatalog);
-        for n in &l.ir.nodes {
-            match &n.op {
-                Op::Sink { sink } => {
-                    reads
-                        .written
-                        .insert(key(sink.target.schema.as_deref(), &sink.target.table));
-                }
-                Op::Source {
-                    query: SourceQuery::Sql { tables, .. },
-                } => {
-                    for (t, engine) in tables.iter().filter_map(|t| {
-                        let e = t.connection.as_ref()?.engine().lakehouse()?;
-                        Some((t, e))
-                    }) {
-                        reads.add_read(
-                            engine,
-                            key(t.schema.as_deref(), &t.table),
-                            n.schema.iter().map(|f| (f.name.clone(), f.ty)),
-                        );
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    reads.plans()
+    // Shared with `talend verify` (EKOS RFC 0284).
+    ekos_lakehouse_talend_dbt::verify::synthetic_plans(p)
 }
 
 /// Read one project and count what was read.
