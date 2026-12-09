@@ -60,7 +60,7 @@ pub fn command() -> clap::Command {
         )
 }
 
-fn current_objects(ctx: &CommandContext<'_>) -> anyhow::Result<Vec<ekos_kir::KirObject>> {
+pub fn current_objects(ctx: &CommandContext<'_>) -> anyhow::Result<Vec<ekos_kir::KirObject>> {
     let store = crate::facts::open_store_waiting(ctx.config, ctx.cwd)?;
     let all = store.all_objects()?;
     Ok(ekos::commands::talend::current_only(
@@ -162,6 +162,30 @@ pub fn run(ctx: &CommandContext<'_>, m: &clap::ArgMatches, brand: &str) -> anyho
             else {
                 anyhow::bail!("the current translation of {project} has no job {job}");
             };
+            // EKOS RFC 0288 §2: an open blocking question stops its job's sign-off.
+            let blocking: Vec<String> = d["questions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|q| {
+                    q["job"] == job.as_str() && q["answer"].is_null() && q["blocking"] == true
+                })
+                .map(|q| {
+                    format!(
+                        "{} ({}): {}",
+                        q["item"].as_str().unwrap_or_default(),
+                        q["kind"].as_str().unwrap_or_default(),
+                        q["question"].as_str().unwrap_or_default()
+                    )
+                })
+                .collect();
+            if !blocking.is_empty() {
+                anyhow::bail!(
+                    "{job} has {} open blocking question(s); answer them first (`lakehouse migration answer`):\n  {}",
+                    blocking.len(),
+                    blocking.join("\n  ")
+                );
+            }
             let runs: Vec<String> = d["proof"]
                 .as_array()
                 .into_iter()

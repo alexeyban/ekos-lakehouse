@@ -241,7 +241,37 @@ pub fn pages() -> Vec<ConsolePage> {
         extraction_page(),
         pentaho_page(),
         talend_page(),
+        migration_page(),
     ]
+}
+
+/// EKOS RFC 0288: where each Talend project and Pentaho package stands in the migration workflow.
+fn migration_page() -> ConsolePage {
+    ConsolePage {
+        id: "migration",
+        title: "Migration",
+        description: "Each Talend project and Pentaho package, step by step: scan, assess, translate, \
+                      review, verify, evidence. A step that waits for a person says what to do; \
+                      answers and sign-offs are `lakehouse migration answer` / `sign-off`.",
+        panels: vec![Panel {
+            id: "projects",
+            title: "Projects",
+            command: vec!["lakehouse", "migrate", "status", "--json"],
+            view: View::Table {
+                rows: "/projects",
+                columns: vec![
+                    Column::new("/engine", "Engine"),
+                    Column::new("/project", "Project"),
+                    Column::badge("/state", "State"),
+                    Column::new("/step", "Step"),
+                    Column::new("/detail", "Detail"),
+                ],
+            },
+            empty: "No Talend project or Pentaho package under the workspace's sources.",
+            ..Default::default()
+        }],
+        ..Default::default()
+    }
 }
 
 /// EKOS RFC 0230: step 2 — the source-estate documentation, generated and published.
@@ -1495,7 +1525,8 @@ mod tests {
                 "marts",
                 "extraction",
                 "pentaho",
-                "talend"
+                "talend",
+                "migration"
             ]
         );
     }

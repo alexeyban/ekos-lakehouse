@@ -145,6 +145,16 @@ the sandbox captures one step's output rows and the verifier compares them with 
 built from ledger facts only, with a job proven by execution only when its verification run says so, plus
 `migration answer` and `migration sign-off` for a person's decisions. See [docs/evidence-pack.md](docs/evidence-pack.md).
 
+`lakehouse migrate run <talend|pentaho> <project>` (EKOS RFC 0288) is the whole workflow in one command:
+- **Steps:** it compiles the ledger, translates, writes the sandbox plan, verifies a sandbox run (`--run`) and
+  writes the evidence pack.
+- **Resuming:** every step's state comes from what already exists, so a rerun starts where it stopped.
+- **Stops:** it stops where a person has to act (a plan to review, a question that blocks sign-off), naming the
+  command.
+- **Where:** `migrate status` shows the same in the terminal, in the console's Migration tab, and to agents
+  (`ekos_migration_status`, `ekos_migration_evidence`).
+- **Public packs:** [docs/demos](docs/demos/README.md).
+
 Generic JDBC components (`tJDBCInput`, `tJDBCOutput`, `tJDBCRow`) read the engine from their URL or driver class;
 a URL taken from a context variable's default makes the model `rewritten`, with a note that a run can pass
 another. A custom routine called in an expression is inlined from its source when its body is guards, locals and

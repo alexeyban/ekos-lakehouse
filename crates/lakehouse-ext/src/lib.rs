@@ -28,6 +28,7 @@ pub mod mart_edit;
 pub mod mart_graph;
 pub mod mart_rows;
 pub mod marts;
+pub mod migrate_cmd;
 pub mod migration_cmd;
 pub mod migration_facts;
 pub mod monitor;
@@ -62,6 +63,9 @@ pub struct LakehouseExtension {
     /// The pipeline repository `ekos_dashboard_compile` reads, found when the tools are listed
     /// (the tool call itself is not handed the configuration).
     mcp_repo: std::sync::Arc<std::sync::OnceLock<std::path::PathBuf>>,
+    /// The configuration and workspace the migration tools read the current compile with.
+    mcp_ctx:
+        std::sync::Arc<std::sync::OnceLock<(ekos_compiler_core::EkosConfig, std::path::PathBuf)>>,
 }
 
 impl LakehouseExtension {
@@ -86,6 +90,7 @@ impl LakehouseExtension {
         Ok(Self {
             engines: self.engines.try_with(provider)?,
             mcp_repo: self.mcp_repo,
+            mcp_ctx: self.mcp_ctx,
         })
     }
 
@@ -113,6 +118,7 @@ impl EkosExtension for LakehouseExtension {
             let repo = settings::pipeline_base(&cwd, &config_path)
                 .join(s.pipeline_dir.as_deref().unwrap_or("pipeline"));
             let _ = self.mcp_repo.set(repo);
+            let _ = self.mcp_ctx.set((config.clone(), cwd.clone()));
         }
         vec![
             serde_json::json!({
@@ -146,6 +152,23 @@ impl EkosExtension for LakehouseExtension {
                 }}
             }),
             serde_json::json!({
+                "name": "ekos_migration_status",
+                "description": "EKOS Lakehouse (RFC 0288): where a Talend project or Pentaho package stands in the migration workflow — scan, assess, plan sources, translate, draft gaps, review, verify, evidence — each step done, needing attention, waiting for a person (with what to do) or pending, and the share of jobs proven by execution. Read-only: it cannot run a step, answer a question or sign off.",
+                "inputSchema": {"type": "object", "required": ["engine", "project"], "properties": {
+                    "engine": {"type": "string", "enum": ["talend", "pentaho"]},
+                    "project": {"type": "string", "description": "The Talend project or Pentaho package"}
+                }}
+            }),
+            serde_json::json!({
+                "name": "ekos_migration_evidence",
+                "description": "EKOS Lakehouse (RFC 0287): a migration's evidence pack as JSON, from ledger facts only — per job proven by execution / migrated, not proven / not migrated with why, the mapping of every component, questions and answers, every verification run per table (never a row value), findings, sign-offs. A job is proven only when the latest run of the current translation compared all its tables equal with the control passed. Read-only. `section` returns one part (verdicts, mapping, questions, proof, findings, reproduce).",
+                "inputSchema": {"type": "object", "required": ["engine", "project"], "properties": {
+                    "engine": {"type": "string", "enum": ["talend", "pentaho"]},
+                    "project": {"type": "string"},
+                    "section": {"type": "string", "description": "Only this section"}
+                }}
+            }),
+            serde_json::json!({
                 "name": "ekos_table_health",
                 "description": "EKOS Lakehouse: one table's health per layer with its evidence, recent runs, reconciliations (tiers, divergences, planted control) and schema changes. Read-only.",
                 "inputSchema": {"type": "object", "required": ["table"], "properties": {
@@ -164,6 +187,8 @@ impl EkosExtension for LakehouseExtension {
                 | "ekos_table_health"
                 | "ekos_pentaho_translation"
                 | "ekos_dashboard_health"
+                | "ekos_migration_status"
+                | "ekos_migration_evidence"
         )
     }
 
@@ -187,6 +212,42 @@ impl EkosExtension for LakehouseExtension {
                 )
             })()),
             "ekos_dashboard_health" => Some(dashboards::mcp_answer(ledger, args, late)),
+            "ekos_migration_status" | "ekos_migration_evidence" => Some((|| {
+                let engine = args["engine"].as_str().unwrap_or_default();
+                let project = args["project"].as_str().unwrap_or_default();
+                if !matches!(engine, "talend" | "pentaho") || project.is_empty() {
+                    anyhow::bail!("give engine (talend or pentaho) and project");
+                }
+                let objects = match self.mcp_ctx.get() {
+                    Some((config, cwd)) => {
+                        ekos::commands::talend::current_only(config, cwd, ledger.all_objects()?)
+                    }
+                    None => ledger.all_objects()?,
+                };
+                if name == "ekos_migration_status" {
+                    let state = self.mcp_ctx.get().map(|(c, cwd)| c.ekos_dir(cwd));
+                    return Ok(migrate_cmd::mcp_status(
+                        &objects,
+                        engine,
+                        project,
+                        state.as_deref(),
+                    ));
+                }
+                let d = evidence::build(
+                    &objects,
+                    &evidence::Input {
+                        engine,
+                        project,
+                        brand: "EKOS",
+                        with_source_text: false,
+                        dbt_results: None,
+                    },
+                )?;
+                Ok(match args["section"].as_str() {
+                    Some(sec) => serde_json::json!({"summary": d["summary"], sec: d[sec]}),
+                    None => d,
+                })
+            })()),
             dashboard_tool::NAME => Some(match self.mcp_repo.get() {
                 Some(repo) => dashboard_tool::answer(repo, args),
                 None => Err(anyhow::anyhow!(
@@ -622,6 +683,7 @@ impl EkosExtension for LakehouseExtension {
                         ),
                 )
                 .subcommand(migration_cmd::command())
+                .subcommand(migrate_cmd::command())
                 .subcommand(
                     clap::Command::new("pentaho")
                         .about("Pentaho packages into silver and gold dbt models (RFC 0200)")
@@ -1368,6 +1430,10 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse migration answer", Class::Review, false),
             ("lakehouse migration sign-off", Class::Review, false),
             ("lakehouse migration evidence", Class::Write, false),
+            // EKOS RFC 0288: status reads the ledger and the state directory; run compiles the
+            // ledger, translates, verifies on a throwaway Trino and writes the pack.
+            ("lakehouse migrate status", Class::Read, false),
+            ("lakehouse migrate run", Class::External, false),
             ("lakehouse tables", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
             ("lakehouse run", Class::External, false),
@@ -2023,6 +2089,10 @@ impl EkosExtension for LakehouseExtension {
                     }
                     other => anyhow::bail!("unknown talend command {other:?}"),
                 }
+            }
+            Some(("migrate", m)) => {
+                let settings = settings::load_with(ctx.config, engines)?;
+                migrate_cmd::run(ctx, m, &settings)
             }
             Some(("migration", m)) => {
                 let settings = settings::load_with(ctx.config, engines)?;
@@ -4313,7 +4383,7 @@ fn write_failed_draft(
 }
 
 /// The pipeline repository: `--out`, else `pipeline-dir` relative to the project.
-fn pipeline_dir(s: &settings::Settings, ctx: &CommandContext<'_>) -> std::path::PathBuf {
+pub(crate) fn pipeline_dir(s: &settings::Settings, ctx: &CommandContext<'_>) -> std::path::PathBuf {
     settings::pipeline_base(ctx.cwd, ctx.config_path)
         .join(s.pipeline_dir.as_deref().unwrap_or("pipeline"))
 }

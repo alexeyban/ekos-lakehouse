@@ -1,0 +1,17 @@
+{
+  "engine": "pentaho",
+  "facts_sha256": "e082def5c482ef228d76739c8141f20234b44f1cdcd958555aa127d7e2990e9e",
+  "files": [
+    {
+      "file": "evidence.html",
+      "sha256": "5de5d9b23a5138296f6ec877da6026277304977e320eb5b0412cfbf46504b411"
+    },
+    {
+      "file": "evidence.json",
+      "sha256": "c1b7df7b1f892865908ec2af584c01aa8a4e674c8bc33a561f9f74b37a6217dc"
+    }
+  ],
+  "pack_version": 1,
+  "project": "pentaho-kettle",
+  "translation": "d1c4522e8937"
+}

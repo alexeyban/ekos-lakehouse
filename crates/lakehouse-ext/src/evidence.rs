@@ -311,6 +311,12 @@ pub fn build(objects: &[KirObject], i: &Input<'_>) -> anyhow::Result<Value> {
             .filter(|q| s(&q["unit"]) == unit)
             .collect();
         let answered = qs.iter().filter(|q| answer_of(q).is_some()).count();
+        let blocking_open = qs
+            .iter()
+            .filter(|q| {
+                answer_of(q).is_none() && crate::migrate_cmd::is_blocking(i.engine, s(&q["kind"]))
+            })
+            .count();
         let (status, why) = if enabled.is_empty() {
             let mut gaps: BTreeSet<String> = n
                 .items
@@ -374,7 +380,7 @@ pub fn build(objects: &[KirObject], i: &Input<'_>) -> anyhow::Result<Value> {
         verdicts.push(json!({
             "job": unit, "status": status, "why": why,
             "models": models.len(), "enabled": enabled.len(),
-            "questions": qs.len(), "answered": answered, "sign_offs": signed,
+            "questions": qs.len(), "answered": answered, "blocking_open": blocking_open, "sign_offs": signed,
         }));
     }
 
@@ -459,6 +465,7 @@ pub fn build(objects: &[KirObject], i: &Input<'_>) -> anyhow::Result<Value> {
             let a = answer_of(q);
             json!({
                 "job": q["unit"], "item": q["item"], "kind": q["kind"], "question": q["question"],
+                "blocking": crate::migrate_cmd::is_blocking(i.engine, s(&q["kind"])),
                 "answer": a.map(|a| prop(a, "answer").clone()),
                 "by": a.map(|a| prop(a, "by").clone()), "at": a.map(|a| prop(a, "at").clone()),
             })
@@ -781,7 +788,11 @@ pub fn render_html(d: &Value) -> String {
             v["models"],
             v["enabled"],
             v["answered"],
-            v["questions"],
+            if v["blocking_open"].as_u64().unwrap_or(0) > 0 {
+                format!("{} ({} blocking open)", v["questions"], v["blocking_open"])
+            } else {
+                v["questions"].to_string()
+            },
             if signed.is_empty() { "—".into() } else { signed }
         ));
     }
