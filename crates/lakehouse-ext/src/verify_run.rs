@@ -93,6 +93,33 @@ pub struct Harness<'a> {
     pub prefix: &'a str,
     pub checking: &'a Checking<'a>,
     pub lander: &'a dyn Lander,
+    /// EKOS RFC 0287: each compared model's rows as dbt built them — count and the SHA-256 of
+    /// the compared columns, rows sorted — keyed `model` (run 1) or `model@r2`.
+    pub outputs: &'a std::cell::RefCell<BTreeMap<String, (usize, String)>>,
+}
+
+/// The SHA-256 of rows over `cols` of `header`: each row's values (null as `\u{1}`) joined by
+/// `\u{1f}`, rows sorted, joined by `\n`. What a `VerificationRun` records of dbt's output.
+pub fn rows_sha256(cols: &[String], header: &[String], rows: &[Vec<Option<String>>]) -> String {
+    use sha2::{Digest, Sha256};
+    let idx: Vec<Option<usize>> = cols
+        .iter()
+        .map(|c| header.iter().position(|h| h.eq_ignore_ascii_case(c)))
+        .collect();
+    let mut lines: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            idx.iter()
+                .map(|i| {
+                    i.and_then(|i| r.get(i).cloned().flatten())
+                        .unwrap_or_else(|| "\u{1}".to_string())
+                })
+                .collect::<Vec<_>>()
+                .join("\u{1f}")
+        })
+        .collect();
+    lines.sort();
+    format!("{:x}", Sha256::digest(lines.join("\n").as_bytes()))
 }
 
 /// A value from Trino as text (`None` for null).
@@ -400,6 +427,15 @@ impl Harness<'_> {
                 .read_back(&self.table(&locations[&m.model]))
                 .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
             let (cols, excluded) = v::columns_to_compare(&th, &dh, &m.clock, self.surrogates);
+            {
+                let mut out = self.outputs.borrow_mut();
+                let key = if out.contains_key(&m.model) {
+                    format!("{}@r2", m.model)
+                } else {
+                    m.model.clone()
+                };
+                out.insert(key, (drows.len(), rows_sha256(&cols, &dh, &drows)));
+            }
             let options = v::CompareOptions {
                 key: config_list(&m.sql, "unique_key"),
                 tolerance: self.checking.tolerance.clone(),

@@ -82,6 +82,8 @@ pub struct Settings {
     /// EKOS RFC 0213: `generate`, `sync` and `gold draft` refuse to run until every review
     /// subject of the source model has a valid sign-off. Default false.
     pub require_signoff: Option<bool>,
+    /// EKOS RFC 0287: the name on the evidence pack. Default `EKOS`.
+    pub evidence_brand: Option<String>,
     /// EKOS RFC 0226: `generate` builds only the extraction plan an operator approved (step 5).
     /// Default false.
     pub require_plan_approval: Option<bool>,

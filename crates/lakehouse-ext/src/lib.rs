@@ -17,6 +17,7 @@ pub mod deletes;
 pub mod docs;
 pub mod doctor;
 pub mod engines;
+pub mod evidence;
 pub mod extraction;
 pub mod facts;
 mod gold_cmd;
@@ -27,6 +28,8 @@ pub mod mart_edit;
 pub mod mart_graph;
 pub mod mart_rows;
 pub mod marts;
+pub mod migration_cmd;
+pub mod migration_facts;
 pub mod monitor;
 pub mod pentaho_cmd;
 pub mod pentaho_verify;
@@ -618,6 +621,7 @@ impl EkosExtension for LakehouseExtension {
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
                         ),
                 )
+                .subcommand(migration_cmd::command())
                 .subcommand(
                     clap::Command::new("pentaho")
                         .about("Pentaho packages into silver and gold dbt models (RFC 0200)")
@@ -1359,6 +1363,11 @@ impl EkosExtension for LakehouseExtension {
             // guard, a person's decision.
             ("lakehouse deletes", Class::Admin, false),
             ("lakehouse status", Class::Read, false),
+            // EKOS RFC 0287: an answer and a sign-off are a person's; the pack is written from
+            // ledger facts into a directory.
+            ("lakehouse migration answer", Class::Review, false),
+            ("lakehouse migration sign-off", Class::Review, false),
+            ("lakehouse migration evidence", Class::Write, false),
             ("lakehouse tables", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
             ("lakehouse run", Class::External, false),
@@ -2014,6 +2023,14 @@ impl EkosExtension for LakehouseExtension {
                     }
                     other => anyhow::bail!("unknown talend command {other:?}"),
                 }
+            }
+            Some(("migration", m)) => {
+                let settings = settings::load_with(ctx.config, engines)?;
+                let brand = settings
+                    .evidence_brand
+                    .clone()
+                    .unwrap_or_else(|| "EKOS".into());
+                migration_cmd::run(ctx, m, &brand)
             }
             Some(("pentaho", p)) => {
                 let settings = settings::load_with(ctx.config, engines)?;
@@ -3774,7 +3791,7 @@ fn plan_gate(
     )
 }
 
-fn reviewer(by: Option<&String>) -> anyhow::Result<String> {
+pub(crate) fn reviewer(by: Option<&String>) -> anyhow::Result<String> {
     by.cloned()
         .or_else(|| std::env::var("USER").ok())
         .filter(|b| !b.trim().is_empty())

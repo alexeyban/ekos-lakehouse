@@ -141,6 +141,10 @@ normaliser and denormaliser, Data validator, Generate random value; Talend `tNor
 the sandbox captures one step's output rows and the verifier compares them with that step's translation
 (Kettle's own samples and Packt's Talend jobs; `group_concat` against MySQL itself).
 
+`lakehouse migration evidence` writes the customer evidence pack for a project: one HTML page and a JSON file
+built from ledger facts only, with a job proven by execution only when its verification run says so, plus
+`migration answer` and `migration sign-off` for a person's decisions. See [docs/evidence-pack.md](docs/evidence-pack.md).
+
 Generic JDBC components (`tJDBCInput`, `tJDBCOutput`, `tJDBCRow`) read the engine from their URL or driver class;
 a URL taken from a context variable's default makes the model `rewritten`, with a note that a run can pass
 another. A custom routine called in an expression is inlined from its source when its body is guards, locals and

@@ -912,6 +912,7 @@ pub fn verify(
         package: package_dir,
         taken_over,
     };
+    let outputs = std::cell::RefCell::new(BTreeMap::new());
     let h = vr::Harness {
         nodes: &nodes,
         targets: &targets,
@@ -923,6 +924,7 @@ pub fn verify(
         prefix: &prefix,
         checking: &checking,
         lander: &lander,
+        outputs: &outputs,
     };
     let rd = vr::RunDir {
         run: &o.run,
@@ -946,6 +948,19 @@ pub fn verify(
         dir.join(format!("{pkg}.verification.json")),
         serde_json::to_string_pretty(&report)? + "\n",
     )?;
+    crate::talend_cmd::record_verification_facts(
+        ctx,
+        &o.run,
+        &report,
+        &outputs.borrow(),
+        transformations,
+        "pentaho",
+        &p.translation.report.package,
+        |store| {
+            crate::facts::record_translation(store, &p.translation.report)?;
+            crate::facts::pentaho_translation_hash(&p.translation.report)
+        },
+    );
     if o.json {
         println!("{}", serde_json::to_string(&report)?);
     } else {

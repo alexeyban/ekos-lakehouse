@@ -1288,7 +1288,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 [[package]]
 name = "ekos"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1381,7 +1381,7 @@ dependencies = [
 [[package]]
 name = "ekos-artifact"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -1399,7 +1399,7 @@ dependencies = [
 [[package]]
 name = "ekos-clickhouse-query"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -1425,7 +1425,7 @@ dependencies = [
 [[package]]
 name = "ekos-cluster"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "serde",
@@ -1438,7 +1438,7 @@ dependencies = [
 [[package]]
 name = "ekos-common"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "glob",
@@ -1456,7 +1456,7 @@ dependencies = [
 [[package]]
 name = "ekos-compiler-core"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1480,7 +1480,7 @@ dependencies = [
 [[package]]
 name = "ekos-dbt-gen"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-kir",
  "ekos-ossie",
@@ -1492,7 +1492,7 @@ dependencies = [
 [[package]]
 name = "ekos-distributed"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-cluster",
@@ -1510,7 +1510,7 @@ dependencies = [
 [[package]]
 name = "ekos-docs-gen"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-kir",
  "glob",
@@ -1520,7 +1520,7 @@ dependencies = [
 [[package]]
 name = "ekos-ekl"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -1532,7 +1532,7 @@ dependencies = [
 [[package]]
 name = "ekos-evals"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1567,7 +1567,7 @@ dependencies = [
 [[package]]
 name = "ekos-identity"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -1579,7 +1579,7 @@ dependencies = [
 [[package]]
 name = "ekos-kir"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -1879,7 +1879,7 @@ dependencies = [
 [[package]]
 name = "ekos-ledger"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-artifact",
@@ -1904,7 +1904,7 @@ dependencies = [
 [[package]]
 name = "ekos-marketing"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1928,7 +1928,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -1942,7 +1942,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate-approval"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -1955,7 +1955,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate-dq"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-migrate",
  "serde",
@@ -1966,7 +1966,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate-logic"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-migrate-target-clickhouse",
  "ekos-migrate-validate",
@@ -1980,7 +1980,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate-report"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-common",
  "serde",
@@ -1991,7 +1991,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate-target-clickhouse"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-common",
  "serde",
@@ -2003,7 +2003,7 @@ dependencies = [
 [[package]]
 name = "ekos-migrate-validate"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "serde",
@@ -2017,7 +2017,7 @@ dependencies = [
 [[package]]
 name = "ekos-observation-sdk"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2035,7 +2035,7 @@ dependencies = [
 [[package]]
 name = "ekos-ora-live"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-common",
  "ekos-observation-sdk",
@@ -2048,7 +2048,7 @@ dependencies = [
 [[package]]
 name = "ekos-ossie"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-kir",
  "serde",
@@ -2060,7 +2060,7 @@ dependencies = [
 [[package]]
 name = "ekos-pg-live"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-common",
  "ekos-migrate",
@@ -2077,7 +2077,7 @@ dependencies = [
 [[package]]
 name = "ekos-plpgsql"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "serde",
  "serde_json",
@@ -2087,7 +2087,7 @@ dependencies = [
 [[package]]
 name = "ekos-plsql"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-plpgsql",
 ]
@@ -2095,7 +2095,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-clickhouse"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2114,7 +2114,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-confluence"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2131,7 +2131,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-crypto"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2150,7 +2150,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-duckdb"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "duckdb",
@@ -2165,7 +2165,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-elixir"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2183,7 +2183,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-file"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2201,7 +2201,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-git"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2217,7 +2217,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-github"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2234,7 +2234,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-governance"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2251,7 +2251,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-informix"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-common",
@@ -2266,7 +2266,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-java"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2284,7 +2284,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-javascript"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2302,7 +2302,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-localdocs"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "calamine",
@@ -2330,7 +2330,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-oracle"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2348,7 +2348,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-pentaho"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2366,7 +2366,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-perl"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2384,7 +2384,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-postgres"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-common",
@@ -2401,7 +2401,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-python"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2419,7 +2419,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-rust"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2437,7 +2437,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-clickhouse"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2446,7 +2446,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-databricks"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2455,7 +2455,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-duckdb"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2464,7 +2464,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-mssql"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2473,7 +2473,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-mysql"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2482,7 +2482,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-oracle"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-plsql",
  "ekos-sql-dialect-sdk",
@@ -2492,7 +2492,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-postgres"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2501,7 +2501,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-snowflake"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2510,7 +2510,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-sqlite"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2519,7 +2519,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sql-dialect-trino"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-sql-dialect-sdk",
  "sqlparser",
@@ -2528,7 +2528,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-sqlserver"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2547,7 +2547,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-talend"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "ekos-artifact",
@@ -2565,7 +2565,7 @@ dependencies = [
 [[package]]
 name = "ekos-plugin-treasury"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2582,7 +2582,7 @@ dependencies = [
 [[package]]
 name = "ekos-rdf-gen"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-kir",
@@ -2597,7 +2597,7 @@ dependencies = [
 [[package]]
 name = "ekos-read"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-compiler-core",
@@ -2614,7 +2614,7 @@ dependencies = [
 [[package]]
 name = "ekos-recovery"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -2669,7 +2669,7 @@ dependencies = [
 [[package]]
 name = "ekos-runtime"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2688,7 +2688,7 @@ dependencies = [
 [[package]]
 name = "ekos-segment-backend"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "thiserror",
  "tracing",
@@ -2697,7 +2697,7 @@ dependencies = [
 [[package]]
 name = "ekos-semantic"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "async-trait",
  "chrono",
@@ -2721,7 +2721,7 @@ dependencies = [
 [[package]]
 name = "ekos-session"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-common",
@@ -2737,7 +2737,7 @@ dependencies = [
 [[package]]
 name = "ekos-simulation"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "chrono",
  "ekos-artifact",
@@ -2761,7 +2761,7 @@ dependencies = [
 [[package]]
 name = "ekos-sql-dialect-sdk"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "sqlparser",
 ]
@@ -2769,7 +2769,7 @@ dependencies = [
 [[package]]
 name = "ekos-sqlgen"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "ekos-kir",
  "ekos-ossie",
@@ -2783,7 +2783,7 @@ dependencies = [
 [[package]]
 name = "ekos-talend"
 version = "1.8.3"
-source = "git+https://github.com/alexeyban/EKOS?branch=main#d13b0c0763b798c0bbb3e4b2769344ff4444b53c"
+source = "git+https://github.com/alexeyban/EKOS?branch=main#a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
 dependencies = [
  "roxmltree",
  "serde",
@@ -4579,7 +4579,6 @@ dependencies = [
  "oxrdf",
  "oxrdfio",
  "oxsdatatypes",
- "rand 0.8.8",
  "rand 0.9.5",
  "rustc-hash 2.1.3",
  "siphasher",
@@ -4627,8 +4626,8 @@ dependencies = [
  "oxilangtag",
  "oxiri",
  "oxsdatatypes",
- "rand 0.8.8",
- "sha2 0.10.9",
+ "rand 0.9.5",
+ "sha2 0.11.1",
  "thiserror",
 ]
 
@@ -5932,7 +5931,7 @@ dependencies = [
  "oxiri",
  "oxrdf",
  "oxsdatatypes",
- "rand 0.8.8",
+ "rand 0.9.5",
  "regex",
  "rustc-hash 2.1.3",
  "sha1 0.11.0",
@@ -5953,7 +5952,7 @@ dependencies = [
  "oxiri",
  "oxrdf",
  "peg",
- "rand 0.8.8",
+ "rand 0.9.5",
  "thiserror",
 ]
 
@@ -5964,7 +5963,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c1d1327a49bef5f6f294a2ddcf01635c5449a0654e9a35d3f50d7a45e4ecc78"
 dependencies = [
  "oxrdf",
- "rand 0.8.8",
+ "rand 0.9.5",
  "spargebra",
 ]
 

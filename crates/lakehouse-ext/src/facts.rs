@@ -253,17 +253,20 @@ pub fn record_schema_state(
     })
 }
 
+/// The hash a `PentahoTranslation` is keyed by: of its report.
+pub fn pentaho_translation_hash(r: &ekos_lakehouse_pentaho_dbt::Report) -> anyhow::Result<String> {
+    use sha2::{Digest, Sha256};
+    let text = serde_json::to_string(r)?;
+    Ok(format!("{:x}", Sha256::digest(text.as_bytes()))[..12].to_string())
+}
+
 /// RFC 0204: one `PentahoTranslation` per model of a translation, keyed by package, model and the
 /// translation's content (a new translation is a new fact; the old ones stay, append-only).
 pub fn record_translation(
     store: &dyn KnowledgeStore,
     r: &ekos_lakehouse_pentaho_dbt::Report,
 ) -> anyhow::Result<usize> {
-    let run = {
-        use sha2::{Digest, Sha256};
-        let text = serde_json::to_string(r)?;
-        format!("{:x}", Sha256::digest(text.as_bytes()))[..12].to_string()
-    };
+    let run = pentaho_translation_hash(r)?;
     with_context(store, &run, "pentaho-translate", || {
         let mut n = 0;
         for m in &r.models {

@@ -1,0 +1,81 @@
+# The migration evidence pack
+
+`lakehouse migration evidence` writes, for one Talend project or Pentaho package, a pack that shows a
+customer job by job what the migration did and what was proven by running it (EKOS RFC 0287). An
+architect, a data owner and an auditor can each read it without EKOS installed.
+
+```
+ekos-lakehouse lakehouse migration evidence talend <PROJECT> --out evidence/
+ekos-lakehouse lakehouse migration evidence pentaho <PACKAGE> --out evidence/ [--dbt-results target/run_results.json]
+```
+
+It writes three files:
+
+| File | What |
+|---|---|
+| `evidence.html` | One page, no script and no external file, with print styles: a browser's «Print to PDF» makes the PDF |
+| `evidence.json` | The same content for machines |
+| `manifest.json` | The SHA-256 of both, the translation and the hash of the ledger facts read |
+
+The pack is written **from ledger facts only**, and the same ledger writes the same bytes: run it twice and
+compare.
+
+## Where the facts come from
+
+| Fact | Written by |
+|---|---|
+| `TalendTranslation` / `PentahoTranslation` | `talend translate`, `pentaho translate`, and both `verify` commands (they translate first) |
+| `VerificationRun` | `talend verify`, `pentaho verify`, at their end |
+| Answers and sign-offs (`LakehouseApproval`) | `migration answer`, `migration sign-off` |
+| Talend jobs, components, column lineage, findings | the EKOS pipeline (`ekos build` … `ekos commit`) |
+
+A `VerificationRun` holds counts, hashes, column names and reasons — never a row value. It contains:
+- the hash of each input and legacy output file;
+- the row count and the hash of each model's compared rows;
+- the result per table, for run 1 and run 2;
+- the excluded columns and tolerances;
+- the control and the mutation score;
+- the tool versions.
+
+The sample rows of a difference stay in the report file in the state directory.
+
+## The verdict
+
+A job is **proven by execution** only when all of these hold:
+- the latest verification run of the current translation compared its tables equal with the legacy job's own
+  output;
+- on every run (first load and incremental);
+- with the planted-difference control passed.
+
+A probe (`plan-verify --probe`) counts as a compared table. Anything else is «migrated, not proven», with the
+reason. A job with no enabled model is «not migrated», with its gaps. The first page gives the share of jobs
+proven.
+
+## Answers and sign-off
+
+```
+ekos-lakehouse lakehouse migration answer talend <PROJECT> <JOB>:<COMPONENT> --text "…" [--kind <kind>] [--as <you>]
+ekos-lakehouse lakehouse migration sign-off talend <PROJECT> <JOB> --role "data owner" [--as <you>]
+```
+
+Both are a person's decisions: catalogue class `review`, so the console signs them as the person signed in, and
+no MCP tool reaches them.
+- **Answer:** names a question the current translation asks; the pack shows it answered, with who and when.
+- **Sign-off:** binds the current translation and its verification runs. When either changes, the pack shows
+  it as **stale**, never as signed.
+
+## Sections
+
+1. Verdict: one line per job.
+2. Scope and inventory: what EKOS read, components by type, third-party components left to a person.
+3. Lineage: models and targets per job, files read, Talend column lineage.
+4. Mapping: every component or step, its fidelity, notes, gap and SQL. A step's own configuration only with
+   `--with-source-text`.
+5. Questions and answers.
+6. Proof by execution: every run, per table, with the control, mutation score and paths not exercised.
+7. Ongoing guarantees: the dbt tests shipped with the models; their last results with `--dbt-results`.
+8. Findings in the legacy jobs (EKOS RFC 0265).
+9. Reproduce: versions, hashes, the commands.
+10. Sign-off.
+
+The name on the pack is `[extensions.lakehouse] evidence-brand` (default `EKOS`).

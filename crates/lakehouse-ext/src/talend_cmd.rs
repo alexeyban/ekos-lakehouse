@@ -539,6 +539,7 @@ pub fn verify(
         union: &plan,
         setup: out_dir.join("dumps").join("r1_00_setup"),
     };
+    let outputs = std::cell::RefCell::new(BTreeMap::new());
     let h = vr::Harness {
         nodes: &nodes,
         targets: &targets,
@@ -550,6 +551,7 @@ pub fn verify(
         prefix: &prefix,
         checking: &checking,
         lander: &lander,
+        outputs: &outputs,
     };
     // A VM run saw Windows paths; a Linux run (RFC 0284) records the paths its jobs saw.
     let posix = manifest["path_style"] == "posix";
@@ -579,12 +581,59 @@ pub fn verify(
         dir_state.join(format!("{pkg}.verification.json")),
         serde_json::to_string_pretty(&report)? + "\n",
     )?;
+    // EKOS RFC 0287: the translation and the run as ledger facts — what the evidence pack reads.
+    let jobs: std::collections::BTreeSet<String> =
+        targets.iter().flat_map(|t| t.jobs.clone()).collect();
+    record_verification_facts(
+        ctx,
+        &o.run,
+        &report,
+        &outputs.borrow(),
+        jobs,
+        "talend",
+        &t.report.project,
+        |store| crate::migration_facts::record_talend_translation(store, &t),
+    );
     if o.json {
         println!("{}", serde_json::to_string(&report)?);
     } else {
         vr::print_report(&report);
     }
     Ok(())
+}
+
+/// Records a translation and its verification run in the ledger (EKOS RFC 0287). A ledger that
+/// cannot be opened is reported, not fatal: the report file is written either way.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn record_verification_facts(
+    ctx: &ekos::extension::CommandContext<'_>,
+    run_dir: &std::path::Path,
+    report: &serde_json::Value,
+    outputs: &BTreeMap<String, (usize, String)>,
+    jobs: std::collections::BTreeSet<String>,
+    engine: &str,
+    project: &str,
+    translation: impl FnOnce(&dyn ekos_ledger::KnowledgeStore) -> anyhow::Result<String>,
+) {
+    let done = crate::facts::open_store_waiting(ctx.config, ctx.cwd).and_then(|store| {
+        let hash = translation(store.as_ref())?;
+        crate::migration_facts::record_verification(
+            store.as_ref(),
+            &crate::migration_facts::Verification {
+                engine,
+                project,
+                run_dir,
+                report,
+                outputs,
+                translation: &hash,
+                jobs: jobs.into_iter().collect(),
+            },
+        )
+    });
+    match done {
+        Ok(id) => eprintln!("recorded verification run {} in the ledger", id.0),
+        Err(e) => eprintln!("warning: the verification run is not in the ledger: {e:#}"),
+    }
 }
 
 /// The harness's nodes and targets from a Talend translation: every model of the report in its
@@ -781,6 +830,7 @@ pub fn land(
         setup: folder.join("no-setup-dump"),
     };
     let surrogates = std::collections::BTreeSet::new();
+    let outputs = std::cell::RefCell::new(BTreeMap::new());
     let h = vr::Harness {
         nodes: &[],
         targets: &[],
@@ -792,6 +842,7 @@ pub fn land(
         prefix: "",
         checking: &checking,
         lander: &lander,
+        outputs: &outputs,
     };
     let as_dir = seen_as.map_or_else(|| folder.display().to_string(), str::to_string);
     let landed =
@@ -859,6 +910,7 @@ pub fn check_built(
         union: &plan,
         setup: out_dir.join("dumps").join("r1_00_setup"),
     };
+    let outputs = std::cell::RefCell::new(BTreeMap::new());
     let h = vr::Harness {
         nodes: &nodes,
         targets: &targets,
@@ -870,6 +922,7 @@ pub fn check_built(
         prefix: "",
         checking: &checking,
         lander: &lander,
+        outputs: &outputs,
     };
     let posix = manifest["path_style"] == "posix";
     let legacy_dir = |to: &str| {
@@ -1271,6 +1324,13 @@ pub async fn translate(
     // The latest translation, for `talend report` and the console, before anyone merges it.
     save_report(&state_dir(ctx), &o.project, &where_, &t)?;
     save_drafts(&state_dir(ctx), &o.project, &s.drafts, &draft_outcomes)?;
+    // EKOS RFC 0287: the translation as ledger facts (the evidence pack's mapping and questions).
+    match crate::facts::open_store_waiting(ctx.config, ctx.cwd)
+        .and_then(|store| crate::migration_facts::record_talend_translation(store.as_ref(), &t))
+    {
+        Ok(h) => eprintln!("recorded translation {h} in the ledger"),
+        Err(e) => eprintln!("warning: the translation is not in the ledger: {e:#}"),
+    }
     let enabled = t.report.models.iter().filter(|m| m.enabled).count();
     if o.json {
         println!(
