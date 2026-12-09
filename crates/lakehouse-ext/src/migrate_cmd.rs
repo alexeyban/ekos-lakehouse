@@ -362,8 +362,10 @@ pub fn todo_paths(text: &str) -> Vec<String> {
             } else {
                 at.to_string()
             }),
+            // `about` explains the plan; its words are not a value to fill in.
             Value::Object(m) => m
                 .iter()
+                .filter(|(k, _)| !(at.is_empty() && k.as_str() == "about"))
                 .for_each(|(k, v)| walk(v, &format!("{at}/{k}"), out)),
             Value::Array(a) => a
                 .iter()
@@ -433,6 +435,8 @@ pub fn command() -> clap::Command {
                 .arg(clap::Arg::new("run").long("run").value_name("DIR").value_parser(clap::value_parser!(PathBuf)).help("A sandbox run to verify (the runner's output directory)"))
                 .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").help("A throwaway Trino for verify (with --run)"))
                 .arg(clap::Arg::new("locale").long("locale").value_name("TAG").help("Talend: the JVM locale the jobs ran under, passed to verify"))
+                .arg(clap::Arg::new("sandbox").long("sandbox").value_name("DIR").value_parser(clap::value_parser!(PathBuf)).conflicts_with("run").help("The ekos-lakehouse scripts directory: start the sandbox runner when the plan has nothing left to fill in (needs Docker and --trino-url)"))
+                .arg(clap::Arg::new("data").long("data").value_name("DIR").value_parser(clap::value_parser!(PathBuf)).help("Pentaho: the run's data directory, for a plan whose data is the project's own"))
                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
         )
 }
@@ -705,8 +709,26 @@ pub fn run(
                     anyhow::bail!("translate failed:\n{err}");
                 }
             }
-            // 7. Verify: a given sandbox run, else the plan for one.
-            if let Some(run) = a.get_one::<PathBuf>("run") {
+            // 7. Verify: a given sandbox run; else, with --sandbox and a plan with nothing left to
+            // fill in, a run the workflow starts; else the plan for one.
+            let started = match a.get_one::<PathBuf>("sandbox") {
+                Some(scripts) if a.get_one::<PathBuf>("run").is_none() => start_sandbox(
+                    ctx,
+                    settings,
+                    e,
+                    p,
+                    &dir,
+                    &ctx.invoked_from.join(scripts),
+                    a.get_one::<PathBuf>("data")
+                        .map(|d| ctx.invoked_from.join(d)),
+                )?,
+                _ => None,
+            };
+            if let Some(run) = a
+                .get_one::<PathBuf>("run")
+                .map(|r| ctx.invoked_from.join(r))
+                .or(started)
+            {
                 let url = a.get_one::<String>("trino-url").ok_or_else(|| {
                     anyhow::anyhow!("--run needs --trino-url (a throwaway Trino)")
                 })?;
@@ -716,7 +738,7 @@ pub fn run(
                     "verify".into(),
                     p.into(),
                     "--run".into(),
-                    ctx.invoked_from.join(run).display().to_string(),
+                    run.display().to_string(),
                     "--trino-url".into(),
                     url.clone(),
                 ];
@@ -781,6 +803,141 @@ pub fn run(
     }
 }
 
+/// Starts the sandbox runner for a plan with nothing left to fill in (EKOS RFC 0288 Part B):
+/// - Pentaho with generated data and no setup SQL: `gen-inputs --create` first, its `sql` and
+///   `load` written into the plan (recorded there with why);
+/// - otherwise the plan's own data (`--data` for Pentaho, the plan's inputs for Talend).
+///
+/// Returns the run directory, or None when the plan still needs a person.
+fn start_sandbox(
+    ctx: &CommandContext<'_>,
+    settings: &crate::settings::Settings,
+    e: &str,
+    p: &str,
+    dir: &Path,
+    scripts: &Path,
+    data: Option<PathBuf>,
+) -> anyhow::Result<Option<PathBuf>> {
+    let plan_path = dir.join("plan.json");
+    let Ok(text) = std::fs::read_to_string(&plan_path) else {
+        return Ok(None);
+    };
+    if !todo_paths(&text).is_empty() {
+        return Ok(None);
+    }
+    let mut plan: Value = serde_json::from_str(&text)?;
+    let root = if e == "talend" {
+        crate::talend_cmd::projects(ctx)
+            .into_iter()
+            .find(|x| x.name == p)
+            .map(|x| x.path)
+    } else {
+        crate::pentaho_cmd::packages(settings, ctx)
+            .into_iter()
+            .find(|x| x.name == p)
+            .map(|x| x.path)
+    }
+    .ok_or_else(|| anyhow::anyhow!("no {e} project `{p}`"))?;
+    let runs = dir.join("runs");
+    std::fs::create_dir_all(&runs)?;
+    let n = std::fs::read_dir(&runs)?.count() + 1;
+    let run = runs.join(format!("r-{n}"));
+    let mut args: Vec<String> = vec!["-I".into()];
+    if e == "pentaho" {
+        let data = match data {
+            Some(d) => d,
+            None if plan["data"] == "generated" => {
+                let out = dir.join(format!("data-{n}"));
+                let mut g = vec![
+                    "lakehouse".to_string(),
+                    "pentaho".into(),
+                    "gen-inputs".into(),
+                    p.into(),
+                    "--plan".into(),
+                    plan_path.display().to_string(),
+                    "--out".into(),
+                    out.display().to_string(),
+                    "--json".into(),
+                ];
+                let creating = plan["sql"].as_array().is_none_or(Vec::is_empty);
+                if creating {
+                    g.push("--create".into());
+                }
+                let (ok, stdout, err) = child(ctx, &g)?;
+                record(ctx, p, "gen-inputs", ok, &err);
+                if !ok {
+                    anyhow::bail!("gen-inputs failed:\n{err}");
+                }
+                if creating {
+                    let report: Value =
+                        serde_json::from_str(stdout.lines().last().unwrap_or("{}"))?;
+                    plan["sql"] = report["plan"]["sql"].clone();
+                    plan["load"] = report["plan"]["load"].clone();
+                    plan["about"] = json!(format!(
+                        "{} The sql and load entries were written by `migrate run` from `gen-inputs --create` (EKOS RFC 0288): the tables the queries read and the package writes, created in each connection's database.",
+                        plan["about"].as_str().unwrap_or_default()
+                    ));
+                    std::fs::write(&plan_path, serde_json::to_string_pretty(&plan)? + "\n")?;
+                }
+                out
+            }
+            None => anyhow::bail!("the plan's data is the project's own: give --data <dir>"),
+        };
+        args.extend([
+            scripts
+                .join("pentaho-sandbox")
+                .join("run.py")
+                .display()
+                .to_string(),
+            root.display().to_string(),
+            plan_path.display().to_string(),
+            data.display().to_string(),
+            run.display().to_string(),
+        ]);
+    } else {
+        args.extend([
+            scripts
+                .join("talend-sandbox")
+                .join("run.py")
+                .display()
+                .to_string(),
+            root.display().to_string(),
+            plan_path.display().to_string(),
+            run.display().to_string(),
+        ]);
+    }
+    eprintln!("migrate: python3 {}", args.join(" "));
+    let out = std::process::Command::new("python3")
+        .args(&args)
+        .current_dir(dir)
+        .output()?;
+    let err = String::from_utf8_lossy(&out.stderr)
+        .lines()
+        .rev()
+        .take(6)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect::<Vec<_>>()
+        .join("\n");
+    let said = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .last()
+        .unwrap_or_default()
+        .to_string();
+    record(
+        ctx,
+        p,
+        "sandbox",
+        out.status.success(),
+        if said.is_empty() { &err } else { &said },
+    );
+    if !out.status.success() {
+        anyhow::bail!("the sandbox runner failed:\n{err}");
+    }
+    Ok(Some(run))
+}
+
 /// The MCP tools' answers (read-only, from the ledger handed to them).
 pub fn mcp_status(
     objects: &[KirObject],
@@ -815,7 +972,7 @@ mod tests {
 
     #[test]
     fn todo_paths_names_every_unfilled_value() {
-        let t = r#"{"entry": ["a"], "connections": {"src": {"database": "TODO: the source"}}, "inputs": [{"path": "TODO"}]}"#;
+        let t = r#"{"about": "fill in every TODO", "entry": ["a"], "connections": {"src": {"database": "TODO: the source"}}, "inputs": [{"path": "TODO"}]}"#;
         assert_eq!(
             todo_paths(t),
             ["/connections/src/database", "/inputs/0/path"]

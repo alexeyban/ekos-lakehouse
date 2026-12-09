@@ -158,3 +158,56 @@ class Probes(unittest.TestCase):
         )
         self.assertEqual(run.ran(log, {})[0]["exit"], 1)
         self.assertEqual(run.ran(log, {}, {"t": {"Check?"}})[0]["exit"], 0)
+
+
+class MySqlTest(unittest.TestCase):
+    """EKOS RFC 0288 Part B: what the MySQL side reads and writes, without a database."""
+
+    def test_pg_csv_keeps_null_apart_from_empty_text(self):
+        header, rows = run.parse_pg_csv('"a","b","c"\n"x",,""\n"say ""hi""","1\n2",\n')
+        self.assertEqual(header, ["a", "b", "c"])
+        self.assertEqual(rows, [["x", None, ""], ['say "hi"', "1\n2", None]])
+
+    def test_a_literal_escapes_what_mysql_reads(self):
+        self.assertEqual(run.my_literal(None), "NULL")
+        self.assertEqual(run.my_literal("it's a\\b"), "'it\\'s a\\\\b'")
+
+    def test_plan_databases_names_each_engine_once(self):
+        plan = {"connections": {
+            "ORI_DB": {"engine": "mysql", "database": "marlo"},
+            "DES_DB": {"engine": "mysql", "database": "marlo_bi"},
+            "PG": {"engine": "postgres", "database": "dw"},
+        }}
+        self.assertEqual(run.plan_databases(plan), {"marlo": "mysql", "marlo_bi": "mysql", "dw": "postgres"})
+        with self.assertRaises(SystemExit):
+            run.plan_databases({"connections": {"X": {"engine": "oracle", "database": "o"}}})
+        with self.assertRaises(SystemExit):
+            run.plan_databases({"connections": {
+                "A": {"engine": "mysql", "database": "d"}, "B": {"engine": "postgres", "database": "d"}}})
+
+    def test_setup_sql_runs_where_it_says(self):
+        dbs = {"marlo": "mysql", "marlo_bi": "mysql"}
+        self.assertEqual(run.sql_targets("create.sql", dbs), ["marlo", "marlo_bi"])
+        self.assertEqual(run.sql_targets({"plan_file": "c.sql", "database": "marlo"}, dbs), ["marlo"])
+        with self.assertRaises(SystemExit):
+            run.sql_targets({"plan_file": "c.sql", "database": "nope"}, dbs)
+
+    def test_a_mysql_connection_is_pointed_at_the_sandbox_mysql(self):
+        ktr = (
+            "<transformation><info><name>t</name></info><connection><name>ORI_DB</name>"
+            "<server>${ORI_HOST}</server><type>MYSQL</type><access>Native</access>"
+            "<database>${ORI_DBNAME}</database><port>${ORI_PORT}</port><username>${ORI_USR}</username>"
+            "<password>${ORI_PSW}</password><attributes><attribute><code>PORT_NUMBER</code>"
+            "<attribute>${ORI_PORT}</attribute></attribute></attributes></connection></transformation>"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            root, dest = Path(d) / "pkg", Path(d) / "stage"
+            root.mkdir()
+            (root / "t.ktr").write_text(ktr, "utf-8")
+            sb = run.Sandbox("img", "x")
+            plan = {"connections": {"ORI_DB": {"engine": "mysql", "database": "marlo"}}}
+            run.stage(root, dest, plan, sb)
+            text = (dest / "t.ktr").read_text("utf-8")
+        for want in ("<server>db-mysql</server>", "<type>MYSQL</type>", "<port>3306</port>",
+                     "<database>marlo</database>", "<attribute>3306</attribute>"):
+            self.assertIn(want, text)

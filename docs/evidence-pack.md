@@ -83,7 +83,7 @@ The name on the pack is `[extensions.lakehouse] evidence-brand` (default `EKOS`)
 ## One command: `lakehouse migrate run` (EKOS RFC 0288)
 
 ```
-ekos-lakehouse lakehouse migrate run talend <PROJECT> [--run <sandbox run> --trino-url <url>] [--locale fr_FR]
+ekos-lakehouse lakehouse migrate run talend <PROJECT> [--run <sandbox run> | --sandbox <scripts dir> [--data <dir>]] [--trino-url <url>] [--locale fr_FR]
 ekos-lakehouse lakehouse migrate status [talend|pentaho] [<PROJECT>] [--json]
 ```
 
@@ -101,4 +101,9 @@ ekos-lakehouse lakehouse migrate status [talend|pentaho] [<PROJECT>] [--json]
 - **No state of its own:** every step's state comes from the ledger and the files the steps wrote, so a rerun
   starts at the first step not done.
 - **History:** each step `run` takes is recorded as a `LakehouseRun` fact (layer `migrate`).
-- **No sandbox start:** `run` does not start the sandbox. It prints the runner's command with the plan's path.
+- **Starting the sandbox:** with `--sandbox <ekos-lakehouse>/scripts` (and Docker, `--trino-url`), `run`
+  starts the runner itself once the plan has nothing left to fill in.
+  - A Pentaho plan with generated data and no setup SQL runs `gen-inputs --create` first, and its `sql` and
+    `load` entries are written into the plan.
+  - Otherwise `--data <dir>` (Pentaho), or the plan's inputs (Talend).
+  - Without `--sandbox`, it prints the runner's command.

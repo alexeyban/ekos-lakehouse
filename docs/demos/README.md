@@ -10,6 +10,7 @@ the planted-difference control passed — see [the evidence pack guide](../evide
 |---|---|---|---|
 | [ovirt-dwh](ovirt-dwh/evidence.html) | [oVirt DWH](https://github.com/oVirt/ovirt-dwh) at `8c1478f`, Talend on PostgreSQL | Apache 2.0 | 0 of 16 jobs, each with why |
 | [pentaho-samples](pentaho-samples/evidence.html) | Kettle's samples in [pentaho-kettle](https://github.com/pentaho/pentaho-kettle) at `a53f75e`, Pentaho on files | Business Source License 1.1 | 11 of 127 transformations, through probes |
+| [ccafs-cgiar](ccafs-cgiar/evidence.html) | [CCAFS cgiar_result_dashboard](https://github.com/CCAFS/cgiar_result_dashboard) at `b723aae`, Pentaho on MySQL, 214 transformations | GPL 3 | 22 of 214 transformations |
 
 The packs show no source text (they were written without `--with-source-text`): component and step names, the
 SQL EKOS generated, notes, counts and hashes.
@@ -29,6 +30,10 @@ ekos-lakehouse lakehouse migrate run talend tos_project --run runs/r-1 --trino-u
 ekos-lakehouse lakehouse migrate run pentaho pentaho-kettle
 python3 -I scripts/pentaho-sandbox/run.py <samples dir> scripts/pentaho-sandbox/samples-probes.json <data dir> runs/p-1   # docs/pentaho-verify.md
 ekos-lakehouse lakehouse migrate run pentaho pentaho-kettle --run runs/p-1 --trino-url http://127.0.0.1:58110
+
+# CCAFS: no schema and no data in the repository; the workflow generates both and starts the sandbox
+ekos-lakehouse lakehouse migrate run pentaho cgiar                  # writes the plan; fill it as scripts/pentaho-sandbox/ccafs.json
+ekos-lakehouse lakehouse migrate run pentaho cgiar --sandbox scripts --trino-url http://127.0.0.1:58110
 ```
 
 Each pack's section 9 lists the hashes of every input and output of its run, and the tool versions.
@@ -42,3 +47,18 @@ The pack says it job by job. In short:
 
 So no table could be compared. That is the honest state of the translator on this project. The questions in
 section 5 are what an engineer would answer first.
+
+## What CCAFS shows
+
+CCAFS ships its ETL and nothing else: no schema, no data, no configuration. EKOS read the tables from the
+transformations themselves (`gen-inputs --create`, see [pentaho-verify.md](../pentaho-verify.md)), generated
+rows for them, and ran all 194 transformations of the eleven cubes in a sandbox MySQL.
+- **Ran:** 129 transformations ran to their end.
+- **Failed in the sandbox, 65:**
+  - most call a stored function of MARLO's own database (`is_QA_ready`, `is_policy_excluded`,
+    `clean_html_tags`, …), whose body is not in the repository;
+  - the rest read what those did not write.
+- **Compared:** 22 tables are equal to the legacy run, and 18 differ.
+- **The differences:** 17 of them are one translator defect, found by this run. A Kettle dimension whose
+  fields are «Update» (overwritten in place) keeps one row per key, while the dbt snapshot it became versions
+  every row a repeated key brings. A follow-up in EKOS's TODO.

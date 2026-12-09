@@ -1732,6 +1732,17 @@ pub fn columns_read(
     BTreeMap<String, std::collections::BTreeSet<String>>,
     Vec<String>,
 ) {
+    columns_read_in(sql, &sqlparser::dialect::PostgreSqlDialect {})
+}
+
+/// [`columns_read`] in another SQL dialect (EKOS RFC 0288: MySQL's backticks).
+pub fn columns_read_in(
+    sql: &str,
+    dialect: &dyn sqlparser::dialect::Dialect,
+) -> (
+    BTreeMap<String, std::collections::BTreeSet<String>>,
+    Vec<String>,
+) {
     use sqlparser::ast::{Expr, SelectItem, TableFactor, Visit, Visitor};
     use std::ops::ControlFlow;
     #[derive(Default)]
@@ -1776,8 +1787,7 @@ pub fn columns_read(
             ControlFlow::Continue(())
         }
     }
-    let dialect = sqlparser::dialect::PostgreSqlDialect {};
-    let Ok(stmts) = sqlparser::parser::Parser::parse_sql(&dialect, sql) else {
+    let Ok(stmts) = sqlparser::parser::Parser::parse_sql(dialect, sql) else {
         return (BTreeMap::new(), Vec::new());
     };
     let mut w = Walk::default();
@@ -1895,7 +1905,7 @@ fn not_null_columns(
 
 /// A column's type from one more query or sink: a known type wins over text (a query that only
 /// filters on `var_datetime` says nothing of its type; the sink that writes it does).
-fn keep_typed(
+pub(crate) fn keep_typed(
     cols: &mut BTreeMap<String, ekos_lakehouse_etl_expr::KType>,
     name: String,
     ty: ekos_lakehouse_etl_expr::KType,

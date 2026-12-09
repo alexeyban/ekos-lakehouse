@@ -23,6 +23,7 @@ pub mod facts;
 mod gold_cmd;
 pub mod gold_duckdb;
 pub mod install;
+pub mod kettle_tables;
 pub mod mart_assist;
 pub mod mart_edit;
 pub mod mart_graph;
@@ -42,6 +43,7 @@ pub mod settings;
 pub mod source;
 pub mod source_oracle;
 pub mod spec;
+pub mod sql_fixture;
 pub mod sync;
 pub mod talend_cmd;
 pub mod talend_plan;
@@ -734,6 +736,7 @@ impl EkosExtension for LakehouseExtension {
                                 .arg(clap::Arg::new("out").long("out").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("Where the files go (<from>/… per input, tables/<schema>.<table>.csv), with generated.json and purposes.json"))
                                 .arg(clap::Arg::new("max-rows").long("max-rows").value_name("N").value_parser(clap::value_parser!(usize)).default_value("500").help("At most this many rows per source; probes past it are listed"))
                                 .arg(clap::Arg::new("catalog").long("catalog").value_name("FILE").value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox database's column types (scripts/pentaho-sandbox/run.py --catalog), over the IR's guesses"))
+                                .arg(clap::Arg::new("create").long("create").action(clap::ArgAction::SetTrue).help("Put each table in its connection's database (tables/<database>/) and create, by create.sql, every relation the queries read or the package writes that no catalog holds (EKOS RFC 0288)"))
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
                         )
                         .subcommand(
@@ -2158,6 +2161,7 @@ impl EkosExtension for LakehouseExtension {
                             catalog: m
                                 .get_one::<std::path::PathBuf>("catalog")
                                 .map(|c| ctx.invoked_from.join(c)),
+                            create: m.get_flag("create"),
                             json: m.get_flag("json"),
                         },
                     ),

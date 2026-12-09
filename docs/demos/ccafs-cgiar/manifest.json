@@ -1,0 +1,17 @@
+{
+  "engine": "pentaho",
+  "facts_sha256": "2ee9566c3a266ce789334421a8434acf23d10b1b41f26e92fdbca306a5343de1",
+  "files": [
+    {
+      "file": "evidence.html",
+      "sha256": "3a152522c81c469cf326be016396ff912723d5d136a1d49990d362c906d822b4"
+    },
+    {
+      "file": "evidence.json",
+      "sha256": "dc4b2f7890dceb15cb0299dc9a013a4835198cfd5b9089e5045f9871805f2428"
+    }
+  ],
+  "pack_version": 1,
+  "project": "cgiar",
+  "translation": "ba77827eb6ac"
+}

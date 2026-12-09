@@ -34,12 +34,61 @@ pub struct Prepared {
     pub written: BTreeSet<(String, String)>,
 }
 
+/// Types and columns from a sandbox catalog onto the tables the package reads: a table matched by
+/// `schema.table`, else by its name alone when one catalog table has it (MySQL's schema is the
+/// connection's database). A column the IR typed as text takes the catalog's type; a column the
+/// IR does not name (a `SELECT *` source) is added.
+fn apply_catalog(
+    reads: &mut ekos_lakehouse_etl_dbt::synth::Sources,
+    cat: &BTreeMap<String, Vec<(String, String)>>,
+) {
+    use ekos_lakehouse_etl_expr::KType;
+    for r in reads.read.values_mut() {
+        for ((schema, table), cols) in r.read.iter_mut() {
+            let exact = cat.get(&format!("{schema}.{table}"));
+            let by_name: Vec<&Vec<(String, String)>> = cat
+                .iter()
+                .filter(|(k, _)| k.rsplit('.').next() == Some(table.as_str()))
+                .map(|(_, v)| v)
+                .collect();
+            let Some(found) = exact.or(if by_name.len() == 1 {
+                Some(by_name[0])
+            } else {
+                None
+            }) else {
+                continue;
+            };
+            for (c, t) in found {
+                let ty = ktype_of_pg(t);
+                match cols.iter_mut().find(|(n, _)| n.eq_ignore_ascii_case(c)) {
+                    Some(slot) if matches!(slot.1, KType::String | KType::Unknown) => slot.1 = ty,
+                    Some(_) => {}
+                    None => cols.push((c.to_lowercase(), ty)),
+                }
+            }
+        }
+    }
+}
+
 /// Reads and translates a package on a thread with room for the translator's recursion.
 pub fn prepare(
     settings: &Settings,
     ctx: &CommandContext<'_>,
     name: &str,
     probes: &[ekos_lakehouse_pentaho_dbt::Probe],
+) -> anyhow::Result<(PathBuf, Prepared)> {
+    prepare_with(settings, ctx, name, probes, None)
+}
+
+/// [`prepare`] with the sandbox's catalog of the run's source tables (`out/sources/r1/catalog.json`,
+/// EKOS RFC 0288): the translation reads each source column with the type the legacy database
+/// gave it, and a `SELECT *` source with every column it has.
+pub fn prepare_with(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    name: &str,
+    probes: &[ekos_lakehouse_pentaho_dbt::Probe],
+    catalog: Option<&BTreeMap<String, Vec<(String, String)>>>,
 ) -> anyhow::Result<(PathBuf, Prepared)> {
     let pkgs = packages(settings, ctx);
     let Some(dir) = pkgs.iter().find(|p| p.name == name) else {
@@ -62,7 +111,10 @@ pub fn prepare(
         std::thread::Builder::new()
             .stack_size(64 << 20)
             .spawn_scoped(scope, || {
-                let reads = ekos_lakehouse_pentaho_dbt::source_reads(&package, &s);
+                let mut reads = ekos_lakehouse_pentaho_dbt::source_reads(&package, &s);
+                if let Some(cat) = catalog {
+                    apply_catalog(&mut reads, cat);
+                }
                 let written = reads.written.clone();
                 let synth = reads.plans();
                 let s = ekos_lakehouse_pentaho_dbt::Settings {
@@ -507,19 +559,19 @@ struct PentahoLander<'a> {
 /// A PostgreSQL type as the landed table's Trino type.
 pub(crate) fn trino_type_of_pg(t: &str) -> String {
     let t = t.to_lowercase();
-    let head = t.split('(').next().unwrap_or_default().trim();
+    let head = t.split(['(', ' ']).next().unwrap_or_default().trim();
     match head {
-        "smallint" | "integer" | "bigint" | "int2" | "int4" | "int8" | "serial" | "bigserial" => {
-            "bigint".into()
-        }
-        "real" | "double precision" | "float4" | "float8" => "double".into(),
+        // MySQL's names too (EKOS RFC 0288): `int(11)`, `tinyint(1)`, `bigint unsigned`.
+        "smallint" | "integer" | "bigint" | "int2" | "int4" | "int8" | "serial" | "bigserial"
+        | "int" | "tinyint" | "mediumint" => "bigint".into(),
+        "real" | "double precision" | "float4" | "float8" | "double" | "float" => "double".into(),
         "numeric" | "decimal" => match t.split_once('(') {
             Some((_, args)) => format!("decimal({}", args.trim()),
             None => "decimal(38,10)".into(),
         },
         "boolean" => "boolean".into(),
         "date" => "date".into(),
-        _ if head.starts_with("timestamp") => "timestamp(6)".into(),
+        _ if head.starts_with("timestamp") || head == "datetime" => "timestamp(6)".into(),
         _ => "varchar".into(),
     }
 }
@@ -714,7 +766,31 @@ impl PentahoLander<'_> {
         catalog: &BTreeMap<String, Vec<(String, String)>>,
         key: &str,
     ) -> Option<(Vec<(String, String)>, Vec<Vec<Option<String>>>)> {
-        let text = std::fs::read_to_string(dir.join(format!("{key}.csv"))).ok()?;
+        // A table named without a schema is `public.<table>` to the translation; a MySQL sandbox
+        // dumps it under its database (`marlo.phases`, EKOS RFC 0288): the one dump of that name.
+        let (key, text) = match std::fs::read_to_string(dir.join(format!("{key}.csv"))) {
+            Ok(t) => (key.to_string(), t),
+            Err(_) => {
+                let table = key.strip_prefix("public.")?;
+                let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
+                    .ok()?
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| {
+                        p.file_name()
+                            .and_then(|n| n.to_str())
+                            .is_some_and(|n| n.to_lowercase().ends_with(&format!(".{table}.csv")))
+                    })
+                    .collect();
+                if found.len() != 1 {
+                    return None;
+                }
+                let path = found.pop()?;
+                let k = path.file_stem()?.to_str()?.to_lowercase();
+                (k, std::fs::read_to_string(&path).ok()?)
+            }
+        };
+        let key = key.as_str();
         let (header, rows) = ekos_lakehouse_etl_verify::parse_pg_csv(&text);
         let fallback: BTreeMap<String, Vec<(String, String)>> =
             std::fs::read_to_string(self.sources.join("r1").join("catalog.json"))
@@ -835,7 +911,16 @@ pub fn verify(
     // EKOS RFC 0286: the steps the run probed get a probe model each, compared like a target.
     let probes: Vec<ekos_lakehouse_pentaho_dbt::Probe> =
         serde_json::from_value(plan_doc["probes"].clone()).unwrap_or_default();
-    let (package_dir, p) = prepare(settings, ctx, &o.package, &probes)?;
+    let run_catalog: Option<BTreeMap<String, Vec<(String, String)>>> = std::fs::read_to_string(
+        o.run
+            .join("out")
+            .join("sources")
+            .join("r1")
+            .join("catalog.json"),
+    )
+    .ok()
+    .and_then(|t| serde_json::from_str(&t).ok());
+    let (package_dir, p) = prepare_with(settings, ctx, &o.package, &probes, run_catalog.as_ref())?;
     let (mut nodes, mut targets, surrogates) = pentaho_nodes(&p.translation);
     // A plan source that a model writes (the run starts after that model's transformation):
     // the model reads the run's table instead, and is not itself compared.
@@ -989,6 +1074,10 @@ pub struct GenInputsOptions {
     pub max_rows: usize,
     /// The sandbox database's column types (`run.py --catalog`), over the IR's guesses.
     pub catalog: Option<PathBuf>,
+    /// EKOS RFC 0288: write each table into its connection's database (`tables/<database>/`)
+    /// and create there, by `create.sql`, every relation the queries read or the package writes
+    /// that the catalog does not hold, with the columns the queries name.
+    pub create: bool,
     pub json: bool,
 }
 
@@ -1005,10 +1094,15 @@ pub fn gen_inputs(
     let plan_doc: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&o.plan)?)?;
     let variables = plan_variables(&plan_doc);
     let mut types = Vec::new();
+    let mut in_catalog: BTreeSet<String> = BTreeSet::new();
     if let Some(path) = &o.catalog {
         let catalog: BTreeMap<String, Vec<(String, String)>> =
             serde_json::from_str(&std::fs::read_to_string(path)?)?;
         for (table, cols) in catalog {
+            in_catalog.insert(table.to_lowercase());
+            if let Some((_, t)) = table.split_once('.') {
+                in_catalog.insert(t.to_lowercase());
+            }
             let Some((schema, name)) = table.split_once('.') else {
                 continue;
             };
@@ -1039,6 +1133,19 @@ pub fn gen_inputs(
             ..Default::default()
         },
     );
+    let created = if o.create {
+        let pk = packages(settings, ctx)
+            .into_iter()
+            .find(|d| d.name == o.package)
+            .map(|d| read_dir(&d.path, &ctx.config.redaction_config()));
+        let mut c = creation(&p.irs, &plan_doc)?;
+        if let Some(pk) = &pk {
+            c.add_step_tables(&crate::kettle_tables::tables(pk), &plan_doc);
+        }
+        Some(c)
+    } else {
+        None
+    };
     let inputs: Vec<(String, String)> = plan_doc["inputs"]
         .as_array()
         .into_iter()
@@ -1122,10 +1229,60 @@ pub fn gen_inputs(
                 refused.push(json!({"source": label, "why": "the package writes this table: it is not a source, and rows loaded into it would change the run"}));
                 continue;
             }
-            let dir = o.out.join("tables");
+            let mut dir = o.out.join("tables");
+            let mut rows = s.rows.clone();
+            if listed.is_none() && created.as_ref().is_some_and(|c| c.written.contains(&key.1)) {
+                refused.push(json!({"source": label, "why": "a step of the package writes this table (a Table output, a Dimension update): it is not a source, and rows loaded into it would change the run"}));
+                continue;
+            }
+            if let Some(c) = &created {
+                let Some(db) = c.database_of.get(&key.1) else {
+                    refused.push(json!({"source": label, "why": "no query of a connection the plan maps reads it"}));
+                    continue;
+                };
+                dir = dir.join(db);
+                if c.engines.get(db).map(String::as_str) == Some("mysql") {
+                    // MySQL has no boolean: a generated `true` is 1.
+                    for (i, col) in s.columns.iter().enumerate() {
+                        if col.ty == ekos_lakehouse_etl_expr::KType::Boolean {
+                            for r in &mut rows {
+                                if let Some(Some(v)) = r.get_mut(i) {
+                                    *v = if v == "true" {
+                                        "1".into()
+                                    } else if v == "false" {
+                                        "0".into()
+                                    } else {
+                                        v.clone()
+                                    };
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             std::fs::create_dir_all(&dir)?;
-            let header: Vec<String> = s.columns.iter().map(|c| c.name.clone()).collect();
-            let text = ekos_lakehouse_etl_verify::write_pg_csv(&header, &s.rows);
+            let mut header: Vec<String> = s.columns.iter().map(|c| c.name.clone()).collect();
+            // A dimension's key, version and validity dates (EKOS RFC 0288) on the generated rows.
+            if let Some(roles) = created.as_ref().and_then(|c| c.uses.get(&key.1)) {
+                for (col, u) in roles {
+                    let Some(f) = &u.fixed else { continue };
+                    let at = match header.iter().position(|h| h.eq_ignore_ascii_case(col)) {
+                        Some(i) => i,
+                        None => {
+                            header.push(col.clone());
+                            rows.iter_mut().for_each(|r| r.push(None));
+                            header.len() - 1
+                        }
+                    };
+                    for (n, r) in rows.iter_mut().enumerate() {
+                        r[at] = Some(match f {
+                            crate::sql_fixture::Fixed::RowNumber => (n + 1).to_string(),
+                            crate::sql_fixture::Fixed::Value(v, _) => v.clone(),
+                        });
+                    }
+                }
+            }
+            let text = ekos_lakehouse_etl_verify::write_pg_csv(&header, &rows);
             // `<schema>.<table>.csv`; a table named without a schema is in the default `public`.
             let dest = dir.join(format!("{}.{}.csv", key.0, key.1));
             std::fs::write(&dest, text)?;
@@ -1134,8 +1291,29 @@ pub fn gen_inputs(
             );
         }
     }
+    let mut plan_hint = serde_json::Value::Null;
+    if let Some(c) = &created {
+        let generated_cols: BTreeMap<String, Vec<(String, ekos_lakehouse_etl_expr::KType)>> = data
+            .sources
+            .iter()
+            .filter(|s| s.source.schema.as_deref() != Some("file"))
+            .map(|s| {
+                (
+                    s.source.table.to_lowercase(),
+                    s.columns.iter().map(|c| (c.name.clone(), c.ty)).collect(),
+                )
+            })
+            .collect();
+        let (files, created_tables) = c.write(&o.out, &generated_cols, &in_catalog)?;
+        plan_hint = json!({
+            "sql": files.iter().map(|(db, f)| json!({"data_file": f, "database": db})).collect::<Vec<_>>(),
+            "load": c.load_entries(&o.out),
+            "created": created_tables,
+        });
+    }
     let report = json!({
         "about": "EKOS RFC 0282: inputs generated from the package's relational IR (RFC 0281 §5). Each row's purpose is in purposes.json.",
+        "plan": plan_hint,
         "package": o.package,
         "max_rows": o.max_rows,
         "written": written,
@@ -1231,6 +1409,398 @@ fn kettle_type(t: ekos_lakehouse_etl_expr::KType) -> &'static str {
     }
 }
 
+/// EKOS RFC 0288: where each table lives when the sandbox creates them — the database of the
+/// connection whose queries read or write it — and the columns those queries name.
+struct Creation {
+    /// Lowercase table → database.
+    database_of: BTreeMap<String, String>,
+    /// Database → engine (`mysql`, `postgres`).
+    engines: BTreeMap<String, String>,
+    /// Database → connection (one of the plan's that maps to it).
+    connection_of: BTreeMap<String, String>,
+    /// Lowercase table → its schema as written (PostgreSQL), columns with types.
+    columns: BTreeMap<String, (String, BTreeMap<String, ekos_lakehouse_etl_expr::KType>)>,
+    /// Tables the package writes.
+    written: BTreeSet<String>,
+    /// How the source queries use each table's columns (joins, filters), for tables the IR's
+    /// generator cannot trace.
+    uses: crate::sql_fixture::Uses,
+}
+
+fn creation(
+    irs: &[ekos_lakehouse_etl_rel::Ir],
+    plan: &serde_json::Value,
+) -> anyhow::Result<Creation> {
+    use ekos_lakehouse_etl_rel::{Op, SourceQuery};
+    let mut c = Creation {
+        database_of: BTreeMap::new(),
+        engines: BTreeMap::new(),
+        connection_of: BTreeMap::new(),
+        columns: BTreeMap::new(),
+        written: BTreeSet::new(),
+        uses: Default::default(),
+    };
+    let variables = plan_variables(plan);
+    let conns = plan["connections"].as_object().cloned().unwrap_or_default();
+    for (name, v) in &conns {
+        let (Some(db), Some(engine)) = (v["database"].as_str(), v["engine"].as_str()) else {
+            continue;
+        };
+        c.engines.insert(db.to_string(), engine.to_string());
+        c.connection_of
+            .entry(db.to_string())
+            .or_insert_with(|| name.clone());
+    }
+    let db_of_conn =
+        |conn: Option<&ekos_lakehouse_etl_rel::Connection>| -> Option<(String, String)> {
+            let v = &conns.get(&conn?.name)?;
+            Some((
+                v["database"].as_str()?.to_string(),
+                v["engine"].as_str()?.to_string(),
+            ))
+        };
+    for n in irs.iter().flat_map(|ir| ir.nodes.iter()) {
+        match &n.op {
+            Op::Source {
+                query:
+                    SourceQuery::Sql {
+                        text, tables, vars, ..
+                    },
+            } => {
+                let Some((db, engine)) = tables
+                    .iter()
+                    .find_map(|t| db_of_conn(t.connection.as_ref()))
+                else {
+                    continue;
+                };
+                // A run-time value's hole takes the plan's value for it (else 0), so the text parses.
+                let mut text = text.clone();
+                for v in vars {
+                    let name = v.source.trim_start_matches("${").trim_end_matches('}');
+                    let value = variables.get(name).cloned().unwrap_or_else(|| "0".into());
+                    text = text.replace(&format!("{{{{{}}}}}", v.source), &value);
+                }
+                let text = text.as_str();
+                let dialect: Box<dyn sqlparser::dialect::Dialect> = if engine == "mysql" {
+                    Box::new(sqlparser::dialect::MySqlDialect {})
+                } else {
+                    Box::new(sqlparser::dialect::PostgreSqlDialect {})
+                };
+                crate::sql_fixture::read_query(text, dialect.as_ref(), &mut c.uses);
+                for t in c.uses.keys() {
+                    c.database_of.entry(t.clone()).or_insert_with(|| db.clone());
+                }
+                let (cols, _) = if engine == "mysql" {
+                    crate::talend_cmd::columns_read_in(text, &sqlparser::dialect::MySqlDialect {})
+                } else {
+                    crate::talend_cmd::columns_read(text)
+                };
+                for t in tables {
+                    c.database_of
+                        .entry(t.table.to_lowercase())
+                        .or_insert_with(|| db.clone());
+                }
+                for (t, cs) in cols {
+                    let (schema, table) = t.split_once('.').unwrap_or(("public", &t));
+                    c.database_of
+                        .entry(table.to_string())
+                        .or_insert_with(|| db.clone());
+                    let entry = c
+                        .columns
+                        .entry(table.to_string())
+                        .or_insert_with(|| (schema.to_string(), BTreeMap::new()));
+                    for col in cs {
+                        let ty = n
+                            .schema
+                            .iter()
+                            .find(|f| f.name.eq_ignore_ascii_case(&col))
+                            .map_or(ekos_lakehouse_etl_expr::KType::String, |f| f.ty);
+                        crate::talend_cmd::keep_typed(&mut entry.1, col, ty);
+                    }
+                }
+            }
+            Op::Sink { sink } => {
+                let table = sink.target.table.to_lowercase();
+                c.written.insert(table.clone());
+                if let Some((db, _)) = db_of_conn(sink.target.connection.as_ref()) {
+                    c.database_of.entry(table.clone()).or_insert(db);
+                }
+                let entry = c.columns.entry(table).or_insert_with(|| {
+                    (
+                        sink.target
+                            .schema
+                            .clone()
+                            .unwrap_or_else(|| "public".into()),
+                        BTreeMap::new(),
+                    )
+                });
+                for (field, column) in &sink.columns {
+                    let ty = n
+                        .schema
+                        .iter()
+                        .find(|f| f.name.eq_ignore_ascii_case(field))
+                        .map_or(ekos_lakehouse_etl_expr::KType::String, |f| f.ty);
+                    crate::talend_cmd::keep_typed(&mut entry.1, column.to_lowercase(), ty);
+                }
+                // A Table output that lists no fields writes every field it receives.
+                if sink.columns.is_empty() {
+                    for f in &n.schema {
+                        crate::talend_cmd::keep_typed(&mut entry.1, f.name.to_lowercase(), f.ty);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(c)
+}
+
+fn ddl_type(engine: &str, t: ekos_lakehouse_etl_expr::KType) -> &'static str {
+    use ekos_lakehouse_etl_expr::KType;
+    match (engine, t) {
+        ("mysql", KType::Integer) => "BIGINT",
+        ("mysql", KType::Number) => "DOUBLE",
+        ("mysql", KType::BigNumber) => "DECIMAL(38,10)",
+        // Milliseconds kept: a plain DATETIME rounds Kettle's `2199-12-31 23:59:59.999` (a
+        // dimension's open end) up to 2200-01-01 (EKOS RFC 0288).
+        ("mysql", KType::Timestamp) => "DATETIME(3)",
+        ("mysql", KType::Date) => "DATE",
+        ("mysql", KType::Boolean) => "TINYINT(1)",
+        ("mysql", _) => "TEXT",
+        (_, KType::Integer) => "bigint",
+        (_, KType::Number) => "double precision",
+        (_, KType::BigNumber) => "numeric(38,10)",
+        (_, KType::Timestamp) => "timestamp",
+        (_, KType::Date) => "date",
+        (_, KType::Boolean) => "boolean",
+        _ => "text",
+    }
+}
+
+impl Creation {
+    /// Tables the steps describe where the IR does not (EKOS RFC 0288 Part B): a Table output
+    /// that lists no fields, a `SELECT *` source.
+    fn add_step_tables(
+        &mut self,
+        tables: &BTreeMap<String, crate::kettle_tables::StepTable>,
+        plan: &serde_json::Value,
+    ) {
+        for (table, st) in tables {
+            let Some(db) = plan["connections"][&st.connection]["database"].as_str() else {
+                continue;
+            };
+            self.database_of
+                .entry(table.clone())
+                .or_insert_with(|| db.to_string());
+            // A dimension's key, version and dates hold their role's values in whatever rows the
+            // table gets (generated for a lookup, or none when only the package fills it).
+            for (c, role) in &st.roles {
+                self.uses
+                    .entry(table.clone())
+                    .or_default()
+                    .entry(c.clone())
+                    .or_default()
+                    .fixed = Some(role.clone());
+            }
+            if st.written {
+                self.written.insert(table.clone());
+                let entry = self
+                    .columns
+                    .entry(table.clone())
+                    .or_insert_with(|| ("public".into(), BTreeMap::new()));
+                for (c, ty) in &st.columns {
+                    crate::talend_cmd::keep_typed(&mut entry.1, c.to_lowercase(), *ty);
+                }
+            } else {
+                let u = self.uses.entry(table.clone()).or_default();
+                for (c, _) in &st.columns {
+                    u.entry(c.to_lowercase()).or_default();
+                }
+                for (c, role) in &st.roles {
+                    u.entry(c.clone()).or_default().fixed = Some(role.clone());
+                }
+                // The types the step states go into the table's definition.
+                let entry = self
+                    .columns
+                    .entry(table.clone())
+                    .or_insert_with(|| ("public".into(), BTreeMap::new()));
+                for (c, ty) in &st.columns {
+                    crate::talend_cmd::keep_typed(&mut entry.1, c.to_lowercase(), *ty);
+                }
+            }
+        }
+    }
+
+    /// `tables/<database>/create.sql` per database: every table not in the catalog, with the
+    /// generated columns first and then every other column a query or sink names. Returns the
+    /// files (database, path under `out`) and what was created.
+    #[allow(clippy::type_complexity)]
+    fn write(
+        &self,
+        out: &Path,
+        generated: &BTreeMap<String, Vec<(String, ekos_lakehouse_etl_expr::KType)>>,
+        in_catalog: &BTreeSet<String>,
+    ) -> anyhow::Result<(Vec<(String, String)>, Vec<serde_json::Value>)> {
+        let mut per_db: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut created = Vec::new();
+        let mut fixtures: BTreeMap<
+            String,
+            (
+                Vec<String>,
+                Vec<Vec<Option<String>>>,
+                BTreeMap<String, String>,
+            ),
+        > = BTreeMap::new();
+        let domains = crate::sql_fixture::join_domains(&self.uses);
+        for (table, cols) in &self.uses {
+            if generated.contains_key(table)
+                || self.written.contains(table)
+                || in_catalog.contains(table)
+                || cols.is_empty()
+            {
+                continue;
+            }
+            let Some(db) = self.database_of.get(table) else {
+                continue;
+            };
+            let (names, rows, purposes) = crate::sql_fixture::rows_for_in(table, cols, &domains);
+            let dir = out.join("tables").join(db);
+            std::fs::create_dir_all(&dir)?;
+            std::fs::write(
+                dir.join(format!("public.{table}.csv")),
+                ekos_lakehouse_etl_verify::write_pg_csv(&names, &rows),
+            )?;
+            fixtures.insert(table.clone(), (names, rows, purposes));
+        }
+        let tables: BTreeSet<&String> = self
+            .columns
+            .keys()
+            .chain(generated.keys())
+            .chain(self.uses.keys())
+            .collect();
+        for table in tables {
+            if in_catalog.contains(table) {
+                continue;
+            }
+            let Some(db) = self.database_of.get(table) else {
+                created.push(json!({"table": table, "created": false, "why": "no connection of the plan reads or writes it"}));
+                continue;
+            };
+            let engine = self.engines.get(db).map_or("postgres", String::as_str);
+            let mut cols: Vec<(String, ekos_lakehouse_etl_expr::KType)> =
+                generated.get(table).cloned().unwrap_or_default();
+            if let Some((names, _, _)) = fixtures.get(table) {
+                cols.extend(
+                    names
+                        .iter()
+                        .map(|n| (n.clone(), ekos_lakehouse_etl_expr::KType::String)),
+                );
+            }
+            for c in self.uses.get(table).into_iter().flat_map(|m| m.keys()) {
+                if !cols.iter().any(|(g, _)| g.eq_ignore_ascii_case(c)) {
+                    cols.push((c.clone(), ekos_lakehouse_etl_expr::KType::String));
+                }
+            }
+            // A column the queries compare with numbers is a number (EKOS RFC 0288).
+            if let Some(used) = self.uses.get(table) {
+                for (c, ty) in &mut cols {
+                    if let Some(u) = used.get(&c.to_lowercase())
+                        && matches!(
+                            *ty,
+                            ekos_lakehouse_etl_expr::KType::String
+                                | ekos_lakehouse_etl_expr::KType::Unknown
+                        )
+                    {
+                        *ty =
+                            crate::sql_fixture::column_type(table, &c.to_lowercase(), u, &domains);
+                    }
+                }
+            }
+            if let Some((_, named)) = self.columns.get(table) {
+                for (c, ty) in named {
+                    if !cols.iter().any(|(g, _)| g.eq_ignore_ascii_case(c)) {
+                        cols.push((c.clone(), *ty));
+                    }
+                }
+            }
+            // A type a step states (a dimension's key, version, dates) over the generator's text.
+            if let Some((_, named)) = self.columns.get(table) {
+                for (c, ty) in &mut cols {
+                    if matches!(
+                        *ty,
+                        ekos_lakehouse_etl_expr::KType::String
+                            | ekos_lakehouse_etl_expr::KType::Unknown
+                    ) && let Some(t) = named.get(&c.to_lowercase())
+                    {
+                        *ty = *t;
+                    }
+                }
+            }
+            if cols.is_empty() {
+                created.push(json!({"table": table, "database": db, "created": false, "why": "no query or sink names a column of it (`SELECT *` over a table nothing else describes)"}));
+                continue;
+            }
+            let stmt = if engine == "mysql" {
+                let defs: Vec<String> = cols
+                    .iter()
+                    .map(|(c, t)| format!("`{c}` {}", ddl_type(engine, *t)))
+                    .collect();
+                format!(
+                    "CREATE TABLE IF NOT EXISTS `{table}` ({});",
+                    defs.join(", ")
+                )
+            } else {
+                let schema = self
+                    .columns
+                    .get(table)
+                    .map_or("public", |(s, _)| s.as_str());
+                let defs: Vec<String> = cols
+                    .iter()
+                    .map(|(c, t)| format!("\"{c}\" {}", ddl_type(engine, *t)))
+                    .collect();
+                format!(
+                    "CREATE SCHEMA IF NOT EXISTS \"{schema}\";\nCREATE TABLE IF NOT EXISTS \"{schema}\".\"{table}\" ({});",
+                    defs.join(", ")
+                )
+            };
+            per_db.entry(db.clone()).or_default().push(stmt);
+            if let Some((_, rows, purposes)) = fixtures.get(table) {
+                created.push(json!({
+                    "table": table, "database": db, "created": true, "rows": rows.len(),
+                    "why": "read by a query the IR's generator cannot trace (a join, an expression): rows from the SQL text",
+                    "purposes": purposes,
+                }));
+                continue;
+            }
+            created.push(json!({
+                "table": table, "database": db, "created": true,
+                "rows": generated.contains_key(table) && !self.written.contains(table),
+                "why": if self.written.contains(table) { "the package writes it and the catalog does not hold it: created empty" } else if generated.contains_key(table) { "a source: created with the generated and queried columns" } else { "read by a query, no generated rows: created empty" },
+            }));
+        }
+        let mut files = Vec::new();
+        for (db, stmts) in per_db {
+            let rel = format!("tables/{db}/create.sql");
+            let path = out.join(&rel);
+            if let Some(d) = path.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&path, stmts.join("\n") + "\n")?;
+            files.push((db, rel));
+        }
+        Ok((files, created))
+    }
+
+    /// The plan's `load` entries: each database's directory, through one of its connections.
+    fn load_entries(&self, out: &Path) -> Vec<serde_json::Value> {
+        self.connection_of
+            .iter()
+            .filter(|(db, _)| out.join("tables").join(db).is_dir())
+            .map(|(db, conn)| json!({"connection": conn, "from": format!("tables/{db}")}))
+            .collect()
+    }
+}
+
 /// The proposal [`plan_verify`] prints.
 pub fn proposed_plan(pk: &ekos_lakehouse_kettle::Package, package: &str) -> serde_json::Value {
     // A link resolves to a file, or (named through a variable such as `${etl_path}`) at least
@@ -1287,12 +1857,31 @@ pub fn proposed_plan(pk: &ekos_lakehouse_kettle::Package, package: &str) -> serd
         .filter(|v| !defined.contains(v) && !v.starts_with("Internal."))
         .map(|v| (v, "TODO".to_string()))
         .collect();
+    // EKOS RFC 0288: every connection the package defines, with the sandbox engine its type runs
+    // on; the database each one is given is a sandbox setting.
+    let mut connections = serde_json::Map::new();
+    for c in pk
+        .transformations
+        .iter()
+        .flat_map(|t| t.connections.iter())
+        .chain(pk.jobs.iter().flat_map(|j| j.connections.iter()))
+        .chain(pk.shared_connections.iter())
+    {
+        let engine = match c.db_type.as_str() {
+            "MYSQL" | "MARIADB" => "mysql".to_string(),
+            "POSTGRESQL" | "GREENPLUM" | "REDSHIFT" => "postgres".to_string(),
+            other => format!("TODO: `{other}` is not an engine the sandbox runs (postgres, mysql)"),
+        };
+        connections
+            .entry(c.name.clone())
+            .or_insert_with(|| json!({"engine": engine, "database": "TODO"}));
+    }
     json!({
         "about": "EKOS RFC 0282: a proposed sandbox plan. Fill in every TODO; every value the package does not state is a sandbox setting.",
         "package": package,
         "entry": entry,
         "variables": variables,
-        "connections": {},
+        "connections": connections,
         "sql": [],
         "load": [],
         "inputs": [],

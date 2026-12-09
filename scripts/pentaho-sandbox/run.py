@@ -15,7 +15,12 @@ a staged copy of the package; the original files are never written. Everything t
 (containers, network) is removed at the end, on failure too.
 
 <data-dir> holds what the plan loads: each input's `from` directory, and `tables/<schema>.<table>.csv`
-(PostgreSQL CSV, e.g. from `lakehouse pentaho gen-inputs`). <run-dir> receives:
+(PostgreSQL CSV, e.g. from `lakehouse pentaho gen-inputs`); with `gen-inputs --create`,
+`tables/<database>/` and its `create.sql`, which the plan runs as `{"data_file": …, "database": …}`.
+
+EKOS RFC 0288: a connection's `engine` is `postgres` or `mysql`. A MySQL one runs against a throwaway
+MySQL (settings in the manifest) with Connector/J fetched once, checked by SHA-256 and mounted
+read-only into PDI. <run-dir> receives:
 
     plan.json                  the plan
     inputs/<from>/…            a copy of each input as the run read it (for `pentaho verify`)
@@ -49,6 +54,22 @@ from pathlib import Path
 
 IMAGE_DEFAULT = "ekos-pdi:9.4.0.0-343"
 PG_IMAGE = "postgres:16"
+# EKOS RFC 0288 Part B: a MySQL connection runs against a throwaway MySQL. Its settings are the
+# sandbox's, written into the manifest: a lenient SQL mode (no ONLY_FULL_GROUP_BY, no strict
+# tables, as MySQL 5 ran by default), table names folded to lower case, utf8mb4.
+MY_IMAGE = "mysql:8.4"
+MY_SQL_MODE = "NO_ENGINE_SUBSTITUTION"
+# PDI ships no MySQL driver; Connector/J from Maven Central, pinned by SHA-256 (its SHA-1 is the
+# one Maven Central publishes), cached on the host and mounted read-only into PDI's lib.
+MY_JDBC = (
+    "mysql-connector-j-8.4.0.jar",
+    "https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/8.4.0/mysql-connector-j-8.4.0.jar",
+    "d77962877d010777cff997015da90ee689f0f4bb76848340e1488f2b83332af5",
+)
+ENGINES = {
+    "postgres": {"type": "POSTGRESQL", "server": "db-postgres", "port": "5432"},
+    "mysql": {"type": "MYSQL", "server": "db-mysql", "port": "3306"},
+}
 ENTRY_TIMEOUT = 1800
 CONNECTION = re.compile(r"<connection>\s*<name>(.*?)</name>(.*?)</connection>", re.S)
 
@@ -65,11 +86,17 @@ def must(args, **kw):
     return r
 
 
-def sql_text(root: Path, item, plan_dir: Path = Path(".")) -> str:
-    """A setup SQL file, from the package (a zip member when named) or, as `plan_file`, beside the
-    plan; without data when asked."""
+def sql_text(root: Path, item, plan_dir: Path = Path("."), data_dir=None) -> str:
+    """A setup SQL file, from the package (a zip member when named), as `plan_file` beside the
+    plan, or as `data_file` in the data directory (`gen-inputs --create`'s create.sql); without
+    data when asked."""
     item = item if isinstance(item, dict) else {"file": item}
-    path = plan_dir / item["plan_file"] if "plan_file" in item else root / item["file"]
+    if "data_file" in item:
+        if data_dir is None:
+            return ""
+        path = Path(data_dir) / item["data_file"]
+    else:
+        path = plan_dir / item["plan_file"] if "plan_file" in item else root / item["file"]
     if "member" in item:
         with zipfile.ZipFile(path) as z:
             text = z.read(item["member"]).decode("utf-8", "replace")
@@ -114,11 +141,14 @@ def stage(root: Path, dest: Path, plan, sandbox):
             conn = plan["connections"].get(name)
             if conn is None:
                 return m.group(0)
+            eng = ENGINES.get(conn["engine"])
+            if eng is None:
+                raise SystemExit(f"connection `{name}`: engine `{conn['engine']}` is not one the sandbox runs ({', '.join(ENGINES)})")
             values = {
-                "type": "POSTGRESQL",
+                "type": eng["type"],
                 "access": "Native",
-                "server": f"db-{conn['engine']}",
-                "port": "5432",
+                "server": eng["server"],
+                "port": eng["port"],
                 "database": conn["database"],
                 "username": sandbox.user,
                 "password": sandbox.password,
@@ -129,7 +159,7 @@ def stage(root: Path, dest: Path, plan, sandbox):
             # An attribute can name the port too (and wins over `<port>`).
             body = re.sub(
                 r"(<code>PORT_NUMBER</code>\s*<attribute>).*?(</attribute>)",
-                r"\g<1>5432\g<2>",
+                rf"\g<1>{eng['port']}\g<2>",
                 body,
                 flags=re.S,
             )
@@ -286,41 +316,195 @@ def names_of(pkg: Path):
 
 
 class Sandbox:
+    """The throwaway databases of one run: PostgreSQL always (it holds probes), MySQL when a
+    connection of the plan is MySQL. `engines` maps each database to its engine."""
+
     def __init__(self, image, run_id):
         self.image = image
         self.id = run_id
         self.net = f"ekos-pdi-{run_id}"
         self.pg = f"ekos-pdi-{run_id}-pg"
+        self.my = f"ekos-pdi-{run_id}-my"
         self.user = "ekos"
         self.password = secrets.token_hex(16)
+        self.engines = {}
+        self.has_mysql = False
 
-    def start(self, databases):
+    def start(self, databases, engines=None):
+        """`databases` are PostgreSQL's unless `engines` names another engine for one."""
+        self.engines = {db: (engines or {}).get(db, "postgres") for db in databases}
         must(["docker", "network", "create", "--internal", self.net])
         must([
             "docker", "run", "-d", "--name", self.pg, "--network", self.net,
             "--network-alias", "db-postgres", "-e", f"POSTGRES_USER={self.user}",
             "-e", f"POSTGRES_PASSWORD={self.password}", "-e", "POSTGRES_DB=ekos", PG_IMAGE,
         ])
+        mysql_dbs = sorted({d for d, e in self.engines.items() if e == "mysql"})
+        if mysql_dbs:
+            self.has_mysql = True
+            must([
+                "docker", "run", "-d", "--name", self.my, "--network", self.net,
+                "--network-alias", "db-mysql", "-e", f"MYSQL_ROOT_PASSWORD={self.password}", MY_IMAGE,
+                f"--sql-mode={MY_SQL_MODE}", "--lower-case-table-names=1",
+                "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci",
+                "--mysql-native-password=ON",
+            ])
         for _ in range(90):
             if run(["docker", "exec", self.pg, "pg_isready", "-U", self.user, "-d", "ekos"]).returncode == 0:
                 break
             time.sleep(1)
         time.sleep(2)
-        for db in sorted(set(databases)):
+        for db in sorted(d for d, e in self.engines.items() if e == "postgres" and d != "ekos"):
             must(["docker", "exec", self.pg, "createdb", "-U", self.user, db])
+        if mysql_dbs:
+            # The image's init runs a server without networking first: ready means TCP answers.
+            for _ in range(180):
+                if self._mysql_root("SELECT 1").returncode == 0:
+                    break
+                time.sleep(1)
+            else:
+                raise SystemExit("the sandbox MySQL did not start")
+            sql = [
+                f"CREATE USER '{self.user}'@'%' IDENTIFIED WITH mysql_native_password BY '{self.password}';",
+                f"GRANT ALL ON *.* TO '{self.user}'@'%';",
+            ]
+            sql += [f"CREATE DATABASE `{db}`;" for db in mysql_dbs]
+            r = self._mysql_root("\n".join(sql))
+            if r.returncode != 0:
+                raise SystemExit(f"the sandbox MySQL refused its setup: {r.stderr.strip()[:300]}")
+
+    def _mysql_root(self, sql, db=None, extra=()):
+        args = ["docker", "exec", "-i", "-e", f"MYSQL_PWD={self.password}", self.my, "mysql",
+                "-h127.0.0.1", "-uroot", "--default-character-set=utf8mb4", *extra]
+        if db:
+            args.append(db)
+        return run(args, input=sql)
+
+    def engine(self, db):
+        return self.engines.get(db, "postgres")
 
     def psql(self, db, sql):
+        """Setup SQL in `db`'s own engine (the name is kept from when it was PostgreSQL only)."""
+        if self.engine(db) == "mysql":
+            r = self._mysql_root(sql, db, ("--force",))
+            # psql's convention, which the manifest counts: errors start with ERROR.
+            return r
         return run(
             ["docker", "exec", "-i", self.pg, "psql", "-U", self.user, "-d", db, "-q", "-v", "ON_ERROR_STOP=0"],
             input=sql,
         )
 
+    def my_rows(self, db, sql):
+        """A query's rows as tab-separated text lines, raw (no escaping), no header."""
+        r = self._mysql_root(sql, db, ("-N", "-B", "--raw"))
+        return [line for line in r.stdout.splitlines()]
+
     def stop(self):
         run(["docker", "rm", "-f", self.pg])
+        if self.has_mysql:
+            run(["docker", "rm", "-f", self.my])
         run(["docker", "network", "rm", self.net])
 
 
+def my_jdbc_jar():
+    """Connector/J from the host's cache, fetched once and checked against its SHA-256."""
+    import hashlib
+    import os
+    import urllib.request
+
+    name, url, want = MY_JDBC
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "ekos" / "jdbc"
+    cache.mkdir(parents=True, exist_ok=True)
+    jar = cache / name
+    if not jar.is_file():
+        tmp = jar.with_suffix(".part")
+        with urllib.request.urlopen(url, timeout=120) as r:  # noqa: S310 — a pinned https URL
+            tmp.write_bytes(r.read())
+        tmp.rename(jar)
+    got = hashlib.sha256(jar.read_bytes()).hexdigest()
+    if got != want:
+        raise SystemExit(f"{jar}: SHA-256 {got}, not {want}; remove it to fetch again")
+    return jar
+
+
 def columns_of(sb, db, schema, table):
+    if sb.engine(db) == "mysql":
+        q = (
+            "SELECT column_name, column_type FROM information_schema.columns "
+            f"WHERE table_schema = '{db}' AND table_name = '{table}' ORDER BY ordinal_position"
+        )
+        return [tuple(line.split("\t", 1)) for line in sb.my_rows(db, q) if "\t" in line]
+    return pg_columns_of(sb, db, schema, table)
+
+
+def parse_pg_csv(text):
+    """PostgreSQL CSV as `write_pg_csv` writes it: a quoted field is a value (`""` escapes a
+    quote), an empty unquoted field is null. Returns (header, rows)."""
+    rows, row, i, n = [], [], 0, len(text)
+    field, quoted, started = [], False, False
+    while i < n:
+        c = text[i]
+        if quoted:
+            if c == '"':
+                if i + 1 < n and text[i + 1] == '"':
+                    field.append('"')
+                    i += 1
+                else:
+                    quoted = False
+            else:
+                field.append(c)
+        elif c == '"':
+            quoted, started = True, True
+        elif c == ",":
+            row.append("".join(field) if started or field else None)
+            field, started = [], False
+        elif c == "\n":
+            row.append("".join(field) if started or field else None)
+            rows.append(row)
+            row, field, started = [], [], False
+        elif c != "\r":
+            field.append(c)
+        i += 1
+    if field or started or row:
+        row.append("".join(field) if started or field else None)
+        rows.append(row)
+    if not rows:
+        return [], []
+    return [h or "" for h in rows[0]], rows[1:]
+
+
+def my_literal(v):
+    if v is None:
+        return "NULL"
+    return "'" + v.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def my_load_table(sb, db, csv: Path):
+    """One CSV into a MySQL table, one INSERT per row: a row MySQL refuses is counted."""
+    schema, table = csv.stem.split(".", 1)
+    cols = dict(columns_of(sb, db, db, table))
+    name = f"{db}.{table}"
+    if not cols:
+        return {"table": name, "loaded": 0, "refused": 0, "why": "no such table in the sandbox database"}
+    header, rows = parse_pg_csv(csv.read_text("utf-8"))
+    lower = {c.lower() for c in cols}
+    unknown = [h for h in header if h.lower() not in lower]
+    if unknown:
+        return {"table": name, "loaded": 0, "refused": 0, "why": f"columns the table lacks: {unknown}"}
+    target = ", ".join(f"`{h}`" for h in header)
+    stmts = [f"INSERT INTO `{table}` ({target}) VALUES ({', '.join(my_literal(v) for v in r)});" for r in rows]
+    r = sb._mysql_root("\n".join(stmts) + "\n", db, ("--force",))
+    refused = sum(1 for line in r.stderr.splitlines() if line.startswith("ERROR"))
+    return {"table": name, "loaded": len(rows) - refused, "refused": refused}
+
+
+def load_table(sb, db, csv: Path):
+    if sb.engine(db) == "mysql":
+        return my_load_table(sb, db, csv)
+    return pg_load_table(sb, db, csv)
+
+
+def pg_columns_of(sb, db, schema, table):
     q = (
         "SELECT a.attname, format_type(a.atttypid, a.atttypmod) FROM pg_attribute a "
         "JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
@@ -331,11 +515,11 @@ def columns_of(sb, db, schema, table):
     return [tuple(line.split("\t", 1)) for line in r.stdout.splitlines() if "\t" in line]
 
 
-def load_table(sb, db, csv: Path):
+def pg_load_table(sb, db, csv: Path):
     """One `<schema>.<table>.csv` into its table, row by row with casts: a row the table refuses
     (a value its type cannot hold) is counted, never loaded half."""
     schema, table = csv.stem.split(".", 1)
-    cols = dict(columns_of(sb, db, schema, table))
+    cols = dict(pg_columns_of(sb, db, schema, table))
     if not cols:
         return {"table": f"{schema}.{table}", "loaded": 0, "refused": 0, "why": "no such table in the sandbox database"}
     header = next(iter(csv.read_text("utf-8").splitlines()), "")
@@ -376,6 +560,8 @@ def drop_constraints(sb, db):
     trap (a null, a duplicate key, a long value) then reaches the transformation's output instead
     of rolling its batch back.
     The constraints are the database's, not the transformation's; each one dropped is listed."""
+    if sb.engine(db) == "mysql":
+        return my_drop_constraints(sb, db)
     q = (
         "SELECT n.nspname || '.' || c.relname || ' ' || con.conname FROM pg_constraint con "
         "JOIN pg_class c ON c.oid = con.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace "
@@ -415,7 +601,39 @@ def drop_constraints(sb, db):
     return dropped
 
 
+def my_drop_constraints(sb, db):
+    """MySQL: foreign keys and unique keys dropped, NOT NULL relaxed (primary keys stay: MySQL
+    cannot drop one under an auto-increment column). Each change listed."""
+    dropped, sql = [], []
+    q = (
+        "SELECT table_name, constraint_name, constraint_type FROM information_schema.table_constraints "
+        f"WHERE table_schema = '{db}' AND constraint_type IN ('FOREIGN KEY', 'UNIQUE') ORDER BY constraint_type DESC"
+    )
+    for line in sb.my_rows(db, q):
+        table, name, kind = line.split("\t")
+        verb = "FOREIGN KEY" if kind == "FOREIGN KEY" else "INDEX"
+        sql.append(f"ALTER TABLE `{table}` DROP {verb} `{name}`;")
+        dropped.append(f"{db}.{table} {name}")
+    q = (
+        "SELECT c.table_name, c.column_name, c.column_type FROM information_schema.columns c "
+        f"WHERE c.table_schema = '{db}' AND c.is_nullable = 'NO' AND c.column_key <> 'PRI'"
+    )
+    for line in sb.my_rows(db, q):
+        table, col, ctype = line.split("\t")
+        sql.append(f"ALTER TABLE `{table}` MODIFY `{col}` {ctype} NULL;")
+        dropped.append(f"{db}.{table} {col} NOT NULL")
+    if sql:
+        sb.psql(db, "\n".join(sql) + "\n")
+    return dropped
+
+
 def user_tables(sb, db):
+    if sb.engine(db) == "mysql":
+        q = (
+            "SELECT CONCAT(table_schema, '.', table_name) FROM information_schema.tables "
+            f"WHERE table_schema = '{db}' AND table_type = 'BASE TABLE' ORDER BY 1"
+        )
+        return [t for t in sb.my_rows(db, q) if t]
     q = (
         "SELECT table_schema || '.' || table_name FROM information_schema.tables "
         "WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
@@ -428,6 +646,26 @@ def dump(sb, db, tables, dest: Path, catalog: bool):
     """Each table as PostgreSQL CSV: every non-null value quoted, a null an unquoted empty field."""
     dest.mkdir(parents=True, exist_ok=True)
     types = {}
+    if sb.engine(db) == "mysql":
+        for t in tables:
+            schema, table = t.split(".", 1)
+            cols = columns_of(sb, db, schema, table)
+            if not cols:
+                continue
+            # Every value as MySQL prints it as text, in JSON so that a null stays a null.
+            sel = ", ".join(f"CAST(`{c}` AS CHAR)" for c, _ in cols)
+            lines = sb.my_rows(db, f"SELECT JSON_ARRAY({sel}) FROM `{table}`")
+            out = [",".join('"' + c.replace('"', '""') + '"' for c, _ in cols)]
+            for line in lines:
+                vals = json.loads(line)
+                out.append(",".join("" if v is None else '"' + str(v).replace('"', '""') + '"' for v in vals))
+            (dest / f"{t.lower()}.csv").write_text("\n".join(out) + "\n", "utf-8")
+            types[t.lower()] = cols
+        if catalog:
+            prior = json.loads((dest / "catalog.json").read_text("utf-8")) if (dest / "catalog.json").is_file() else {}
+            prior.update(types)
+            (dest / "catalog.json").write_text(json.dumps(prior, indent=2) + "\n", "utf-8")
+        return
     for t in tables:
         schema, table = t.split(".", 1)
         sql = f'COPY (SELECT * FROM "{schema}"."{table}") TO STDOUT WITH (FORMAT csv, HEADER true, FORCE_QUOTE *)'
@@ -436,7 +674,9 @@ def dump(sb, db, tables, dest: Path, catalog: bool):
             (dest / f"{t.lower()}.csv").write_text(r.stdout, "utf-8")
             types[t.lower()] = columns_of(sb, db, schema, table)
     if catalog:
-        (dest / "catalog.json").write_text(json.dumps(types, indent=2) + "\n", "utf-8")
+        prior = json.loads((dest / "catalog.json").read_text("utf-8")) if (dest / "catalog.json").is_file() else {}
+        prior.update(types)
+        (dest / "catalog.json").write_text(json.dumps(prior, indent=2) + "\n", "utf-8")
 
 
 def error_handled(pkg: Path):
@@ -529,16 +769,38 @@ def image_labels(image):
     return {"image": image, "version": labels.get("org.ekos.pdi.version"), "sha256": labels.get("org.ekos.pdi.sha256")}
 
 
+def plan_databases(plan):
+    """Every database the plan's connections name → its engine (PostgreSQL or MySQL)."""
+    out = {}
+    for name, c in plan["connections"].items():
+        if c["engine"] not in ENGINES:
+            raise SystemExit(f"connection `{name}`: engine `{c['engine']}` is not one the sandbox runs ({', '.join(ENGINES)})")
+        if out.get(c["database"], c["engine"]) != c["engine"]:
+            raise SystemExit(f"database `{c['database']}` is named by connections of two engines")
+        out[c["database"]] = c["engine"]
+    return out
+
+
+def sql_targets(item, databases):
+    """The databases a setup SQL item runs in: its `database`, or every one of the plan's."""
+    if isinstance(item, dict) and "database" in item:
+        if item["database"] not in databases:
+            raise SystemExit(f"setup SQL names database `{item['database']}`, which no connection of the plan uses")
+        return [item["database"]]
+    return sorted(databases)
+
+
 def catalog_only(root: Path, plan_path: Path, dest: Path):
     plan = json.loads(plan_path.read_text("utf-8"))
     sb = Sandbox(plan.get("image", IMAGE_DEFAULT), secrets.token_hex(4))
     types = {}
     try:
-        databases = [c["database"] for c in plan["connections"].values() if c["engine"] == "postgres"]
-        sb.start(databases)
-        for db in sorted(set(databases)):
-            for item in plan.get("sql", []):
+        engines = plan_databases(plan)
+        sb.start(list(engines), engines)
+        for item in plan.get("sql", []):
+            for db in sql_targets(item, engines):
                 sb.psql(db, sql_text(root, item, plan_path.parent))
+        for db in sorted(engines):
             for t in user_tables(sb, db):
                 schema, table = t.split(".", 1)
                 types[t.lower()] = columns_of(sb, db, schema, table)
@@ -594,17 +856,26 @@ def main():
         manifest["probes_added"] = probes_added
         manifest["probes_loaded"] = []
     try:
-        databases = [c["database"] for c in plan["connections"].values() if c["engine"] == "postgres"]
-        # Probes are loaded into the first database (the sandbox's own when the plan names none).
-        probe_db = sorted(set(databases))[0] if databases else "ekos"
-        if plan.get("probes") and not databases:
-            databases = ["ekos"]
-        sb.start([d for d in databases if d != "ekos"])
-        for db in sorted(set(databases)):
-            for item in plan.get("sql", []):
-                r = sb.psql(db, sql_text(root, item, plan_path.parent))
+        engines = plan_databases(plan)
+        pg_dbs = sorted(d for d, e in engines.items() if e == "postgres")
+        # Probes are loaded into a PostgreSQL database (the sandbox's own when the plan names none).
+        probe_db = pg_dbs[0] if pg_dbs else "ekos"
+        if plan.get("probes") and not pg_dbs:
+            engines["ekos"] = "postgres"
+        databases = sorted(engines)
+        sb.start(databases, engines)
+        if sb.has_mysql:
+            jar = my_jdbc_jar()
+            manifest["sandbox_settings"]["mysql"] = {
+                "image": MY_IMAGE, "sql_mode": MY_SQL_MODE, "lower_case_table_names": 1,
+                "charset": "utf8mb4", "jdbc": {"jar": MY_JDBC[0], "sha256": MY_JDBC[2]},
+            }
+        for item in plan.get("sql", []):
+            for db in sql_targets(item, engines):
+                r = sb.psql(db, sql_text(root, item, plan_path.parent, data))
                 errors = [line for line in r.stderr.splitlines() if line.startswith("ERROR")]
-                manifest["sql"].append({"file": item if isinstance(item, str) else item.get("file", item.get("plan_file")), "database": db, "errors": len(errors), "first_errors": errors[:3]})
+                manifest["sql"].append({"file": item if isinstance(item, str) else item.get("file", item.get("plan_file", item.get("data_file"))), "database": db, "errors": len(errors), "first_errors": errors[:3]})
+        for db in databases:
             if plan.get("drop_constraints"):
                 manifest.setdefault("constraints_dropped", {})[db] = drop_constraints(sb, db)
         for run_spec in plan.get("runs", [{"name": "r1"}]):
@@ -624,6 +895,8 @@ def main():
                 dump(sb, db, [t for t in tables if not listed or t.lower() in listed], out / "sources" / name, True)
             scratch = out / "scratch" / name
             mounts = [(str(pkg), "/work/pkg", "ro"), (str(kettle), "/home/pdi/.kettle", "rw")]
+            if sb.has_mysql:
+                mounts.append((str(jar), f"/opt/data-integration/lib/{MY_JDBC[0]}", "ro"))
             probe_dir = scratch / "ekos-probes"
             if plan.get("probes"):
                 probe_dir.mkdir(parents=True, exist_ok=True)

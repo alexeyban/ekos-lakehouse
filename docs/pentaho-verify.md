@@ -38,6 +38,43 @@ ekos-lakehouse lakehouse pentaho verify <package> --run runs/r-1 --trino-url htt
   with the reason; the comparer's control; the mutation score (wrong versions of each equal model
   the data must tell apart); and the steps no row reached (Kettle's step metrics).
 
+## MySQL, and a project with no schema (EKOS RFC 0288)
+
+A connection's `engine` in the plan is `postgres` or `mysql`; `plan-verify` proposes each connection the
+package defines with the engine its type runs on. A MySQL connection runs against a throwaway `mysql:8.4`:
+- **settings, written into the manifest:** SQL mode `NO_ENGINE_SUBSTITUTION`, table names in lower case,
+  utf8mb4;
+- **driver:** Connector/J 8.4.0, fetched once from Maven Central, checked by SHA-256 and mounted read-only into
+  PDI's `lib`.
+
+A project that ships no schema and no data (CCAFS's `cgiar_result_dashboard`) gets its tables from
+`gen-inputs --create`:
+
+```bash
+ekos-lakehouse lakehouse pentaho gen-inputs <package> --plan plan.json --out data --create
+```
+
+Every table goes into the database of the connection whose steps read or write it, `data/tables/<database>/`,
+with a `create.sql` in that engine's dialect. The report's `plan` says the `sql` (`{"data_file": …,
+"database": …}`) and `load` entries to add; `migrate run --sandbox` adds them itself. The columns come from:
+
+| Where | What it gives |
+|---|---|
+| The IR's generator | rows for a single-table source query, both sides of every filter and lookup |
+| The SQL text of every other source query (a join, an expression) | the columns it names; a column joined with another table's shares one value domain with it, a column compared with literals takes each literal and one that matches none, an unqualified column of a join goes to the first table |
+| The steps | a Table output that lists no fields writes the fields it receives (followed back through Table input, Select values, Database and Dimension lookups); a `SELECT *` source has the columns the steps after it name; a Dimension lookup/update's key, version and validity dates (rows valid from its minimum to its maximum year, version 1) |
+
+A column the queries compare with numbers is created numeric, as Trino does not cast text. `pentaho verify`
+then gives the translation the run's catalog, so each source column is read with the type the sandbox database
+gave it.
+
+What cannot be created is reported, not invented:
+- a stored function of the source database (CCAFS's `is_QA_ready`): its body is not in the repository, so the
+  transformations that call it fail in the sandbox, and the pack says why;
+- a value a job reads from a file that is not in the repository.
+
+`scripts/pentaho-sandbox/ccafs.json` is the worked example.
+
 ## Probes: one step's rows (EKOS RFC 0286)
 
 A step whose rows reach no table — the sample transformations end in a Dummy step — can still be
