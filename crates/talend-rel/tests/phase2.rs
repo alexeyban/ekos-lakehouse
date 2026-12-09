@@ -867,3 +867,117 @@ fn a_tmap_column_without_expression_is_a_typed_null() {
         "{d:?}"
     );
 }
+
+/// EKOS RFC 0286: tNormalize, tExtractDelimitedFields and tDenormalize, as their generated Java.
+#[test]
+fn normalize_extract_and_denormalize_lower_as_their_java() {
+    let table = |name: &str, rows: &[&[(&str, &str)]]| {
+        let values: String = rows
+            .iter()
+            .flat_map(|r| r.iter())
+            .map(|(k, v)| format!(r#"<elementValue elementRef="{k}" value="{v}"/>"#))
+            .collect();
+        format!(r#"<elementParameter field="TABLE" name="{name}">{values}</elementParameter>"#)
+    };
+    let body = [
+        node(
+            "tFileInputDelimited",
+            "tFileInputDelimited_1",
+            &format!(
+                "{}{}",
+                param("FILENAME", "\"/in/a.csv\""),
+                strings(&["id", "tags", "name"])
+            ),
+        ),
+        node(
+            "tNormalize",
+            "tNormalize_1",
+            &format!(
+                "{}{}{}",
+                param("NORMALIZE_COLUMN", "tags"),
+                param("ITEMSEPARATOR", "\";\""),
+                strings(&["id", "tags", "name"])
+            ),
+        ),
+        node(
+            "tExtractDelimitedFields",
+            "tExtractDelimitedFields_1",
+            &format!(
+                "{}{}{}",
+                param("FIELD", "name"),
+                param("FIELDSEPARATOR", "\",\""),
+                strings(&["id", "tags", "first", "last"])
+            ),
+        ),
+        node(
+            "tDenormalize",
+            "tDenormalize_1",
+            &format!(
+                "{}{}",
+                table(
+                    "DENORMALIZE_COLUMNS",
+                    &[&[
+                        ("INPUT_COLUMN", "tags"),
+                        ("DELIMITER", "&quot;|&quot;"),
+                        ("MERGE", "false")
+                    ]]
+                ),
+                strings(&["id", "tags", "first", "last"])
+            ),
+        ),
+        node(
+            "tLogRow",
+            "tLogRow_1",
+            &strings(&["id", "tags", "first", "last"]),
+        ),
+        link("row1", "tFileInputDelimited_1", "tNormalize_1"),
+        link("row2", "tNormalize_1", "tExtractDelimitedFields_1"),
+        link("row3", "tExtractDelimitedFields_1", "tDenormalize_1"),
+        link("row4", "tDenormalize_1", "tLogRow_1"),
+    ]
+    .concat();
+    let l = lowered(&body, "");
+    no_gaps(&l);
+    let n = of(&l.ir, "tNormalize_1");
+    let Op::Unnest { source, fields, .. } = &n[0].op else {
+        panic!("{:?}", n[0].op)
+    };
+    let ekos_lakehouse_etl_rel::UnnestSource::Array(a) = source else {
+        panic!()
+    };
+    let sql = a.sql();
+    // `split` drops trailing empty pieces; a null is one null row, an empty value no row.
+    assert!(
+        sql.contains("regexp_replace(\"tags\", '(?:;)+$', '')"),
+        "{sql}"
+    );
+    assert!(
+        sql.contains("ARRAY[CAST(NULL AS varchar)]") && sql.contains("slice("),
+        "{sql}"
+    );
+    assert_eq!(fields, &vec!["tags".to_string()]);
+
+    let e = of(&l.ir, "tExtractDelimitedFields_1");
+    let Op::Project { items } = &e[0].op else {
+        panic!()
+    };
+    assert_eq!(
+        items.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+        ["id", "tags", "first", "last"]
+    );
+    let first = items[2].1.sql();
+    assert!(
+        first.contains("element_at(regexp_split(\"name\", ','), 1)") && first.contains("''"),
+        "{first}"
+    );
+
+    let d = of(&l.ir, "tDenormalize_1");
+    assert!(d.iter().any(
+        |n| matches!(&n.op, Op::Aggregate { group_by, .. } if group_by == &["id", "first", "last"])
+    ));
+    assert!(d.iter().any(|n| {
+        n.notes
+            .iter()
+            .any(|x| x.contains("order Talend reads them"))
+    }));
+}

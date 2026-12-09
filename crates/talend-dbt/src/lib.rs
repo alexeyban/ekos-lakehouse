@@ -49,6 +49,17 @@ pub struct Settings {
     pub locale: Option<ekos_lakehouse_talend_rel::Locale>,
     /// Checked model drafts for gaps, by `(job, component, port)` (RFC 0205, RFC 0268 phase 3).
     pub drafts: BTreeMap<(String, String, String), ekos_lakehouse_etl_rel::Draft>,
+    /// Components whose output a verification run captures (EKOS RFC 0286): a probe model each.
+    pub probes: Vec<Probe>,
+}
+
+/// A probed component (EKOS RFC 0286): the rows it sends on (a file output: the rows it writes),
+/// which the runner loads into `probes.<name>`; the translation writes a model of the same rows.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Probe {
+    pub job: String,
+    pub component: String,
+    pub name: String,
 }
 
 impl Settings {
@@ -269,6 +280,7 @@ struct Shared<'a> {
     unions: &'a mut Vec<Union>,
     /// Table names written in more than one schema: their gold aliases keep the schema.
     qualified: &'a BTreeSet<String>,
+    probes: &'a [Probe],
 }
 
 fn gold_name(pkg: &str, job: &str, component: &str) -> String {
@@ -437,6 +449,7 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
             read_tables: &read_tables,
             unions: &mut unions,
             qualified: &qualified,
+            probes: &s.probes,
         };
         translate_job(
             l,
@@ -2058,6 +2071,79 @@ fn translate_job(
                 bookkeeping,
             });
         }
+    }
+
+    // Probe models (EKOS RFC 0286): the rows a probed component sends on — for a file output,
+    // the rows it writes.
+    for probe in shared.probes.iter().filter(|p| &p.job == job) {
+        let Some(n) = ir.nodes.iter().rfind(|n| n.step == probe.component) else {
+            continue;
+        };
+        let end = match &n.op {
+            Op::Sink { .. } => n.inputs[0],
+            _ => n.id,
+        };
+        let mut ids = BTreeSet::new();
+        let mut stack = vec![end];
+        while let Some(id) = stack.pop() {
+            if (id != end && node_ref(id).is_some()) || !ids.insert(id) {
+                continue;
+            }
+            stack.extend(ir.node(id).inputs.iter().copied());
+        }
+        let ids: Vec<NodeId> = ids.into_iter().collect();
+        let gaps: Vec<String> = ids
+            .iter()
+            .filter_map(|i| blocked.get(i).map(|r| format!("{}: {r}", ir.node(*i).step)))
+            .collect();
+        let schema = &ir.node(end).schema;
+        let name = format!("probe__{pkg}__{}", slug(&probe.name));
+        let path = format!("dbt/models/probes/talend/{pkg}/{name}.sql");
+        let body = if gaps.is_empty() {
+            render::model_sql(ir, &ids, &select_all(schema), &inputs).map_err(|g| vec![g.reason])
+        } else {
+            Err(gaps.clone())
+        };
+        let (sql, enabled, gaps) = match body {
+            Ok(b) => (
+                format!(
+                    "{HEADER}\n-- Probe of `{}` (EKOS RFC 0286): verification only, never deployed.\n{{{{ config(materialized='table', schema='probes', alias='{}') }}}}\n\n{b}\n",
+                    probe.component, probe.name
+                ),
+                true,
+                Vec::new(),
+            ),
+            Err(g) => (disable("", &g), false, g),
+        };
+        let mut components: Vec<String> = Vec::new();
+        for i in &ids {
+            let st = &ir.node(*i).step;
+            if !components.contains(st) {
+                components.push(st.clone());
+            }
+        }
+        let fidelity = ids
+            .iter()
+            .map(|i| ir.node(*i).fidelity)
+            .max()
+            .unwrap_or(Fidelity::Exact);
+        files.insert(path.clone(), sql);
+        locations.insert(name.clone(), ("probes".into(), probe.name.clone()));
+        report.models.push(ModelReport {
+            name,
+            layer: Layer::Gold,
+            path,
+            job: job.clone(),
+            rule: Rule::File,
+            fidelity: if enabled { fidelity } else { Fidelity::Gap },
+            enabled,
+            materialization: "table".into(),
+            target: Some(probe.name.clone()),
+            components,
+            gaps,
+            clock: Vec::new(),
+            surrogate: None,
+        });
     }
 
     // Components, in IR order.

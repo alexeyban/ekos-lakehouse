@@ -370,13 +370,25 @@ fn plain_number_mask(m: &str) -> bool {
 /// One field's value over its landed text, in Kettle's order: trim, null-if, empty is null,
 /// if-null, then the conversion with the field's format.
 fn field_expr(name: &str, t: KType, f: &Node) -> Result<ekos_lakehouse_kettle_expr::Lowered, Gap> {
+    text_field(Expr::col(name), name, t, f, "trim_type")
+}
+
+/// [`field_expr`] over any text expression, with the field's trim tag (`trim_type` in file
+/// inputs, `trimtype` in Field splitter — EKOS RFC 0286).
+pub(crate) fn text_field(
+    base: Expr,
+    name: &str,
+    t: KType,
+    f: &Node,
+    trim_tag: &str,
+) -> Result<ekos_lakehouse_kettle_expr::Lowered, Gap> {
     if f.flag_at("repeat", false) {
         return Err(Gap::new(format!(
             "field `{name}` repeats the last non-empty value, which depends on row order"
         )));
     }
-    let mut e = Expr::col(name);
-    e = match f.text_at("trim_type").unwrap_or("none") {
+    let mut e = base;
+    e = match f.text_at(trim_tag).unwrap_or("none") {
         "both" => Expr::call(Func::Trim, vec![e]),
         "left" => Expr::call(Func::LTrim, vec![e]),
         "right" => Expr::call(Func::RTrim, vec![e]),

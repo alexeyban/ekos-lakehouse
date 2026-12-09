@@ -4,7 +4,7 @@
 use crate::build::{Builder, Input, Lowering};
 use crate::model::{
     Agg, Field, JoinKind, LookupValue, NodeId, Op, Scd, Sink, SinkMode, SortKey, SourceQuery,
-    TableRef, WindowFn,
+    TableRef, UnnestSource, WindowFn,
 };
 use crate::source;
 use ekos_lakehouse_kettle::variables::Scope;
@@ -304,6 +304,33 @@ impl Builder<'_> {
             ))),
             // EKOS RFC 0285: run-time values and plumbing.
             "GetVariable" => self.get_variable(step, prefix, scope, inputs),
+            // EKOS RFC 0286: semi-structured steps.
+            "Validator" => {
+                let input = self.single_input(step, prefix, inputs)?;
+                let schema = self.ir.nodes[input].schema.clone();
+                let error_hop = t.hops.iter().any(|h| h.from == step.name && h.error && h.enabled);
+                validator(step, input, &schema, error_hop)
+            }
+            "RandomValue" => {
+                let input = self.single_input(step, prefix, inputs).ok();
+                random_value(step, input, input.map(|i| self.ir.nodes[i].schema.clone()))
+            }
+            "FieldSplitter" => {
+                let input = self.single_input(step, prefix, inputs)?;
+                self.field_splitter(step, scope, input)
+            }
+            "Normaliser" => {
+                let input = self.single_input(step, prefix, inputs)?;
+                self.normaliser(step, prefix, input)
+            }
+            "Denormaliser" => {
+                let input = self.single_input(step, prefix, inputs)?;
+                self.denormaliser(step, prefix, input)
+            }
+            "SplitFieldToRows3" => {
+                let input = self.single_input(step, prefix, inputs)?;
+                self.split_to_rows(step, prefix, scope, input)
+            }
             "SystemInfo" if inputs.is_empty() => self.one_input_free(step, scope),
             "BlockUntilStepsFinish" if inputs.is_empty() => Ok(Lowering::Node(
                 Op::Orchestration {
@@ -1126,6 +1153,505 @@ impl Builder<'_> {
             },
             vec![],
             parsed.fields,
+            acc.fidelity,
+            acc.notes,
+        ))
+    }
+
+    /// Split field to rows (EKOS RFC 0286): one output row per piece of the field, split as PDI
+    /// does — `Pattern.split(value, -1)`: a literal separator (or a regex), trailing empty pieces
+    /// kept, a null value read as `""` — which is Trino's `split` / `regexp_split`. The new field
+    /// and the row number are appended; an empty piece is Kettle's empty string, so null.
+    fn split_to_rows(
+        &mut self,
+        step: &Step,
+        prefix: &str,
+        scope: &Scope,
+        input: NodeId,
+    ) -> Result<Lowering, Gap> {
+        let x = &step.xml;
+        let schema = self.ir.nodes[input].schema.clone();
+        let field = x
+            .text_at("splitfield")
+            .ok_or_else(|| Gap::new("Split field to rows without a field"))?;
+        if !schema.iter().any(|f| f.name == field) {
+            return Err(Gap::new(format!(
+                "field `{field}` is not in the step's input"
+            )));
+        }
+        let raw = x
+            .at("delimiter")
+            .map(|n| n.text.as_str())
+            .unwrap_or_default();
+        let r = scope.resolve(raw);
+        if !r.is_complete() {
+            return Err(Gap::new(format!(
+                "the separator uses variables with no static value: {}",
+                r.unresolved.join(", ")
+            )));
+        }
+        let delimiter = r.text;
+        if delimiter.is_empty() {
+            return Err(Gap::new("Split field to rows with an empty separator"));
+        }
+        let new_field = x
+            .text_at("newfield")
+            .ok_or_else(|| Gap::new("Split field to rows without a new field name"))?
+            .to_string();
+        if schema.iter().any(|f| f.name == new_field) {
+            return Err(Gap::new(format!(
+                "the new field `{new_field}` has the name of an input field (Kettle then holds two)"
+            )));
+        }
+        let mut acc = Acc::new();
+        let value = Expr::call(
+            Func::Coalesce,
+            vec![
+                Expr::Cast {
+                    arg: Box::new(Expr::col(field)),
+                    to: KType::String,
+                    length: -1,
+                    precision: -1,
+                },
+                Expr::str(""),
+            ],
+        );
+        let array = if x.flag_at("delimiter_is_regex", false) {
+            acc.note("the separator is a regular expression: Trino's regex dialect, checked by a probe for the forms used");
+            Expr::call(Func::RegexpSplit, vec![value, Expr::str(&delimiter)])
+        } else {
+            Expr::call(Func::Split, vec![value, Expr::str(&delimiter)])
+        };
+        let with_number = x.flag_at("rownum", false);
+        let number_field = x.text_at("rownum_field").unwrap_or_default().to_string();
+        let reset = x.flag_at("resetrownumber", true);
+        if with_number && number_field.is_empty() {
+            return Err(Gap::new("a row number is asked for without a field name"));
+        }
+        if with_number && !reset {
+            return Err(Gap::new(
+                "a row number that runs on across input rows depends on their order, which SQL does not keep",
+            ));
+        }
+        let ordinal = (with_number && reset).then(|| number_field.clone());
+        let mut out = schema.clone();
+        out.push(Field::new(&new_field, KType::String));
+        if let Some(o) = &ordinal {
+            out.push(Field::new(o, KType::Integer));
+        }
+        let unnest = self.push(
+            step,
+            prefix,
+            None,
+            Op::Unnest {
+                source: UnnestSource::Array(array),
+                fields: vec![new_field.clone()],
+                ordinal,
+                keep_empty: false,
+            },
+            vec![input],
+            out.clone(),
+            acc.fidelity,
+            acc.notes.clone(),
+        );
+        // An empty piece is Kettle's empty string: null.
+        let items = out
+            .iter()
+            .map(|f| {
+                let c = Expr::col(&f.name);
+                let e = if f.name == new_field {
+                    Expr::call(Func::NullIf, vec![c, Expr::str("")])
+                } else {
+                    c
+                };
+                (f.name.clone(), e)
+            })
+            .collect();
+        Ok(Lowering::Node(
+            Op::Project { items },
+            vec![unnest],
+            out,
+            acc.fidelity,
+            acc.notes,
+        ))
+    }
+
+    /// Field splitter (EKOS RFC 0286): the field's pieces by position, each converted as a text
+    /// file input converts its fields, in place of the split field. Fewer pieces than fields: the
+    /// rest null. An enclosure or field ids are gaps.
+    fn field_splitter(
+        &mut self,
+        step: &Step,
+        scope: &Scope,
+        input: NodeId,
+    ) -> Result<Lowering, Gap> {
+        let x = &step.xml;
+        let schema = self.ir.nodes[input].schema.clone();
+        let field = x
+            .text_at("splitfield")
+            .ok_or_else(|| Gap::new("Split fields without a field"))?;
+        let at = schema
+            .iter()
+            .position(|f| f.name == field)
+            .ok_or_else(|| Gap::new(format!("field `{field}` is not in the step's input")))?;
+        if x.text_at("enclosure").is_some_and(|e| !e.is_empty()) {
+            return Err(Gap::new("Split fields with an enclosure"));
+        }
+        // A separator of spaces is a separator: the untrimmed text, not `raw_at` (blank is None).
+        let r = scope.resolve(
+            x.at("delimiter")
+                .map(|n| n.text.as_str())
+                .unwrap_or_default(),
+        );
+        if !r.is_complete() || r.text.is_empty() {
+            return Err(Gap::new("Split fields without a static separator"));
+        }
+        let pieces = Expr::call(
+            Func::Split,
+            vec![
+                Expr::Cast {
+                    arg: Box::new(Expr::col(field)),
+                    to: KType::String,
+                    length: -1,
+                    precision: -1,
+                },
+                Expr::str(&r.text),
+            ],
+        );
+        let mut acc = Acc::new();
+        let mut new_items = Vec::new();
+        let mut new_fields = Vec::new();
+        for (i, f) in field_list(x, "fields").into_iter().enumerate() {
+            let name = f.text_at("name").unwrap_or_default();
+            if f.text_at("id").is_some_and(|v| !v.is_empty()) {
+                return Err(Gap::new(format!("field `{name}` is found by its id")));
+            }
+            let ty = f.text_at("type").map(KType::parse).unwrap_or(KType::String);
+            let piece = Expr::call(
+                Func::ElementAt,
+                vec![pieces.clone(), Expr::int(i as i64 + 1)],
+            );
+            let l = crate::files::text_field(piece, name, ty, f, "trimtype")?;
+            acc.absorb(&l);
+            new_items.push((name.to_string(), l.expr));
+            new_fields.push(Field {
+                name: name.to_string(),
+                ty,
+                length: int_at(f, "length", -1),
+                precision: int_at(f, "precision", -1),
+            });
+        }
+        let mut items = passthrough(&schema);
+        let mut out = schema.clone();
+        items.splice(at..=at, new_items);
+        out.splice(at..=at, new_fields);
+        Ok(Lowering::Node(
+            Op::Project { items },
+            vec![input],
+            out,
+            acc.fidelity,
+            acc.notes,
+        ))
+    }
+
+    /// Row normaliser (EKOS RFC 0286): one output row per type value, in the order the types
+    /// first appear, holding that type's fields under the normalised names. The normalised input
+    /// fields leave; the type field and the normalised fields are appended.
+    fn normaliser(&mut self, step: &Step, prefix: &str, input: NodeId) -> Result<Lowering, Gap> {
+        let x = &step.xml;
+        let schema = self.ir.nodes[input].schema.clone();
+        let type_field = x
+            .text_at("typefield")
+            .filter(|t| !t.is_empty())
+            .ok_or_else(|| Gap::new("Row normaliser without a type field"))?
+            .to_string();
+        let mut entries = Vec::new();
+        for f in field_list(x, "fields") {
+            let name = f.text_at("name").unwrap_or_default().to_string();
+            if !schema.iter().any(|s| s.name == name) {
+                return Err(Gap::new(format!(
+                    "field `{name}` is not in the step's input"
+                )));
+            }
+            entries.push((
+                name,
+                f.text_at("value").unwrap_or_default().to_string(),
+                f.text_at("norm").unwrap_or_default().to_string(),
+            ));
+        }
+        let mut types: Vec<String> = Vec::new();
+        let mut norms: Vec<String> = Vec::new();
+        for (_, v, n) in &entries {
+            if !types.contains(v) {
+                types.push(v.clone());
+            }
+            if !norms.contains(n) {
+                norms.push(n.clone());
+            }
+        }
+        // A normalised field's type: the first source field's.
+        let norm_fields: Vec<Field> = norms
+            .iter()
+            .map(|n| {
+                let src = entries.iter().find(|(_, _, m)| m == n).map(|(s, _, _)| s);
+                let f = src.and_then(|s| schema.iter().find(|x| &x.name == s));
+                Field {
+                    name: n.clone(),
+                    ty: f.map_or(KType::String, |f| f.ty),
+                    length: f.map_or(-1, |f| f.length),
+                    precision: f.map_or(-1, |f| f.precision),
+                }
+            })
+            .collect();
+        let rows: Vec<Vec<Expr>> = types
+            .iter()
+            .map(|t| {
+                let mut row = vec![Expr::str(t)];
+                for n in &norms {
+                    row.push(
+                        entries
+                            .iter()
+                            .find(|(_, v, m)| v == t && m == n)
+                            .map_or_else(Expr::null, |(s, _, _)| Expr::col(s)),
+                    );
+                }
+                row
+            })
+            .collect();
+        let mut fields = vec![type_field.clone()];
+        fields.extend(norms.iter().cloned());
+        let mut wide = schema.clone();
+        wide.push(Field::new(&type_field, KType::String));
+        wide.extend(norm_fields.iter().cloned());
+        if schema.iter().any(|f| fields.contains(&f.name)) {
+            return Err(Gap::new(
+                "a normalised field has the name of an input field (Kettle then holds two)",
+            ));
+        }
+        let unnest = self.push(
+            step,
+            prefix,
+            None,
+            Op::Unnest {
+                source: UnnestSource::Rows(rows),
+                fields,
+                ordinal: None,
+                keep_empty: false,
+            },
+            vec![input],
+            wide.clone(),
+            Fidelity::Exact,
+            vec![],
+        );
+        let normalised: Vec<&str> = entries.iter().map(|(s, _, _)| s.as_str()).collect();
+        let out: Vec<Field> = wide
+            .into_iter()
+            .filter(|f| !normalised.contains(&f.name.as_str()))
+            .collect();
+        Ok(Lowering::Node(
+            Op::Project {
+                items: passthrough(&out),
+            },
+            vec![unnest],
+            out,
+            Fidelity::Exact,
+            vec![],
+        ))
+    }
+
+    /// Row denormaliser (EKOS RFC 0286): one row per group, one column per target: the target's
+    /// aggregation over the group's rows whose key is the target's value. Kettle groups
+    /// consecutive rows, so this is exact on input sorted by the group; other fields (Kettle keeps
+    /// a row's) are a gap.
+    fn denormaliser(&mut self, step: &Step, prefix: &str, input: NodeId) -> Result<Lowering, Gap> {
+        let x = &step.xml;
+        let schema = self.ir.nodes[input].schema.clone();
+        let key = x
+            .text_at("key_field")
+            .ok_or_else(|| Gap::new("Row denormaliser without a key field"))?
+            .to_string();
+        let group: Vec<String> = x
+            .at("group")
+            .map(|g| {
+                g.children_named("field")
+                    .filter_map(|f| f.text_at("name").map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let targets = field_list(x, "fields");
+        let values: Vec<String> = targets
+            .iter()
+            .filter_map(|f| f.text_at("field_name").map(str::to_string))
+            .collect();
+        for f in group.iter().chain([&key]).chain(&values) {
+            if !schema.iter().any(|s| &s.name == f) {
+                return Err(Gap::new(format!("field `{f}` is not in the step's input")));
+            }
+        }
+        let other: Vec<&str> = schema
+            .iter()
+            .map(|f| f.name.as_str())
+            .filter(|n| {
+                !group.iter().any(|g| g == n) && *n != key && !values.iter().any(|v| v == n)
+            })
+            .collect();
+        if !other.is_empty() {
+            return Err(Gap::new(format!(
+                "fields outside the group, key and values ({}) keep one row's value in Kettle",
+                other.join(", ")
+            )));
+        }
+        let mut acc = Acc::new();
+        acc.note(
+            "Kettle groups consecutive rows: one row per group when the input is sorted on it",
+        );
+        let group_fields: Vec<Field> = group
+            .iter()
+            .map(|g| {
+                schema
+                    .iter()
+                    .find(|f| &f.name == g)
+                    .cloned()
+                    .expect("checked")
+            })
+            .collect();
+        let mut pivot_items: Vec<(String, Expr)> =
+            group.iter().map(|g| (g.clone(), Expr::col(g))).collect();
+        let mut pivot_schema = group_fields.clone();
+        let mut aggs = Vec::new();
+        let mut out = group_fields;
+        for f in targets {
+            let src = f.text_at("field_name").unwrap_or_default();
+            let target = f.text_at("target_name").unwrap_or_default().to_string();
+            if pivot_items.iter().any(|(n, _)| *n == target) {
+                return Err(Gap::new(format!(
+                    "target `{target}` has the name of a group field"
+                )));
+            }
+            let key_value = f.raw_at("key_value").unwrap_or_default();
+            let src_ty = schema
+                .iter()
+                .find(|s| s.name == src)
+                .map_or(KType::String, |s| s.ty);
+            let ty = f.text_at("target_type").map(KType::parse).unwrap_or(src_ty);
+            let ty = if ty == KType::Unknown { src_ty } else { ty };
+            let mask = f.text_at("target_format").filter(|m| !m.is_empty());
+            let plain_number = mask.is_some_and(|m| m.chars().all(|c| matches!(c, '#' | '0')));
+            if mask.is_some() && ty != src_ty && !plain_number {
+                return Err(Gap::new(format!(
+                    "target `{target}` converts with the format `{}`",
+                    mask.unwrap_or_default()
+                )));
+            }
+            let picked = Expr::Case {
+                when: vec![(
+                    Expr::Binary {
+                        op: BinOp::Eq,
+                        left: Box::new(Expr::Cast {
+                            arg: Box::new(Expr::col(&key)),
+                            to: KType::String,
+                            length: -1,
+                            precision: -1,
+                        }),
+                        right: Box::new(Expr::str(key_value)),
+                    },
+                    Expr::col(src),
+                )],
+                otherwise: None,
+            };
+            // Kettle writes a date as text with the field's own format mask, which the IR does
+            // not keep: found by a probe on the samples (EKOS RFC 0286).
+            if matches!(src_ty, KType::Date | KType::Timestamp) && ty == KType::String {
+                return Err(Gap::new(format!(
+                    "target `{target}` turns a date into text with the field's own format"
+                )));
+            }
+            let picked = if ty == src_ty {
+                picked
+            } else {
+                let l = convert(picked, src_ty, ty, None)?;
+                acc.absorb(&l);
+                l.expr
+            };
+            let (func, out_ty) = match f.text_at("target_aggregation_type").unwrap_or("-") {
+                "-" => {
+                    acc.note("no aggregation: Kettle keeps the last row's value for a key; one row per group and key assumed");
+                    ("max", ty)
+                }
+                "SUM" => ("sum", ty),
+                "MIN" => ("min", ty),
+                "MAX" => ("max", ty),
+                "AVERAGE" => ("avg", KType::Number),
+                "COUNT_ALL" => ("count", KType::Integer),
+                other => {
+                    return Err(Gap::new(format!("target `{target}`: aggregation {other}")));
+                }
+            };
+            pivot_items.push((target.clone(), picked));
+            pivot_schema.push(Field::new(&target, ty));
+            aggs.push(Agg {
+                name: target.clone(),
+                func: func.into(),
+                subject: Some(target.clone()),
+                arg: None,
+                ty: out_ty,
+            });
+            out.push(Field {
+                name: target,
+                ty: out_ty,
+                length: int_at(f, "target_length", -1),
+                precision: int_at(f, "target_precision", -1),
+            });
+        }
+        let pivot = self.push(
+            step,
+            prefix,
+            None,
+            Op::Project { items: pivot_items },
+            vec![input],
+            pivot_schema,
+            Fidelity::Exact,
+            vec![],
+        );
+        // A value field leaves the output even when it is also a group field (Kettle still
+        // groups by it): found by a probe on the samples (EKOS RFC 0286).
+        let dropped: Vec<String> = group
+            .iter()
+            .filter(|g| values.contains(g))
+            .cloned()
+            .collect();
+        if dropped.is_empty() {
+            return Ok(Lowering::Node(
+                Op::Aggregate {
+                    group_by: group,
+                    aggs,
+                },
+                vec![pivot],
+                out,
+                acc.fidelity,
+                acc.notes,
+            ));
+        }
+        let agg = self.push(
+            step,
+            prefix,
+            None,
+            Op::Aggregate {
+                group_by: group,
+                aggs,
+            },
+            vec![pivot],
+            out.clone(),
+            acc.fidelity,
+            acc.notes.clone(),
+        );
+        out.retain(|f| !dropped.contains(&f.name));
+        Ok(Lowering::Node(
+            Op::Project {
+                items: passthrough(&out),
+            },
+            vec![agg],
+            out,
             acc.fidelity,
             acc.notes,
         ))
@@ -2762,4 +3288,289 @@ fn variable_value(
         var
     };
     Ok((e, Some(format!("${{{name}}}"))))
+}
+
+/// The note that marks a column as random (EKOS RFC 0286): `verify` leaves such a column out of
+/// the comparison by name, as it does a column set from the clock.
+pub const RANDOM_NOTE: &str = "random value: column ";
+
+/// Generate random value (EKOS RFC 0286): each field a random value of its kind, marked random.
+/// With no input, one row (Kettle generates one); with one, appended to every row.
+fn random_value(
+    step: &Step,
+    input: Option<NodeId>,
+    schema: Option<Vec<Field>>,
+) -> Result<Lowering, Gap> {
+    let mut items: Vec<(String, Expr)> = schema.as_deref().map(passthrough).unwrap_or_default();
+    let mut out = schema.unwrap_or_default();
+    let mut notes = Vec::new();
+    for f in field_list(&step.xml, "fields") {
+        let name = f.text_at("name").unwrap_or_default().to_string();
+        let (e, ty) = match f.text_at("type").unwrap_or_default() {
+            "random number" => (Expr::call(Func::Random, vec![]), KType::Number),
+            "random integer" => (
+                Expr::cast(
+                    Expr::Binary {
+                        op: BinOp::Sub,
+                        left: Box::new(Expr::call(
+                            Func::Floor,
+                            vec![Expr::Binary {
+                                op: BinOp::Mul,
+                                left: Box::new(Expr::call(Func::Random, vec![])),
+                                right: Box::new(Expr::num("4294967296")),
+                            }],
+                        )),
+                        right: Box::new(Expr::num("2147483648")),
+                    },
+                    KType::Integer,
+                ),
+                KType::Integer,
+            ),
+            "random string" | "random uuid" | "random uuid4" => {
+                (Expr::call(Func::Uuid, vec![]), KType::String)
+            }
+            other => return Err(Gap::new(format!("random value of kind `{other}`"))),
+        };
+        notes.push(format!("{RANDOM_NOTE}`{name}` (left out of comparisons)"));
+        items.push((name.clone(), e));
+        out.push(Field::new(&name, ty));
+    }
+    Ok(match input {
+        Some(i) => Lowering::Node(
+            Op::Project { items },
+            vec![i],
+            out,
+            Fidelity::Rewritten,
+            notes,
+        ),
+        None => Lowering::Node(
+            Op::Values {
+                rows: vec![items.into_iter().map(|(_, e)| e).collect()],
+            },
+            vec![],
+            out,
+            Fidelity::Rewritten,
+            notes,
+        ),
+    })
+}
+
+/// Data validator (EKOS RFC 0286): the rows every rule accepts. A null value passes only where
+/// nulls are allowed, and then no other rule applies; text rules (lengths, start and end, a regular
+/// expression — matched whole, as Java's `matches`, digits only) apply to text fields. With an
+/// error hop, the rows that fail go there (that branch adds Kettle's error fields: a gap of its
+/// own); without one, Kettle stops the run at the first invalid row, and the model keeps the
+/// valid rows.
+fn validator(
+    step: &Step,
+    input: NodeId,
+    schema: &[Field],
+    error_hop: bool,
+) -> Result<Lowering, Gap> {
+    let x = &step.xml;
+    let mut checks = Vec::new();
+    for v in x.children_named("validator_field") {
+        let name = v.text_at("name").unwrap_or_default();
+        let field = schema
+            .iter()
+            .find(|f| f.name == name)
+            .ok_or_else(|| Gap::new(format!("field `{name}` is not in the step's input")))?;
+        if v.flag_at("is_sourcing_values", false) {
+            return Err(Gap::new(format!(
+                "field `{name}`: allowed values read from another step"
+            )));
+        }
+        if v.text_at("conversion_mask").is_some_and(|m| !m.is_empty()) {
+            return Err(Gap::new(format!("field `{name}`: a conversion mask")));
+        }
+        let declared = v
+            .text_at("data_type")
+            .map(KType::parse)
+            .unwrap_or(KType::Unknown);
+        // A value of another type than the declared one fails the check, unless it is text,
+        // which Kettle tries to convert (leniently: a gap). Found by a probe on the samples:
+        // an Integer checked as a String is rejected (EKOS RFC 0286).
+        let wrong_type = v.flag_at("data_type_verified", false)
+            && declared != KType::Unknown
+            && declared != field.ty;
+        if wrong_type && field.ty == KType::String {
+            return Err(Gap::new(format!(
+                "field `{name}`: text checked as a {declared:?} by Kettle's lenient conversion"
+            )));
+        }
+        let col = Expr::col(name);
+        let text = field.ty == KType::String;
+        let text_rule = |what: &str| -> Result<(), Gap> {
+            if text {
+                Ok(())
+            } else {
+                Err(Gap::new(format!(
+                    "field `{name}` ({:?}): {what} on its text",
+                    field.ty
+                )))
+            }
+        };
+        let mut rules: Vec<Expr> = Vec::new();
+        if wrong_type {
+            rules.push(Expr::bool(false));
+        }
+        if v.flag_at("only_null_allowed", false) {
+            rules.push(Expr::bool(false));
+        }
+        let int = |tag: &str| {
+            v.text_at(tag)
+                .and_then(|t| t.trim().parse::<i64>().ok())
+                .filter(|n| *n >= 0)
+        };
+        if let Some(n) = int("max_length") {
+            text_rule("a length")?;
+            rules.push(Expr::Binary {
+                op: BinOp::LtEq,
+                left: Box::new(Expr::call(Func::Length, vec![col.clone()])),
+                right: Box::new(Expr::int(n)),
+            });
+        }
+        if let Some(n) = int("min_length") {
+            text_rule("a length")?;
+            rules.push(Expr::Binary {
+                op: BinOp::GtEq,
+                left: Box::new(Expr::call(Func::Length, vec![col.clone()])),
+                right: Box::new(Expr::int(n)),
+            });
+        }
+        if v.flag_at("only_numeric_allowed", false) {
+            text_rule("digits only")?;
+            rules.push(Expr::call(
+                Func::RegexpLike,
+                vec![col.clone(), Expr::str("^\\p{Nd}*$")],
+            ));
+        }
+        for (tag, op) in [("min_value", BinOp::GtEq), ("max_value", BinOp::LtEq)] {
+            if let Some(bound) = v.raw_at(tag).filter(|b| !b.is_empty()) {
+                let lit = condition::literal(bound, field.ty, None)?;
+                rules.push(Expr::Binary {
+                    op,
+                    left: Box::new(col.clone()),
+                    right: Box::new(lit),
+                });
+            }
+        }
+        let regex = |s: &str| format!("^(?:{s})$");
+        for (tag, positive) in [("start_string", true), ("start_string_not_allowed", false)] {
+            if let Some(p) = v.raw_at(tag).filter(|b| !b.is_empty()) {
+                text_rule("a start")?;
+                let e = Expr::call(Func::StartsWith, vec![col.clone(), Expr::str(p)]);
+                rules.push(if positive {
+                    e
+                } else {
+                    Expr::Unary {
+                        op: ekos_lakehouse_kettle_expr::UnOp::Not,
+                        arg: Box::new(e),
+                    }
+                });
+            }
+        }
+        for (tag, positive) in [("end_string", true), ("end_string_not_allowed", false)] {
+            if let Some(p) = v.raw_at(tag).filter(|b| !b.is_empty()) {
+                text_rule("an end")?;
+                let quoted: String = p
+                    .chars()
+                    .map(|c| {
+                        if c.is_alphanumeric() {
+                            c.to_string()
+                        } else {
+                            format!("\\{c}")
+                        }
+                    })
+                    .collect();
+                let e = Expr::call(
+                    Func::RegexpLike,
+                    vec![col.clone(), Expr::str(&format!("{quoted}$"))],
+                );
+                rules.push(if positive {
+                    e
+                } else {
+                    Expr::Unary {
+                        op: ekos_lakehouse_kettle_expr::UnOp::Not,
+                        arg: Box::new(e),
+                    }
+                });
+            }
+        }
+        for (tag, positive) in [
+            ("regular_expression", true),
+            ("regular_expression_not_allowed", false),
+        ] {
+            if let Some(p) = v.raw_at(tag).filter(|b| !b.is_empty()) {
+                text_rule("a regular expression")?;
+                let e = Expr::call(Func::RegexpLike, vec![col.clone(), Expr::str(&regex(p))]);
+                rules.push(if positive {
+                    e
+                } else {
+                    Expr::Unary {
+                        op: ekos_lakehouse_kettle_expr::UnOp::Not,
+                        arg: Box::new(e),
+                    }
+                });
+            }
+        }
+        let allowed: Vec<Expr> = v
+            .at("allowed_value")
+            .map(|a| {
+                a.children_named("value")
+                    .map(|n| n.text.clone())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+            .iter()
+            .map(|t| condition::literal(t, field.ty, None))
+            .collect::<Result<_, _>>()?;
+        if !allowed.is_empty() {
+            rules.push(Expr::InList {
+                arg: Box::new(col.clone()),
+                list: allowed,
+                negated: false,
+            });
+        }
+        let rest = rules
+            .into_iter()
+            .reduce(Expr::and)
+            .unwrap_or_else(|| Expr::bool(true));
+        checks.push(Expr::Case {
+            when: vec![(
+                Expr::IsNull {
+                    arg: Box::new(col),
+                    negated: false,
+                },
+                Expr::bool(v.flag_at("null_allowed", true)),
+            )],
+            otherwise: Some(Box::new(Expr::call(
+                Func::Coalesce,
+                vec![rest, Expr::bool(false)],
+            ))),
+        });
+    }
+    let valid = checks
+        .into_iter()
+        .reduce(Expr::and)
+        .unwrap_or_else(|| Expr::bool(true));
+    let notes = if error_hop {
+        vec![
+            "rows a rule rejects go to the error hop (its branch adds Kettle's error fields)"
+                .to_string(),
+        ]
+    } else {
+        vec!["Kettle stops the run at the first row a rule rejects; the model keeps the rows every rule accepts".to_string()]
+    };
+    Ok(Lowering::Node(
+        Op::Filter { predicate: valid },
+        vec![input],
+        schema.to_vec(),
+        if error_hop {
+            Fidelity::Exact
+        } else {
+            Fidelity::Rewritten
+        },
+        notes,
+    ))
 }

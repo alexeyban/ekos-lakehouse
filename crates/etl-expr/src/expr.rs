@@ -188,6 +188,30 @@ pub enum Func {
     Initcap,
     /// Whether a double is NaN (Trino `is_nan`).
     IsNan,
+    /// EKOS RFC 0286: `split(s, literal separator)`, an array of text.
+    Split,
+    /// `regexp_split(s, pattern)`, an array of text.
+    RegexpSplit,
+    /// `element_at(array, i)`: 1-based, null past the end.
+    ElementAt,
+    /// `cardinality(array)`.
+    Cardinality,
+    /// `json_extract_scalar(json text, path)`: text, null when not a scalar.
+    JsonExtractScalar,
+    /// `CAST(json_extract(json text, path) AS array(json))`: the array at a path, null otherwise.
+    JsonArray,
+    /// `json_format(json)`: a JSON value back to its text.
+    JsonFormat,
+    /// `random()`: a double in [0, 1). A column from it is left out of comparisons.
+    Random,
+    /// A random UUID as text.
+    Uuid,
+    /// `ARRAY[CAST(NULL AS varchar)]`: one null element (Talend's split of a null value).
+    ArrayOfNull,
+    /// An empty text array.
+    EmptyArray,
+    /// `array_join(array, separator)`, NULL elements omitted.
+    ArrayJoin,
 }
 
 /// A typed expression.
@@ -575,6 +599,19 @@ fn render_call(func: Func, args: &[Expr]) -> String {
         Func::Sha1Hex => format!("lower(to_hex(sha1(to_utf8({}))))", arg(0)),
         Func::Sha256Hex => format!("lower(to_hex(sha256(to_utf8({}))))", arg(0)),
         Func::IsNan => plain("is_nan"),
+        Func::Split => plain("split"),
+        Func::RegexpSplit => plain("regexp_split"),
+        Func::ElementAt => plain("element_at"),
+        Func::Cardinality => plain("cardinality"),
+        Func::JsonExtractScalar => plain("json_extract_scalar"),
+        Func::JsonArray => format!("CAST(json_extract({}, {}) AS array(json))", arg(0), arg(1)),
+        Func::JsonFormat => plain("json_format"),
+        Func::Random => "random()".into(),
+        Func::Uuid => "CAST(uuid() AS varchar)".into(),
+        Func::ArrayOfNull => "ARRAY[CAST(NULL AS varchar)]".into(),
+        // `CAST(ARRAY[] AS array(varchar))` does not parse with the gate's grammar.
+        Func::EmptyArray => "slice(ARRAY[CAST(NULL AS varchar)], 1, 0)".into(),
+        Func::ArrayJoin => plain("array_join"),
         Func::Crc32 => format!("crc32(to_utf8({}))", arg(0)),
         Func::Levenshtein => plain("levenshtein_distance"),
         Func::Base64Encode => format!("to_base64(to_utf8({}))", arg(0)),
@@ -647,6 +684,10 @@ pub fn infer(e: &Expr, col_type: &dyn Fn(&str) -> KType) -> KType {
                 | Func::Sha256Hex
                 | Func::Base64Encode
                 | Func::FormatDatetime
+                | Func::JsonExtractScalar
+                | Func::JsonFormat
+                | Func::Uuid
+                | Func::ArrayJoin
                 | Func::Initcap => KType::String,
                 Func::Length
                 | Func::Year
@@ -664,9 +705,19 @@ pub fn infer(e: &Expr, col_type: &dyn Fn(&str) -> KType) -> KType {
                 | Func::Strpos
                 | Func::Crc32
                 | Func::Levenshtein
+                | Func::Cardinality
                 | Func::Sign => KType::Integer,
                 Func::StartsWith | Func::RegexpLike | Func::IsNan => KType::Boolean,
-                Func::Sqrt | Func::Power | Func::Ln | Func::Log10 | Func::Exp => KType::Number,
+                Func::Sqrt | Func::Power | Func::Ln | Func::Log10 | Func::Exp | Func::Random => {
+                    KType::Number
+                }
+                // Arrays have no Kettle type; an array is only ever unnested or indexed.
+                Func::Split
+                | Func::RegexpSplit
+                | Func::JsonArray
+                | Func::ArrayOfNull
+                | Func::EmptyArray => KType::Unknown,
+                Func::ElementAt => KType::String,
                 Func::Now | Func::ParseDatetime => KType::Timestamp,
                 Func::Today | Func::MakeDate => KType::Date,
                 Func::DateTrunc(_) | Func::DateAdd(_) => first(),

@@ -3,18 +3,18 @@
   "totals": {
     "talend": {
       "projects": 91,
-      "translated": 2458,
+      "translated": 2462,
       "of": 3521
     },
     "pentaho_pg": {
       "projects": 13,
-      "translated": 5436,
-      "of": 8773
+      "translated": 5712,
+      "of": 8979
     },
     "pentaho": {
       "projects": 13,
-      "translated": 5611,
-      "of": 8902
+      "translated": 5950,
+      "of": 9155
     },
     "dbt_parse": {
       "pentaho": {
@@ -43,12 +43,12 @@
         "all": 68
       },
       "fidelity": {
-        "exact": 403,
-        "gap": 1753,
+        "exact": 411,
+        "gap": 1749,
         "rewritten": 389
       },
-      "translated": 792,
-      "root_cause": 593,
+      "translated": 800,
+      "root_cause": 589,
       "root_cause_types": [
         [
           "TableInput",
@@ -107,7 +107,7 @@
           4
         ],
         [
-          "Normaliser",
+          "SortRows",
           4
         ]
       ],
@@ -165,11 +165,11 @@
           5
         ],
         [
-          "Row normaliser is not translated yet",
+          "`…` is not a table of the lakehouse plan (refused, or not in the configured schemas)",
           4
         ],
         [
-          "`…` is not a table of the lakehouse plan (refused, or not in the configured schemas)",
+          "the expression `…`",
           4
         ]
       ],
@@ -428,12 +428,12 @@
         "all": 21
       },
       "fidelity": {
-        "exact": 270,
-        "gap": 825,
-        "rewritten": 365
+        "exact": 374,
+        "gap": 722,
+        "rewritten": 384
       },
-      "translated": 635,
-      "root_cause": 232,
+      "translated": 758,
+      "root_cause": 212,
       "root_cause_types": [
         [
           "TableInput",
@@ -442,10 +442,6 @@
         [
           "SelectValues",
           33
-        ],
-        [
-          "SplitFieldToRows3",
-          18
         ],
         [
           "DimensionLookup",
@@ -484,15 +480,7 @@
           1
         ],
         [
-          "Denormaliser",
-          1
-        ],
-        [
           "MergeJoin",
-          1
-        ],
-        [
-          "Normaliser",
           1
         ]
       ],
@@ -508,10 +496,6 @@
         [
           "function if(…) has no checked Trino equivalent",
           27
-        ],
-        [
-          "Split field to rows is not translated yet",
-          18
         ],
         [
           "sql parser error: Expected: an identifier or a '*' after '.', found: `…",
@@ -556,12 +540,16 @@
         [
           "Concat fields is not translated yet",
           2
+        ],
+        [
+          "Copy rows to result is run-time plumbing, not a data transformation",
+          2
         ]
       ],
       "models": {
         "gold": {
-          "total": 92,
-          "enabled": 52
+          "total": 112,
+          "enabled": 71
         },
         "silver": {
           "total": 262,
@@ -578,12 +566,12 @@
         "all": 17
       },
       "fidelity": {
-        "exact": 556,
-        "gap": 1202,
-        "rewritten": 130
+        "exact": 593,
+        "gap": 1164,
+        "rewritten": 142
       },
-      "translated": 686,
-      "root_cause": 390,
+      "translated": 735,
+      "root_cause": 369,
       "root_cause_types": [
         [
           "XBaseInput",
@@ -606,19 +594,11 @@
           15
         ],
         [
-          "Normaliser",
-          12
-        ],
-        [
           "AddXML",
           11
         ],
         [
           "TextFileOutput",
-          10
-        ],
-        [
-          "Validator",
           10
         ],
         [
@@ -644,6 +624,14 @@
         [
           "XMLInputStream",
           7
+        ],
+        [
+          "GetVariable",
+          6
+        ],
+        [
+          "Normaliser",
+          6
         ]
       ],
       "gap_reasons": [
@@ -657,7 +645,7 @@
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
-          25
+          26
         ],
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
@@ -676,10 +664,6 @@
           11
         ],
         [
-          "Data validator is not translated yet",
-          10
-        ],
-        [
           "system information `…`",
           9
         ],
@@ -692,20 +676,24 @@
           7
         ],
         [
-          "Row normaliser is not translated yet",
-          6
-        ],
-        [
           "Text file output reads or writes files, which are outside the lakehouse",
           6
         ],
         [
-          "Generate random value is not translated yet",
+          "Load file content in memory is not translated (RFC 0279 scope)",
           5
         ],
         [
-          "Load file content in memory is not translated (RFC 0279 scope)",
+          "Set variables is run-time plumbing, not a data transformation",
           5
+        ],
+        [
+          "Automatic documentation output reads or writes files, which are outside the lakehouse",
+          4
+        ],
+        [
+          "Group by with \"include all rows\" (aggregates attached to every row)",
+          4
         ]
       ],
       "models": {
@@ -715,14 +703,14 @@
         },
         "silver": {
           "total": 376,
-          "enabled": 354
+          "enabled": 375
         },
         "test": {
           "total": 3,
           "enabled": 3
         }
       },
-      "gate_hits": 22,
+      "gate_hits": 1,
       "questions": 77,
       "dbt_parse": "pass"
     },
@@ -799,11 +787,11 @@
         "all": 3
       },
       "fidelity": {
-        "exact": 28,
-        "gap": 198,
+        "exact": 33,
+        "gap": 194,
         "rewritten": 53
       },
-      "translated": 81,
+      "translated": 86,
       "root_cause": 32,
       "root_cause_types": [
         [
@@ -819,11 +807,11 @@
           3
         ],
         [
-          "CombinationLookup",
-          1
+          "RegexEval",
+          2
         ],
         [
-          "FieldSplitter",
+          "CombinationLookup",
           1
         ],
         [
@@ -832,10 +820,6 @@
         ],
         [
           "ScriptValueMod",
-          1
-        ],
-        [
-          "SplitFieldToRows3",
           1
         ],
         [
@@ -853,11 +837,11 @@
           18
         ],
         [
-          "Concat fields is not translated yet",
-          3
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          5
         ],
         [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
+          "Concat fields is not translated yet",
           3
         ],
         [
@@ -866,14 +850,6 @@
         ],
         [
           "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
-          1
-        ],
-        [
-          "Split field to rows is not translated yet",
-          1
-        ],
-        [
-          "Split fields is not translated yet",
           1
         ],
         [
@@ -910,12 +886,12 @@
       "jobs": 98,
       "components": 333,
       "fidelity": {
-        "exact": 127,
-        "gap": 171,
-        "rewritten": 45
+        "exact": 160,
+        "gap": 139,
+        "rewritten": 53
       },
-      "translated": 172,
-      "root_cause": 63,
+      "translated": 213,
+      "root_cause": 57,
       "root_cause_types": [
         [
           "CloneRow",
@@ -926,12 +902,8 @@
           5
         ],
         [
-          "SplitFieldToRows3",
-          5
-        ],
-        [
           "TextFileOutput",
-          4
+          5
         ],
         [
           "Calculator",
@@ -942,15 +914,15 @@
           3
         ],
         [
-          "RandomValue",
-          3
-        ],
-        [
           "RowsToResult",
           3
         ],
         [
-          "FieldSplitter",
+          "JobExecutor",
+          2
+        ],
+        [
+          "MetaInject",
           2
         ],
         [
@@ -976,6 +948,10 @@
         [
           "DBJoin",
           1
+        ],
+        [
+          "DataGrid",
+          1
         ]
       ],
       "gap_reasons": [
@@ -984,12 +960,8 @@
           10
         ],
         [
-          "Split field to rows is not translated yet",
-          5
-        ],
-        [
           "Text file output reads or writes files, which are outside the lakehouse",
-          4
+          5
         ],
         [
           "Combination lookup/update is not translated yet",
@@ -997,10 +969,6 @@
         ],
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
-          3
-        ],
-        [
-          "Generate random value is not translated yet",
           3
         ],
         [
@@ -1020,11 +988,15 @@
           3
         ],
         [
+          "ETL metadata injection runs another transformation per row or row group",
+          2
+        ],
+        [
           "JavaScript function getProcessCount/1",
           2
         ],
         [
-          "Split fields is not translated yet",
+          "Job executor runs another transformation per row or row group",
           2
         ],
         [
@@ -1038,15 +1010,18 @@
         [
           "rows the job passes from an earlier transformation are not translated (RFC 0285 scope",
           2
+        ],
+        [
+          "system information `…`",
+          2
         ]
       ],
       "models": {
         "silver": {
           "total": 82,
-          "enabled": 81
+          "enabled": 82
         }
       },
-      "gate_hits": 1,
       "questions": 25,
       "dbt_parse": "pass"
     },
@@ -1057,12 +1032,12 @@
         "all": 6
       },
       "fidelity": {
-        "exact": 310,
-        "gap": 285,
-        "rewritten": 57
+        "exact": 343,
+        "gap": 249,
+        "rewritten": 69
       },
-      "translated": 367,
-      "root_cause": 119,
+      "translated": 412,
+      "root_cause": 100,
       "root_cause_types": [
         [
           "RowsFromResult",
@@ -1073,31 +1048,15 @@
           8
         ],
         [
-          "Validator",
-          8
-        ],
-        [
           "TextFileOutput",
           6
-        ],
-        [
-          "RandomValue",
-          5
         ],
         [
           "RowsToResult",
           5
         ],
         [
-          "Denormaliser",
-          4
-        ],
-        [
           "LoadFileInput",
-          4
-        ],
-        [
-          "Normaliser",
           4
         ],
         [
@@ -1123,16 +1082,28 @@
         [
           "getXMLData",
           3
+        ],
+        [
+          "CheckSum",
+          2
+        ],
+        [
+          "Delay",
+          2
+        ],
+        [
+          "Denormaliser",
+          2
+        ],
+        [
+          "Dummy",
+          2
         ]
       ],
       "gap_reasons": [
         [
           "no enabled hop leads into the step",
           9
-        ],
-        [
-          "Data validator is not translated yet",
-          8
         ],
         [
           "rows the job passes from an earlier transformation are not translated (RFC 0285 scope",
@@ -1144,14 +1115,10 @@
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
-          6
+          7
         ],
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
-          5
-        ],
-        [
-          "Generate random value is not translated yet",
           5
         ],
         [
@@ -1167,14 +1134,6 @@
           4
         ],
         [
-          "Row denormaliser is not translated yet",
-          4
-        ],
-        [
-          "Row normaliser is not translated yet",
-          4
-        ],
-        [
           "Web services lookup is not translated yet",
           3
         ],
@@ -1185,6 +1144,22 @@
         [
           "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
           3
+        ],
+        [
+          "number constant `…` is not a plain decimal (mask #.00)",
+          3
+        ],
+        [
+          "the file name is read from field `…` at run time (RFC 0285)",
+          3
+        ],
+        [
+          "the sub-transformation is not in the package",
+          3
+        ],
+        [
+          "Add a checksum is not translated yet",
+          2
         ]
       ],
       "models": {
@@ -1194,14 +1169,13 @@
         },
         "silver": {
           "total": 206,
-          "enabled": 197
+          "enabled": 206
         },
         "test": {
           "total": 3,
           "enabled": 3
         }
       },
-      "gate_hits": 9,
       "questions": 41,
       "dbt_parse": "pass"
     },
@@ -1531,12 +1505,12 @@
         "all": 41
       },
       "fidelity": {
-        "exact": 1085,
-        "gap": 12662,
+        "exact": 1088,
+        "gap": 12658,
         "orchestrated": 180,
-        "rewritten": 686
+        "rewritten": 688
       },
-      "translated": 1951,
+      "translated": 1956,
       "root_cause": 1535,
       "root_cause_types": [
         [
@@ -1623,7 +1597,7 @@
         ],
         [
           "field `…` is not in the step's input",
-          40
+          45
         ],
         [
           "Text file output reads or writes files, which are outside the lakehouse",
@@ -1654,7 +1628,7 @@
           6
         ],
         [
-          "Split field to rows is not translated yet",
+          "Sorted merge is not translated yet",
           6
         ],
         [
@@ -1686,12 +1660,12 @@
         "all": 68
       },
       "fidelity": {
-        "exact": 317,
-        "gap": 1847,
+        "exact": 325,
+        "gap": 1843,
         "rewritten": 386
       },
-      "translated": 703,
-      "root_cause": 613,
+      "translated": 711,
+      "root_cause": 609,
       "root_cause_types": [
         [
           "TableInput",
@@ -1746,11 +1720,11 @@
           4
         ],
         [
-          "Normaliser",
+          "SortRows",
           4
         ],
         [
-          "SortRows",
+          "TextFileInput",
           4
         ]
       ],
@@ -1892,12 +1866,12 @@
           6
         ],
         [
-          "sort field `…` is not in the step's input",
+          "function is_policy_excluded(…) has no checked Trino equivalent",
           6
         ],
         [
-          "function is_policy_excluded(…) has no checked Trino equivalent",
-          5
+          "sort field `…` is not in the step's input",
+          6
         ],
         [
           "the expression `…`",
@@ -1924,7 +1898,7 @@
           2
         ],
         [
-          "function group_concat(…) has no checked Trino equivalent",
+          "function get_deliverable_metadata(…) has no checked Trino equivalent",
           2
         ],
         [
@@ -2059,20 +2033,16 @@
         "all": 21
       },
       "fidelity": {
-        "exact": 239,
-        "gap": 625,
-        "rewritten": 605
+        "exact": 361,
+        "gap": 471,
+        "rewritten": 657
       },
-      "translated": 844,
-      "root_cause": 172,
+      "translated": 1018,
+      "root_cause": 136,
       "root_cause_types": [
         [
           "TableInput",
-          123
-        ],
-        [
-          "SplitFieldToRows3",
-          18
+          107
         ],
         [
           "SelectValues",
@@ -2107,15 +2077,7 @@
           1
         ],
         [
-          "Denormaliser",
-          1
-        ],
-        [
           "MergeJoin",
-          1
-        ],
-        [
-          "Normaliser",
           1
         ],
         [
@@ -2125,16 +2087,12 @@
       ],
       "gap_reasons": [
         [
-          "function group_concat(…) has no checked Trino equivalent",
-          42
-        ],
-        [
           "`…` over `…`, whose columns are not known",
           29
         ],
         [
-          "Split field to rows is not translated yet",
-          18
+          "group_concat(DISTINCT …) ordered by another expression (Trino refuses it)",
+          20
         ],
         [
           "`…` is selected but not grouped (MySQL returns any row's value)",
@@ -2143,6 +2101,10 @@
         [
           "a set operation whose first branch is not a SELECT",
           12
+        ],
+        [
+          "the expression `…`",
+          9
         ],
         [
           "field `…` is not in the step's input",
@@ -2181,18 +2143,18 @@
           3
         ],
         [
-          "the expression `…`",
-          3
+          "Copy rows to result is run-time plumbing, not a data transformation",
+          2
         ]
       ],
       "models": {
         "gold": {
-          "total": 151,
-          "enabled": 84
+          "total": 171,
+          "enabled": 111
         },
         "silver": {
           "total": 321,
-          "enabled": 234
+          "enabled": 252
         }
       },
       "questions": 7,
@@ -2205,12 +2167,12 @@
         "all": 17
       },
       "fidelity": {
-        "exact": 556,
-        "gap": 1202,
-        "rewritten": 130
+        "exact": 593,
+        "gap": 1164,
+        "rewritten": 142
       },
-      "translated": 686,
-      "root_cause": 390,
+      "translated": 735,
+      "root_cause": 369,
       "root_cause_types": [
         [
           "XBaseInput",
@@ -2233,19 +2195,11 @@
           15
         ],
         [
-          "Normaliser",
-          12
-        ],
-        [
           "AddXML",
           11
         ],
         [
           "TextFileOutput",
-          10
-        ],
-        [
-          "Validator",
           10
         ],
         [
@@ -2271,6 +2225,14 @@
         [
           "XMLInputStream",
           7
+        ],
+        [
+          "GetVariable",
+          6
+        ],
+        [
+          "Normaliser",
+          6
         ]
       ],
       "gap_reasons": [
@@ -2284,7 +2246,7 @@
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
-          25
+          26
         ],
         [
           "JavaScript in compatibility mode (the Kettle 2 API)",
@@ -2303,10 +2265,6 @@
           11
         ],
         [
-          "Data validator is not translated yet",
-          10
-        ],
-        [
           "system information `…`",
           9
         ],
@@ -2319,20 +2277,24 @@
           7
         ],
         [
-          "Row normaliser is not translated yet",
-          6
-        ],
-        [
           "Text file output reads or writes files, which are outside the lakehouse",
           6
         ],
         [
-          "Generate random value is not translated yet",
+          "Load file content in memory is not translated (RFC 0279 scope)",
           5
         ],
         [
-          "Load file content in memory is not translated (RFC 0279 scope)",
+          "Set variables is run-time plumbing, not a data transformation",
           5
+        ],
+        [
+          "Automatic documentation output reads or writes files, which are outside the lakehouse",
+          4
+        ],
+        [
+          "Group by with \"include all rows\" (aggregates attached to every row)",
+          4
         ]
       ],
       "models": {
@@ -2342,14 +2304,14 @@
         },
         "silver": {
           "total": 376,
-          "enabled": 354
+          "enabled": 375
         },
         "test": {
           "total": 3,
           "enabled": 3
         }
       },
-      "gate_hits": 22,
+      "gate_hits": 1,
       "questions": 77,
       "dbt_parse": "pass"
     },
@@ -2430,11 +2392,11 @@
         "all": 3
       },
       "fidelity": {
-        "exact": 28,
-        "gap": 198,
+        "exact": 33,
+        "gap": 194,
         "rewritten": 53
       },
-      "translated": 81,
+      "translated": 86,
       "root_cause": 32,
       "root_cause_types": [
         [
@@ -2450,11 +2412,11 @@
           3
         ],
         [
-          "CombinationLookup",
-          1
+          "RegexEval",
+          2
         ],
         [
-          "FieldSplitter",
+          "CombinationLookup",
           1
         ],
         [
@@ -2463,10 +2425,6 @@
         ],
         [
           "ScriptValueMod",
-          1
-        ],
-        [
-          "SplitFieldToRows3",
           1
         ],
         [
@@ -2484,11 +2442,11 @@
           18
         ],
         [
-          "Concat fields is not translated yet",
-          3
+          "decompiling it needs the ekos-binary build (RFC 0203)",
+          5
         ],
         [
-          "decompiling it needs the ekos-binary build (RFC 0203)",
+          "Concat fields is not translated yet",
           3
         ],
         [
@@ -2497,14 +2455,6 @@
         ],
         [
           "Kettle drops rows that fail to convert (error handling is on); the model would keep t",
-          1
-        ],
-        [
-          "Split field to rows is not translated yet",
-          1
-        ],
-        [
-          "Split fields is not translated yet",
           1
         ],
         [
@@ -2541,12 +2491,12 @@
       "jobs": 98,
       "components": 333,
       "fidelity": {
-        "exact": 127,
-        "gap": 171,
-        "rewritten": 45
+        "exact": 160,
+        "gap": 139,
+        "rewritten": 53
       },
-      "translated": 172,
-      "root_cause": 63,
+      "translated": 213,
+      "root_cause": 57,
       "root_cause_types": [
         [
           "CloneRow",
@@ -2557,12 +2507,8 @@
           5
         ],
         [
-          "SplitFieldToRows3",
-          5
-        ],
-        [
           "TextFileOutput",
-          4
+          5
         ],
         [
           "Calculator",
@@ -2573,15 +2519,15 @@
           3
         ],
         [
-          "RandomValue",
-          3
-        ],
-        [
           "RowsToResult",
           3
         ],
         [
-          "FieldSplitter",
+          "JobExecutor",
+          2
+        ],
+        [
+          "MetaInject",
           2
         ],
         [
@@ -2607,6 +2553,10 @@
         [
           "DBJoin",
           1
+        ],
+        [
+          "DataGrid",
+          1
         ]
       ],
       "gap_reasons": [
@@ -2615,12 +2565,8 @@
           10
         ],
         [
-          "Split field to rows is not translated yet",
-          5
-        ],
-        [
           "Text file output reads or writes files, which are outside the lakehouse",
-          4
+          5
         ],
         [
           "Combination lookup/update is not translated yet",
@@ -2628,10 +2574,6 @@
         ],
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
-          3
-        ],
-        [
-          "Generate random value is not translated yet",
           3
         ],
         [
@@ -2651,11 +2593,15 @@
           3
         ],
         [
+          "ETL metadata injection runs another transformation per row or row group",
+          2
+        ],
+        [
           "JavaScript function getProcessCount/1",
           2
         ],
         [
-          "Split fields is not translated yet",
+          "Job executor runs another transformation per row or row group",
           2
         ],
         [
@@ -2669,15 +2615,18 @@
         [
           "rows the job passes from an earlier transformation are not translated (RFC 0285 scope",
           2
+        ],
+        [
+          "system information `…`",
+          2
         ]
       ],
       "models": {
         "silver": {
           "total": 82,
-          "enabled": 81
+          "enabled": 82
         }
       },
-      "gate_hits": 1,
       "questions": 25,
       "dbt_parse": "pass"
     },
@@ -2688,12 +2637,12 @@
         "all": 6
       },
       "fidelity": {
-        "exact": 310,
-        "gap": 285,
-        "rewritten": 57
+        "exact": 343,
+        "gap": 249,
+        "rewritten": 69
       },
-      "translated": 367,
-      "root_cause": 119,
+      "translated": 412,
+      "root_cause": 100,
       "root_cause_types": [
         [
           "RowsFromResult",
@@ -2704,31 +2653,15 @@
           8
         ],
         [
-          "Validator",
-          8
-        ],
-        [
           "TextFileOutput",
           6
-        ],
-        [
-          "RandomValue",
-          5
         ],
         [
           "RowsToResult",
           5
         ],
         [
-          "Denormaliser",
-          4
-        ],
-        [
           "LoadFileInput",
-          4
-        ],
-        [
-          "Normaliser",
           4
         ],
         [
@@ -2754,16 +2687,28 @@
         [
           "getXMLData",
           3
+        ],
+        [
+          "CheckSum",
+          2
+        ],
+        [
+          "Delay",
+          2
+        ],
+        [
+          "Denormaliser",
+          2
+        ],
+        [
+          "Dummy",
+          2
         ]
       ],
       "gap_reasons": [
         [
           "no enabled hop leads into the step",
           9
-        ],
-        [
-          "Data validator is not translated yet",
-          8
         ],
         [
           "rows the job passes from an earlier transformation are not translated (RFC 0285 scope",
@@ -2775,14 +2720,10 @@
         ],
         [
           "decompiling it needs the ekos-binary build (RFC 0203)",
-          6
+          7
         ],
         [
           "Copy rows to result is run-time plumbing, not a data transformation",
-          5
-        ],
-        [
-          "Generate random value is not translated yet",
           5
         ],
         [
@@ -2798,14 +2739,6 @@
           4
         ],
         [
-          "Row denormaliser is not translated yet",
-          4
-        ],
-        [
-          "Row normaliser is not translated yet",
-          4
-        ],
-        [
           "Web services lookup is not translated yet",
           3
         ],
@@ -2816,6 +2749,22 @@
         [
           "`…` distributes its rows round-robin between its outputs, so this step sees an arbitr",
           3
+        ],
+        [
+          "number constant `…` is not a plain decimal (mask #.00)",
+          3
+        ],
+        [
+          "the file name is read from field `…` at run time (RFC 0285)",
+          3
+        ],
+        [
+          "the sub-transformation is not in the package",
+          3
+        ],
+        [
+          "Add a checksum is not translated yet",
+          2
         ]
       ],
       "models": {
@@ -2825,14 +2774,13 @@
         },
         "silver": {
           "total": 206,
-          "enabled": 197
+          "enabled": 206
         },
         "test": {
           "total": 3,
           "enabled": 3
         }
       },
-      "gate_hits": 9,
       "questions": 41,
       "dbt_parse": "pass"
     },
@@ -3162,12 +3110,12 @@
         "all": 41
       },
       "fidelity": {
-        "exact": 1074,
-        "gap": 12760,
+        "exact": 1086,
+        "gap": 12747,
         "orchestrated": 180,
-        "rewritten": 611
+        "rewritten": 616
       },
-      "translated": 1865,
+      "translated": 1882,
       "root_cause": 1574,
       "root_cause_types": [
         [
@@ -3223,11 +3171,11 @@
           15
         ],
         [
-          "GetVariable",
-          11
+          "MergeRows",
+          14
         ],
         [
-          "MergeRows",
+          "GetVariable",
           11
         ]
       ],
@@ -3262,7 +3210,7 @@
         ],
         [
           "field `…` is not in the step's input",
-          24
+          26
         ],
         [
           "Add sequence from a database sequence",
@@ -3270,7 +3218,7 @@
         ],
         [
           "Merge rows (diff) is not translated yet",
-          11
+          14
         ],
         [
           "Kettle's internal variable `…` has no value in the package",
@@ -3289,7 +3237,7 @@
           7
         ],
         [
-          "Split field to rows is not translated yet",
+          "Sorted merge is not translated yet",
           6
         ]
       ],
@@ -8644,11 +8592,11 @@
         "unplaced": 1
       },
       "fidelity": {
-        "exact": 10,
-        "gap": 10,
+        "exact": 11,
+        "gap": 9,
         "rewritten": 16
       },
-      "translated": 26,
+      "translated": 27,
       "gap_reasons": [
         [
           "tDataprepRun (unknown) has no relational lowering yet",
@@ -8672,10 +8620,6 @@
         ],
         [
           "tMysqlSCD (output) has no relational lowering yet",
-          1
-        ],
-        [
-          "tNormalize (set_transform) has no relational lowering yet",
           1
         ],
         [
@@ -8890,10 +8834,11 @@
         "system_routines": 12
       },
       "fidelity": {
-        "gap": 15,
+        "exact": 1,
+        "gap": 14,
         "rewritten": 3
       },
-      "translated": 3,
+      "translated": 4,
       "gap_reasons": [
         [
           "tAdvancedFileOutputXML (unknown) has no relational lowering yet",
@@ -8908,11 +8853,7 @@
           2
         ],
         [
-          "tExtractDelimitedFields (row_transform) has no relational lowering yet",
-          2
-        ],
-        [
-          "tNormalize (set_transform) has no relational lowering yet",
+          "tExtractDelimitedFields with TRIM",
           2
         ],
         [
@@ -8921,6 +8862,10 @@
         ],
         [
           "tFlowToIterate (orchestration) has no relational lowering yet",
+          1
+        ],
+        [
+          "tNormalize with TRIM",
           1
         ],
         [
@@ -9128,8 +9073,8 @@
       "translated": 145,
       "gap_reasons": [
         [
-          "tExtractDelimitedFields (row_transform) has no relational lowering yet",
-          9
+          "column `…` is parsed as Timestamp from text",
+          6
         ],
         [
           "tFlowToIterate (orchestration) has no relational lowering yet",
@@ -9138,6 +9083,10 @@
         [
           "tMap join key `…` is not a plain column",
           4
+        ],
+        [
+          "column `…` is parsed as Integer from text",
+          3
         ],
         [
           "routine `…` with 0 argument(s) is not in the catalogue",
@@ -9181,10 +9130,6 @@
         ],
         [
           "tLogRow with no row link in",
-          2
-        ],
-        [
-          "tMomOutput (unknown) has no relational lowering yet",
           2
         ]
       ],
@@ -9232,23 +9177,23 @@
         "system_routines": 8
       },
       "fidelity": {
-        "exact": 3,
-        "gap": 12,
+        "exact": 5,
+        "gap": 9,
         "orchestrated": 1,
-        "rewritten": 90
+        "rewritten": 91
       },
-      "translated": 94,
+      "translated": 97,
       "gap_reasons": [
-        [
-          "tDenormalize (set_transform) has no relational lowering yet",
-          2
-        ],
         [
           "tIterateToFlow (orchestration) has no relational lowering yet",
           2
         ],
         [
           "`…` is not an input column",
+          1
+        ],
+        [
+          "`…` merges equal values",
           1
         ],
         [
@@ -9260,15 +9205,7 @@
           1
         ],
         [
-          "tExtractDelimitedFields (row_transform) has no relational lowering yet",
-          1
-        ],
-        [
           "tFlowToIterate (orchestration) has no relational lowering yet",
-          1
-        ],
-        [
-          "tNormalize (set_transform) has no relational lowering yet",
           1
         ],
         [

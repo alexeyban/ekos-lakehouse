@@ -609,3 +609,162 @@ fn file_steps_that_are_not_sources_say_why() {
     assert!(reason("repeat").contains("repeat"), "{}", reason("repeat"));
     assert!(reason("money").contains("¤"), "{}", reason("money"));
 }
+
+/// EKOS RFC 0286: Split field to rows is an unnest of `split` (PDI's `Pattern.split(v, -1)`), the
+/// piece and the row number appended, an empty piece null.
+#[test]
+fn split_field_to_rows_unnests_the_pieces() {
+    let body = r#"
+      <step><name>grid</name><type>DataGrid</type>
+        <fields><field><name>id</name><type>Integer</type></field>
+                <field><name>tags</name><type>String</type></field></fields>
+        <data><line><item>1</item><item>a;b;</item></line></data></step>
+      <step><name>split</name><type>SplitFieldToRows3</type>
+        <splitfield>tags</splitfield><delimiter>;</delimiter><newfield>tag</newfield>
+        <rownum>Y</rownum><rownum_field>n</rownum_field><resetrownumber>Y</resetrownumber></step>"#;
+    let ir = ir_of(&[("t.ktr", ktr(body, &[("grid", "split")]))], "t.ktr");
+    let nodes: Vec<_> = ir.nodes.iter().filter(|n| n.step == "split").collect();
+    let Op::Unnest {
+        source: ekos_lakehouse_kettle_rel::UnnestSource::Array(array),
+        fields,
+        ordinal,
+        keep_empty,
+    } = &nodes[0].op
+    else {
+        panic!("{:?}", nodes[0].op)
+    };
+    assert_eq!(
+        array.sql(),
+        "split(coalesce(CAST(\"tags\" AS varchar), ''), ';')"
+    );
+    assert_eq!(fields, &vec!["tag".to_string()]);
+    assert_eq!(ordinal.as_deref(), Some("n"));
+    assert!(!keep_empty);
+    let names: Vec<&str> = nodes[1].schema.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, ["id", "tags", "tag", "n"]);
+    assert!(!nodes[1].is_gap());
+
+    // A row number running on across rows depends on their order: refused.
+    let body = body.replace("<resetrownumber>Y", "<resetrownumber>N");
+    let ir = ir_of(&[("t.ktr", ktr(&body, &[("grid", "split")]))], "t.ktr");
+    assert!(node(&ir, "split").is_gap());
+}
+
+/// EKOS RFC 0286: Field splitter, Row normaliser and Row denormaliser.
+#[test]
+fn field_splitter_normaliser_and_denormaliser_lower() {
+    let grid = r#"<step><name>grid</name><type>DataGrid</type>
+        <fields><field><name>full</name><type>String</type></field>
+                <field><name>q1</name><type>Integer</type></field>
+                <field><name>q2</name><type>Integer</type></field></fields>
+        <data><line><item>a,b</item><item>1</item><item>2</item></line></data></step>"#;
+    let body = format!(
+        r#"{grid}
+      <step><name>split</name><type>FieldSplitter</type><splitfield>full</splitfield>
+        <delimiter>,</delimiter><enclosure/><fields>
+          <field><name>first</name><id/><type>String</type><trimtype>both</trimtype></field>
+          <field><name>last</name><id/><type>String</type><trimtype>none</trimtype></field></fields></step>
+      <step><name>norm</name><type>Normaliser</type><typefield>quarter</typefield><fields>
+          <field><name>q1</name><value>1</value><norm>revenue</norm></field>
+          <field><name>q2</name><value>2</value><norm>revenue</norm></field></fields></step>
+      <step><name>denorm</name><type>Denormaliser</type><key_field>quarter</key_field>
+        <group><field><name>first</name></field><field><name>last</name></field></group><fields>
+          <field><field_name>revenue</field_name><key_value>1</key_value><target_name>r1</target_name>
+            <target_type>Integer</target_type><target_aggregation_type>SUM</target_aggregation_type></field>
+          <field><field_name>revenue</field_name><key_value>2</key_value><target_name>r2</target_name>
+            <target_type>Integer</target_type><target_aggregation_type>-</target_aggregation_type></field>
+        </fields></step>"#
+    );
+    let ir = ir_of(
+        &[(
+            "t.ktr",
+            ktr(
+                &body,
+                &[("grid", "split"), ("split", "norm"), ("norm", "denorm")],
+            ),
+        )],
+        "t.ktr",
+    );
+    let split = node(&ir, "split");
+    assert!(!split.is_gap(), "{:?}", split.op);
+    let names = |n: &ekos_lakehouse_kettle_rel::RelNode| {
+        n.schema.iter().map(|f| f.name.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(names(split), ["first", "last", "q1", "q2"]);
+    let Op::Project { items } = &split.op else {
+        panic!()
+    };
+    assert!(
+        items[0]
+            .1
+            .sql()
+            .contains("element_at(split(CAST(\"full\" AS varchar), ','), 1)"),
+        "{}",
+        items[0].1.sql()
+    );
+
+    let norm: Vec<_> = ir.nodes.iter().filter(|n| n.step == "norm").collect();
+    let Op::Unnest {
+        source: ekos_lakehouse_kettle_rel::UnnestSource::Rows(rows),
+        fields,
+        ..
+    } = &norm[0].op
+    else {
+        panic!("{:?}", norm[0].op)
+    };
+    assert_eq!(rows.len(), 2);
+    assert_eq!(fields, &vec!["quarter".to_string(), "revenue".to_string()]);
+    assert_eq!(names(norm[1]), ["first", "last", "quarter", "revenue"]);
+
+    let denorm = ir.nodes.iter().rfind(|n| n.step == "denorm").unwrap();
+    assert!(!denorm.is_gap(), "{:?}", denorm.op);
+    assert_eq!(names(denorm), ["first", "last", "r1", "r2"]);
+    assert!(denorm.notes.iter().any(|n| n.contains("sorted on it")));
+}
+
+/// EKOS RFC 0286: Data validator keeps the rows every rule accepts; Generate random value marks
+/// its columns.
+#[test]
+fn validator_and_random_values_lower() {
+    let body = r#"
+      <step><name>grid</name><type>DataGrid</type>
+        <fields><field><name>a</name><type>String</type></field></fields>
+        <data><line><item>AB</item></line></data></step>
+      <step><name>check</name><type>Validator</type>
+        <validator_field><name>a</name><max_length>3</max_length><null_allowed>N</null_allowed>
+          <regular_expression>[A-Z]+</regular_expression>
+          <allowed_value><value>AB</value><value>C</value></allowed_value></validator_field></step>
+      <step><name>rnd</name><type>RandomValue</type><fields>
+        <field><name>r</name><type>random number</type></field>
+        <field><name>u</name><type>random uuid</type></field></fields></step>"#;
+    let ir = ir_of(
+        &[("t.ktr", ktr(body, &[("grid", "check"), ("check", "rnd")]))],
+        "t.ktr",
+    );
+    let check = node(&ir, "check");
+    let Op::Filter { predicate } = &check.op else {
+        panic!("{:?}", check.op)
+    };
+    let sql = predicate.sql();
+    for part in [
+        "(length(\"a\") <= 3)",
+        "regexp_like(\"a\", '^(?:[A-Z]+)$')",
+        "IN ('AB', 'C')",
+        "WHEN (\"a\" IS NULL) THEN FALSE",
+    ] {
+        assert!(sql.contains(part), "{part}: {sql}");
+    }
+    let rnd = node(&ir, "rnd");
+    assert!(
+        rnd.notes
+            .iter()
+            .any(|n| n.starts_with(ekos_lakehouse_kettle_rel::RANDOM_NOTE))
+    );
+    assert_eq!(
+        rnd.schema
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect::<Vec<_>>(),
+        ["a", "r", "u"]
+    );
+}

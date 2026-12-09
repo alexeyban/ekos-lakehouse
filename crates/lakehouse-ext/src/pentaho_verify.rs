@@ -39,6 +39,7 @@ pub fn prepare(
     settings: &Settings,
     ctx: &CommandContext<'_>,
     name: &str,
+    probes: &[ekos_lakehouse_pentaho_dbt::Probe],
 ) -> anyhow::Result<(PathBuf, Prepared)> {
     let pkgs = packages(settings, ctx);
     let Some(dir) = pkgs.iter().find(|p| p.name == name) else {
@@ -54,6 +55,7 @@ pub fn prepare(
     let s = ekos_lakehouse_pentaho_dbt::Settings {
         package: name.to_string(),
         empty_string_is_null: settings.pentaho_empty_string_is_null.unwrap_or(true),
+        probes: probes.to_vec(),
         ..Default::default()
     };
     let prepared = std::thread::scope(|scope| {
@@ -207,12 +209,36 @@ pub fn pentaho_nodes(
                     m.gaps.first().cloned().unwrap_or_default()
                 },
                 jobs: vec![m.transformation.clone()],
-                clock: Vec::new(),
+                // EKOS RFC 0286: a random column is left out, as a clock column is.
+                clock: random_columns(t, m),
                 sql,
             }
         })
         .collect();
     (nodes, targets, surrogates)
+}
+
+/// The columns a model's steps fill with random values (`kettle-rel`'s note).
+fn random_columns(
+    t: &ekos_lakehouse_pentaho_dbt::Translation,
+    m: &ekos_lakehouse_pentaho_dbt::ModelReport,
+) -> Vec<String> {
+    let mut out = Vec::new();
+    for st in t
+        .report
+        .steps
+        .iter()
+        .filter(|st| st.transformation == m.transformation && st.models.contains(&m.name))
+    {
+        for n in &st.notes {
+            if let Some(rest) = n.strip_prefix(ekos_lakehouse_kettle_rel::RANDOM_NOTE)
+                && let Some(col) = rest.strip_prefix('`').and_then(|r| r.split('`').next())
+            {
+                out.push(col.to_string());
+            }
+        }
+    }
+    out
 }
 
 /// A field's date mask, when its value is parsed from text with one (`parse_datetime(x, 'mask')`).
@@ -801,12 +827,15 @@ pub fn verify(
     ctx: &CommandContext<'_>,
     o: &VerifyOptions,
 ) -> anyhow::Result<()> {
-    let (package_dir, p) = prepare(settings, ctx, &o.package)?;
     let out_dir = o.run.join("out");
     let manifest: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(out_dir.join("manifest.json"))?)?;
     let plan_doc: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(o.run.join("plan.json"))?)?;
+    // EKOS RFC 0286: the steps the run probed get a probe model each, compared like a target.
+    let probes: Vec<ekos_lakehouse_pentaho_dbt::Probe> =
+        serde_json::from_value(plan_doc["probes"].clone()).unwrap_or_default();
+    let (package_dir, p) = prepare(settings, ctx, &o.package, &probes)?;
     let (mut nodes, mut targets, surrogates) = pentaho_nodes(&p.translation);
     // A plan source that a model writes (the run starts after that model's transformation):
     // the model reads the run's table instead, and is not itself compared.
@@ -957,7 +986,7 @@ pub fn gen_inputs(
     o: &GenInputsOptions,
 ) -> anyhow::Result<()> {
     use ekos_lakehouse_etl_verify::generate::{GenOptions, generate};
-    let (_, p) = prepare(settings, ctx, &o.package)?;
+    let (_, p) = prepare(settings, ctx, &o.package, &[])?;
     let plan_doc: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&o.plan)?)?;
     let variables = plan_variables(&plan_doc);
     let mut types = Vec::new();
@@ -1129,15 +1158,62 @@ pub fn plan_verify(
     settings: &Settings,
     ctx: &CommandContext<'_>,
     package: &str,
+    probes: &[String],
 ) -> anyhow::Result<()> {
     let pkgs = packages(settings, ctx);
     let Some(dir) = pkgs.iter().find(|p| p.name == package) else {
         anyhow::bail!("no Pentaho package `{package}`");
     };
     let pk = read_dir(&dir.path, &ctx.config.redaction_config());
-    let plan = proposed_plan(&pk, package);
+    let mut plan = proposed_plan(&pk, package);
+    if !probes.is_empty() {
+        let (_, p) = prepare(settings, ctx, package, &[])?;
+        plan["probes"] = probe_entries(&p.irs, probes)?;
+        plan["probes_why"] = "EKOS RFC 0286: the runner adds a Text file output after each probed step, in its own copy of the transformation, and loads what it wrote into the table `probes.<name>`".into();
+    }
     println!("{}", serde_json::to_string_pretty(&plan)?);
     Ok(())
+}
+
+/// The plan's `probes` (EKOS RFC 0286) for `wanted` (`<transformation path>:<step>`): each named
+/// `p<n>_<step>`, with the fields the step's IR node sends on and their Kettle types.
+pub fn probe_entries(irs: &[Ir], wanted: &[String]) -> anyhow::Result<serde_json::Value> {
+    let mut out = Vec::new();
+    for (i, w) in wanted.iter().enumerate() {
+        let Some((file, step)) = w.rsplit_once(':') else {
+            anyhow::bail!("a probe is `<transformation path>:<step>`, not `{w}`");
+        };
+        let Some(ir) = irs.iter().find(|ir| ir.transformation == file) else {
+            anyhow::bail!("no transformation `{file}` in the package");
+        };
+        let Some(n) = ir.nodes.iter().rfind(|n| n.step == step) else {
+            anyhow::bail!("no step `{step}` in `{file}`");
+        };
+        let slug = ekos_lakehouse_pentaho_dbt::slug(step);
+        let name: String = format!("p{}_{slug}", i + 1).chars().take(48).collect();
+        let fields: Vec<serde_json::Value> = n
+            .schema
+            .iter()
+            .map(|f| json!({"name": f.name, "type": kettle_type(f.ty)}))
+            .collect();
+        out.push(json!({"transformation": file, "step": step, "name": name, "fields": fields}));
+    }
+    Ok(serde_json::Value::Array(out))
+}
+
+/// A type as Kettle names it in a step's field list.
+fn kettle_type(t: ekos_lakehouse_etl_expr::KType) -> &'static str {
+    use ekos_lakehouse_etl_expr::KType::*;
+    match t {
+        String | Unknown => "String",
+        Number => "Number",
+        BigNumber => "BigNumber",
+        Integer => "Integer",
+        Date => "Date",
+        Timestamp => "Timestamp",
+        Boolean => "Boolean",
+        Binary => "Binary",
+    }
 }
 
 /// The proposal [`plan_verify`] prints.

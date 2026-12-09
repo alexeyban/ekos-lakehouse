@@ -469,6 +469,8 @@ pub fn verify(
         locale,
         // The drafts `translate` kept, so what is verified is what it produced.
         drafts: saved_drafts(&state_dir(ctx), &o.project),
+        // EKOS RFC 0286: the components the run probed, each compared like a target.
+        probes: serde_json::from_value(plan_doc["probes"].clone()).unwrap_or_default(),
     };
     let own = synth.own;
     let plan = synth.union;
@@ -696,6 +698,7 @@ fn translated(
         faithful: Default::default(),
         locale,
         drafts: saved_drafts(&state_dir(ctx), &o.project),
+        probes: Vec::new(),
     };
     let options = ekos_lakehouse_talend_rel::Options {
         locale,
@@ -1122,6 +1125,7 @@ pub async fn translate(
         faithful: o.faithful.clone(),
         locale,
         drafts: Default::default(),
+        probes: Vec::new(),
     };
     // A long Java concatenation is a deep SQL expression: the parser needs more stack than an
     // async worker thread has.

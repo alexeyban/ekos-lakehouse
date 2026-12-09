@@ -38,6 +38,27 @@ ekos-lakehouse lakehouse pentaho verify <package> --run runs/r-1 --trino-url htt
   with the reason; the comparer's control; the mutation score (wrong versions of each equal model
   the data must tell apart); and the steps no row reached (Kettle's step metrics).
 
+## Probes: one step's rows (EKOS RFC 0286)
+
+A step whose rows reach no table — the sample transformations end in a Dummy step — can still be
+verified. Name it when you make the plan:
+
+```bash
+ekos-lakehouse lakehouse pentaho plan-verify <package> \
+  --probe "path/to/t.ktr:Split field to rows" --probe "path/to/t.ktr:Row denormaliser" > plan.json
+```
+
+The plan's `probes` list each step with the fields its translation sends on. In **its own copy** of
+the transformation the runner adds a Text file output after each probed step, fed by a new hop (the
+step is set to copy its rows to every output; one that spreads rows over several outputs, or sends them
+to chosen targets, is not probed and the manifest says why). What it writes is loaded into the table
+`probes.<name>` and dumped with the run. `pentaho verify` writes a probe model for each step (the IR of
+that step, never deployed) and compares it as it compares a target. A column a Generate random value
+step fills is left out by name, as a clock column is.
+
+`scripts/pentaho-sandbox/samples-probes.json` probes the Pentaho samples' split, normalise,
+denormalise, validate and random-value steps: 19 of 20 compare equal; the 20th is a reported gap.
+
 ## By hand
 
 If you cannot run the sandbox, the comparison takes four steps and needs a copy of the source

@@ -79,6 +79,15 @@ ekos-lakehouse lakehouse talend verify <project> --run runs/r-1 --trino-url http
 `compare_runs.py <run-a> <run-b>` compares two runs table by table (a Linux run with a VM run, or a
 compiled build with the shipped jars), paths and the run day in one form.
 
+## Probes: a component's rows (EKOS RFC 0286)
+
+`ekos-lakehouse lakehouse talend plan-verify <project> --probe <job>:<tFileOutputDelimited>` names the
+delimited file a job writes. After that job runs, the runner loads the file into `probes.<name>`;
+`talend verify` writes a probe model of the rows the component receives and compares the two. Nothing
+is added to the job. `scripts/talend-sandbox/packt-probes.json` verifies Packt «Getting started»'s
+`tNormalize`, `tDenormalize` and `tExtractDelimitedFields` this way, from Java the Studio's own code
+generator wrote (`codegen.py`), with Talend's file library from the Studio (`studio_libs`).
+
 ## Without Docker: the Windows VM
 
 `scripts/talend-sandbox/run.sh <project-root> <plan.json> <out>` runs the same payload (`build.py`)

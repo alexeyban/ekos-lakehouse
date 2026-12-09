@@ -198,6 +198,47 @@ impl Walker<'_> {
     }
 }
 
+/// A walker-written function call (`ekos_fn_<name>`) over plain arguments.
+fn produced_call(name: &str, args: Vec<Expr>) -> Expr {
+    Expr::Function(Function {
+        name: ObjectName(vec![Ident::new(produced(name))]),
+        uses_odbc_syntax: false,
+        parameters: FunctionArguments::None,
+        args: FunctionArguments::List(FunctionArgumentList {
+            duplicate_treatment: None,
+            args: args
+                .into_iter()
+                .map(|a| FunctionArg::Unnamed(FunctionArgExpr::Expr(a)))
+                .collect(),
+            clauses: vec![],
+        }),
+        filter: None,
+        null_treatment: None,
+        over: None,
+        within_group: vec![],
+    })
+}
+
+/// MySQL's text of a value inside CONCAT (EKOS RFC 0286, found running both engines): a number
+/// printed as text, NULL kept — `if(x IS NULL, NULL, format('%s', x))`. Trino's `concat` refuses a
+/// number, and its CAST prints a double in scientific notation. A string literal is itself.
+fn as_text(e: Expr) -> Expr {
+    if matches!(e, Expr::Value(Value::SingleQuotedString(_))) {
+        return e;
+    }
+    produced_call(
+        "if",
+        vec![
+            Expr::IsNull(Box::new(e.clone())),
+            Expr::Value(Value::Null),
+            produced_call(
+                "format",
+                vec![Expr::Value(Value::SingleQuotedString("%s".into())), e],
+            ),
+        ],
+    )
+}
+
 fn call(name: &str, arg: Expr) -> Expr {
     Expr::Function(Function {
         name: ObjectName(vec![Ident::new(name)]),
@@ -410,6 +451,112 @@ impl Walker<'_> {
     }
 
     /// The engine's own rewrites and refusals of one expression; `None` when it has none.
+    /// MySQL `group_concat([DISTINCT] a [, b …] [ORDER BY …] [SEPARATOR s])` (EKOS RFC 0286):
+    /// `CASE WHEN count(x) = 0 THEN NULL ELSE array_join(array_agg([DISTINCT] x [ORDER BY …]), s) END`,
+    /// where `x` is the arguments concatenated. MySQL skips a NULL value (so does `array_join`) and
+    /// returns NULL for a group with none (the CASE); it cuts the result at `group_concat_max_len` (1 024 bytes by
+    /// default), which Trino does not.
+    fn group_concat(&mut self, e: &mut Expr) -> ControlFlow<()> {
+        use sqlparser::ast::{DuplicateTreatment, FunctionArgumentClause, Value as V};
+        let Expr::Function(f) = e else {
+            return ControlFlow::Continue(());
+        };
+        if f.over.is_some() || f.filter.is_some() {
+            return self.stop("group_concat(…) as a window or with FILTER");
+        }
+        let FunctionArguments::List(list) = &f.args else {
+            return self.stop("group_concat without arguments");
+        };
+        let distinct = matches!(list.duplicate_treatment, Some(DuplicateTreatment::Distinct));
+        let mut args = Vec::new();
+        for a in &list.args {
+            match a {
+                FunctionArg::Unnamed(FunctionArgExpr::Expr(x)) => args.push(x.clone()),
+                _ => return self.stop("group_concat(…) with a named or wildcard argument"),
+            }
+        }
+        let mut order = Vec::new();
+        let mut separator = ",".to_string();
+        for c in &list.clauses {
+            match c {
+                FunctionArgumentClause::OrderBy(o) => order = o.clone(),
+                FunctionArgumentClause::Separator(V::SingleQuotedString(v))
+                | FunctionArgumentClause::Separator(V::DoubleQuotedString(v)) => {
+                    separator = v.clone()
+                }
+                other => return self.stop(format!("group_concat(…) with `{other}`")),
+            }
+        }
+        let value = match args.len() {
+            0 => return self.stop("group_concat() without an argument"),
+            1 => args.remove(0),
+            _ => produced_call("concat", args.into_iter().map(as_text).collect()),
+        };
+        let agg = |distinct: bool, order: Vec<sqlparser::ast::OrderByExpr>| {
+            Expr::Function(Function {
+                name: ObjectName(vec![Ident::new(produced("array_agg"))]),
+                uses_odbc_syntax: false,
+                parameters: FunctionArguments::None,
+                args: FunctionArguments::List(FunctionArgumentList {
+                    duplicate_treatment: distinct.then_some(DuplicateTreatment::Distinct),
+                    args: vec![FunctionArg::Unnamed(FunctionArgExpr::Expr(value.clone()))],
+                    clauses: if order.is_empty() {
+                        vec![]
+                    } else {
+                        vec![FunctionArgumentClause::OrderBy(order)]
+                    },
+                }),
+                filter: None,
+                null_treatment: None,
+                over: None,
+                within_group: vec![],
+            })
+        };
+        // DISTINCT: Trino orders a DISTINCT aggregate only by its argument, so the distinct values
+        // are sorted as an array — by the value itself (MySQL's numeric order stays numeric).
+        let array = if distinct {
+            match order.as_slice() {
+                [] => agg(true, vec![]),
+                [o] if o.expr == value => {
+                    let sorted = produced_call("array_sort", vec![agg(true, vec![])]);
+                    if o.asc == Some(false) {
+                        produced_call("reverse", vec![sorted])
+                    } else {
+                        sorted
+                    }
+                }
+                _ => {
+                    return self.stop(
+                        "group_concat(DISTINCT …) ordered by another expression (Trino refuses it)",
+                    );
+                }
+            }
+        } else {
+            agg(false, order.clone())
+        };
+        let joined = produced_call(
+            "array_join",
+            vec![array, Expr::Value(V::SingleQuotedString(separator))],
+        );
+        // No value but NULLs: MySQL's NULL (array_join omits NULL elements and would give '').
+        let count = produced_call("count", vec![value]);
+        *e = Expr::Case {
+            operand: None,
+            conditions: vec![Expr::BinaryOp {
+                left: Box::new(count),
+                op: BinaryOperator::Eq,
+                right: Box::new(Expr::Value(V::Number("0".into(), false))),
+            }],
+            results: vec![Expr::Value(V::Null)],
+            else_result: Some(Box::new(joined)),
+        };
+        self.note("group_concat(…) written as array_join(array_agg(…)); MySQL cuts the result at group_concat_max_len (1 024 bytes by default), Trino does not");
+        if order.is_empty() {
+            self.note("group_concat(…) without ORDER BY: the order of the values is arbitrary in both engines");
+        }
+        ControlFlow::Continue(())
+    }
+
     fn engine_expr(&mut self, e: &mut Expr) -> Option<ControlFlow<()>> {
         let engine = key(self.engine);
         match e {
@@ -558,6 +705,15 @@ impl Walker<'_> {
                             clauses: vec![],
                         });
                         None
+                    }
+                    (SqlEngine::MySql, "group_concat") => Some(self.group_concat(e)),
+                    (SqlEngine::MySql, "concat") => {
+                        let Some(args) = plain_args(f) else {
+                            return Some(self.stop("concat(…) with named arguments"));
+                        };
+                        self.note("MySQL CONCAT prints numbers as text: each argument through format('%s', …)");
+                        *e = produced_call("concat", args.into_iter().map(as_text).collect());
+                        Some(ControlFlow::Continue(()))
                     }
                     (SqlEngine::MySql, "instr" | "locate" | "position") => Some(self.stop(format!(
                         "function {name}(…) (MySQL searches text without regard to case under its default collation)"
@@ -816,7 +972,9 @@ impl VisitorMut for Walker<'_> {
             }
             Expr::Function(f) => {
                 let name = f.name.to_string().to_ascii_lowercase();
-                if f.filter.is_some() || !f.within_group.is_empty() {
+                // A function this walker wrote (`ekos_fn_…`, group_concat's FILTER) is its own.
+                if (f.filter.is_some() || !f.within_group.is_empty()) && !name.starts_with(PRODUCED)
+                {
                     return self.stop(format!("{name}(…) with FILTER / WITHIN GROUP"));
                 }
                 if allowed(self.engine, &name) {
@@ -1413,6 +1571,32 @@ mod tests {
         )
         .unwrap_err();
         assert!(!g.reason.contains('{'), "{g}");
+    }
+
+    #[test]
+    fn mysql_group_concat_is_array_join_over_array_agg() {
+        let sql = ok(
+            SqlEngine::MySql,
+            "SELECT id, GROUP_CONCAT(DISTINCT name ORDER BY name SEPARATOR '; ') AS n FROM t GROUP BY id",
+        )
+        .sql;
+        assert_eq!(
+            sql,
+            "SELECT id, CASE WHEN count(name) = 0 THEN NULL ELSE array_join(array_sort(array_agg(DISTINCT name)), '; ') END AS n FROM {{ ref('public__t') }} AS t GROUP BY id"
+        );
+        let r = ok(SqlEngine::MySql, "SELECT group_concat(a, '-', b) FROM t");
+        assert!(r.sql.contains("CASE WHEN count(concat(if(a IS NULL, NULL, format('%s', a)), '-', if(b IS NULL, NULL, format('%s', b)))) = 0 THEN NULL ELSE array_join(array_agg(concat(if(a IS NULL, NULL, format('%s', a)), '-', if(b IS NULL, NULL, format('%s', b)))), ',') END"), "{}", r.sql);
+        assert!(r.notes.iter().any(|n| n.contains("arbitrary")));
+        assert!(r.notes.iter().any(|n| n.contains("group_concat_max_len")));
+        let g = refused(
+            SqlEngine::MySql,
+            "SELECT group_concat(DISTINCT a ORDER BY b) FROM t",
+        );
+        assert!(g.contains("ordered by another expression"), "{g}");
+        crate::parses_as_trino(&crate::sources_as_tables(
+            &sql.replace("{{ ref('public__t') }}", "s.t"),
+        ))
+        .unwrap();
     }
 
     #[test]

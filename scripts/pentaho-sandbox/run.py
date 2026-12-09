@@ -22,8 +22,15 @@ a staged copy of the package; the original files are never written. Everything t
     out/manifest.json          image, versions, settings, every replacement, exits
     out/names.json             a transformation's own name → its path in the package
     out/sources/<run>/…        every source table before the run, and catalog.json (types)
-    out/dumps/<run>_final/…    every table after the run
+    out/dumps/<run>_final/…    every table after the run (probes in the schema `probes`)
     out/logs/<run>/…           Kettle's logs (-level=Detailed)
+    out/probes/<run>/…         each probe's file as Kettle wrote it
+
+A plan's `probes` (EKOS RFC 0286, from `lakehouse pentaho plan-verify --probe`) name steps whose
+output rows the run captures: in the staged copy only, a Text file output is added after each,
+fed by a new hop (the step is set to copy its rows to every output; a step that distributes rows
+over several outputs, or sends them to chosen targets, is not probed). What it writes is loaded
+into `probes.<name>` and dumped with the other tables. Each addition is in the manifest.
 
 Every value the package does not state is a sandbox setting, written into the manifest.
 """
@@ -148,6 +155,124 @@ def stage(root: Path, dest: Path, plan, sandbox):
         if f.suffix in (".ktr", ".kjb") and f.is_file():
             defined.update(m.group(1) for m in CONNECTION.finditer(f.read_text("utf-8", "replace")))
     return replaced, sorted(defined)
+
+
+PROBE_FORMATS = {
+    "Date": "yyyy-MM-dd HH:mm:ss.SSS",
+    "Timestamp": "yyyy-MM-dd HH:mm:ss.SSS",
+    "Integer": "0",
+    "Number": "0.#################",
+    "BigNumber": "0.##############################",
+}
+PROBE_PG_TYPES = {
+    "String": "text",
+    "Integer": "bigint",
+    "Number": "double precision",
+    "BigNumber": "numeric",
+    "Date": "timestamp",
+    "Timestamp": "timestamp",
+    "Boolean": "boolean",
+    "Binary": "text",
+}
+STEP = re.compile(r"<step>.*?</step>", re.S)
+
+
+def probe_step(probe):
+    """The Text file output a probe adds: every field as text in a form PostgreSQL reads back."""
+    fields = "".join(
+        "<field><name>{}</name><type>{}</type><format>{}</format><currency/><decimal>.</decimal>"
+        "<group/><nullif/><trim_type>none</trim_type><length>-1</length><precision>-1</precision></field>".format(
+            html.escape(f["name"]), f["type"], html.escape(PROBE_FORMATS.get(f["type"], ""))
+        )
+        for f in probe["fields"]
+    )
+    return (
+        f"<step><name>ekos_probe_{probe['name']}</name><type>TextFileOutput</type><distribute>Y</distribute>"
+        "<copies>1</copies><separator>;</separator><enclosure>&#x22;</enclosure><enclosure_forced>Y</enclosure_forced>"
+        "<enclosure_fix_disabled>N</enclosure_fix_disabled><header>Y</header><footer>N</footer><format>UNIX</format>"
+        "<compression>None</compression><encoding>UTF-8</encoding><endedLine/><fileNameInField>N</fileNameInField>"
+        "<fileNameField/><create_parent_folder>Y</create_parent_folder><file>"
+        f"<name>/work/probes/{probe['name']}</name><is_command>N</is_command><servlet_output>N</servlet_output>"
+        "<do_not_open_new_file_init>N</do_not_open_new_file_init><extention>csv</extention><append>N</append>"
+        "<split>N</split><haspartno>N</haspartno><add_date>N</add_date><add_time>N</add_time>"
+        "<SpecifyFormat>N</SpecifyFormat><date_time_format/><add_to_result_filenames>N</add_to_result_filenames>"
+        "<pad>N</pad><fast_dump>N</fast_dump><splitevery>0</splitevery></file>"
+        f"<fields>{fields}</fields><cluster_schema/><remotesteps><input></input><output></output></remotesteps>"
+        "<GUI><xloc>0</xloc><yloc>0</yloc><draw>Y</draw></GUI></step>"
+    )
+
+
+def add_probe(text: str, probe):
+    """`text` (a .ktr) with the probe's output step and hop added, or why it cannot be."""
+    step = probe["step"]
+    blocks = [b for b in STEP.findall(text) if html.unescape((re.search(r"<name>(.*?)</name>", b) or [None, ""])[1]) == step]
+    if len(blocks) != 1:
+        return text, f"no single step `{step}`"
+    block = blocks[0]
+    if re.search(r"<send_true_to>[^<]|<send_false_to>[^<]|<type>SwitchCase</type>", block):
+        return text, "the step sends rows to chosen targets"
+    # An error hop carries only the rows the step rejects: not an output rows are distributed over.
+    error_targets = {
+        html.unescape((re.search(r"<target_step>(.*?)</target_step>", e) or [None, ""])[1])
+        for e in re.findall(r"<error>(.*?)</error>", text, re.S)
+        if html.unescape((re.search(r"<source_step>(.*?)</source_step>", e) or [None, ""])[1]) == step
+    }
+    outputs = [
+        h for h in re.findall(r"<hop>(.*?)</hop>", text, re.S)
+        if html.unescape((re.search(r"<from>(.*?)</from>", h) or [None, ""])[1]) == step
+        and "<enabled>N</enabled>" not in h
+        and html.unescape((re.search(r"<to>(.*?)</to>", h) or [None, ""])[1]) not in error_targets
+    ]
+    distributes = "<distribute>N</distribute>" not in block
+    if distributes and len(outputs) > 1:
+        return text, "the step distributes its rows over several outputs"
+    copied = re.sub(r"<distribute>Y</distribute>", "<distribute>N</distribute>", block, count=1)
+    text = text.replace(block, copied, 1)
+    hop = f"<hop><from>{html.escape(step)}</from><to>ekos_probe_{probe['name']}</to><enabled>Y</enabled></hop>"
+    if "<order>" in text:
+        text = text.replace("<order>", "<order>" + hop, 1)
+    else:
+        text = text.replace("</transformation>", f"<order>{hop}</order></transformation>", 1)
+    text = text.replace("</transformation>", probe_step(probe) + "</transformation>", 1)
+    return text, None
+
+
+def add_probes(dest: Path, plan):
+    """Every probe of the plan added to its transformation in the staged copy."""
+    added = []
+    for probe in plan.get("probes", []):
+        f = dest / probe["transformation"]
+        if not f.is_file():
+            added.append({**probe, "added": False, "why": "no such transformation"})
+            continue
+        text, why = add_probe(f.read_text("utf-8", "replace"), probe)
+        if why is None:
+            f.write_text(text, "utf-8")
+        added.append({"transformation": probe["transformation"], "step": probe["step"], "name": probe["name"], "added": why is None, **({"why": why} if why else {})})
+    return added
+
+
+def load_probes(sb, db, plan, folder: Path, run_name, out: Path):
+    """Each probe's file into `probes.<name>`, typed as the plan says; a copy kept in out/probes."""
+    loaded = []
+    sb.psql(db, "CREATE SCHEMA IF NOT EXISTS probes;\n")
+    keep = out / "probes" / run_name
+    keep.mkdir(parents=True, exist_ok=True)
+    for probe in plan.get("probes", []):
+        name = probe["name"]
+        csv = folder / f"{name}.csv"
+        cols = ", ".join(f'"{f["name"]}" {PROBE_PG_TYPES.get(f["type"], "text")}' for f in probe["fields"])
+        sb.psql(db, f'DROP TABLE IF EXISTS probes."{name}"; CREATE TABLE probes."{name}" ({cols});\n')
+        if not csv.is_file():
+            loaded.append({"probe": name, "run": run_name, "loaded": False, "why": "the run wrote no file"})
+            continue
+        shutil.copy(csv, keep / csv.name)
+        inside = f"/tmp/ekos-probe-{name}.csv"
+        must(["docker", "cp", str(csv), f"{sb.pg}:{inside}"])
+        r = sb.psql(db, f"COPY probes.\"{name}\" FROM '{inside}' WITH (FORMAT csv, HEADER true, DELIMITER ';', QUOTE '\"');\n")
+        errors = [line for line in r.stderr.splitlines() if line.startswith("ERROR")]
+        loaded.append({"probe": name, "run": run_name, "loaded": not errors, **({"why": errors[0][:300]} if errors else {})})
+    return loaded
 
 
 def names_of(pkg: Path):
@@ -314,8 +439,28 @@ def dump(sb, db, tables, dest: Path, catalog: bool):
         (dest / "catalog.json").write_text(json.dumps(types, indent=2) + "\n", "utf-8")
 
 
-def ran(log: str, names):
-    """Per transformation the log dispatched: whether it ran to its end, and its first errors."""
+def error_handled(pkg: Path):
+    """Per transformation name, the steps with an enabled error hop: rows they reject are counted
+    as their errors (E=) and routed on, which is not a failed run (EKOS RFC 0286)."""
+    out = {}
+    for f in sorted(pkg.rglob("*.ktr")):
+        text = f.read_text("utf-8", "replace")
+        m = re.search(r"<info>\s*<name>(.*?)</name>", text, re.S)
+        if not m:
+            continue
+        steps = set()
+        for e in re.findall(r"<error>(.*?)</error>", text, re.S):
+            src = re.search(r"<source_step>(.*?)</source_step>", e)
+            if src and "<is_enabled>N</is_enabled>" not in e:
+                steps.add(html.unescape(src.group(1)))
+        out[html.unescape(m.group(1))] = steps
+    return out
+
+
+def ran(log: str, names, handled=None):
+    """Per transformation the log dispatched: whether it ran to its end, and its first errors. A
+    step's error count does not fail the run when the step routes its errors (`handled`)."""
+    handled = handled or {}
     out, current = {}, None
     for line in log.splitlines():
         body = line[22:] if line[19:22] == " - " else line
@@ -326,8 +471,8 @@ def ran(log: str, names):
             continue
         if current is None:
             continue
-        counts = re.search(r" - Finished processing \(I=\d+, O=\d+, R=\d+, W=\d+, U=\d+, E=(\d+)\)", body)
-        if counts and int(counts.group(1)) > 0:
+        counts = re.search(r"^(.*?)\.\d+ - Finished processing \(I=\d+, O=\d+, R=\d+, W=\d+, U=\d+, E=(\d+)\)", body)
+        if counts and int(counts.group(2)) > 0 and counts.group(1) not in handled.get(current, set()):
             out[current]["exit"] = 1
         if " - ERROR " in body or "Errors detected!" in body:
             out[current]["exit"] = 1
@@ -346,7 +491,7 @@ def pdi_command(entry, variables):
     return args
 
 
-def run_entries(sb, image, plan, run_name, mounts, out: Path, names):
+def run_entries(sb, image, plan, run_name, mounts, out: Path, names, handled=None):
     logs = out / "logs" / run_name
     logs.mkdir(parents=True, exist_ok=True)
     entries, jobs = [], []
@@ -372,7 +517,7 @@ def run_entries(sb, image, plan, run_name, mounts, out: Path, names):
             log = log if isinstance(log, str) else log.decode("utf-8", "replace")
         (logs / f"{i:02d}.log").write_text(log, "utf-8")
         entries.append({"entry": entry, "exit": code, "seconds": round(time.time() - started, 1)})
-        for j in ran(log, names):
+        for j in ran(log, names, handled):
             j["run"] = run_name
             jobs.append(j)
     return entries, jobs
@@ -420,6 +565,7 @@ def main():
     sb = Sandbox(image, secrets.token_hex(4))
     pkg = out / "stage" / "pkg"
     replaced, defined = stage(root, pkg, plan, sb)
+    probes_added = add_probes(pkg, plan)
     names = names_of(pkg)
     (out / "names.json").write_text(json.dumps(names, indent=2) + "\n", "utf-8")
     kettle = out / "stage" / "kettle"
@@ -444,9 +590,16 @@ def main():
         "entries": [],
         "jobs": [],
     }
+    if probes_added:
+        manifest["probes_added"] = probes_added
+        manifest["probes_loaded"] = []
     try:
         databases = [c["database"] for c in plan["connections"].values() if c["engine"] == "postgres"]
-        sb.start(databases)
+        # Probes are loaded into the first database (the sandbox's own when the plan names none).
+        probe_db = sorted(set(databases))[0] if databases else "ekos"
+        if plan.get("probes") and not databases:
+            databases = ["ekos"]
+        sb.start([d for d in databases if d != "ekos"])
         for db in sorted(set(databases)):
             for item in plan.get("sql", []):
                 r = sb.psql(db, sql_text(root, item, plan_path.parent))
@@ -471,13 +624,20 @@ def main():
                 dump(sb, db, [t for t in tables if not listed or t.lower() in listed], out / "sources" / name, True)
             scratch = out / "scratch" / name
             mounts = [(str(pkg), "/work/pkg", "ro"), (str(kettle), "/home/pdi/.kettle", "rw")]
+            probe_dir = scratch / "ekos-probes"
+            if plan.get("probes"):
+                probe_dir.mkdir(parents=True, exist_ok=True)
+                probe_dir.chmod(0o777)
+                mounts.append((str(probe_dir), "/work/probes", "rw"))
             for i in plan.get("inputs", []):
                 dest = scratch / i["from"]
                 shutil.copytree(inputs_dir / i["from"], dest, dirs_exist_ok=True)
                 mounts.append((str(dest), i["to"], "rw"))
-            entries, jobs = run_entries(sb, image, plan, name, mounts, out, names)
+            entries, jobs = run_entries(sb, image, plan, name, mounts, out, names, error_handled(pkg))
             manifest["entries"] += [{**e, "run": name} for e in entries]
             manifest["jobs"] += jobs
+            if plan.get("probes"):
+                manifest["probes_loaded"] += load_probes(sb, probe_db, plan, probe_dir, name, out)
             for db in sorted(set(databases)):
                 dump(sb, db, user_tables(sb, db), out / "dumps" / f"{name}_final", True)
     finally:

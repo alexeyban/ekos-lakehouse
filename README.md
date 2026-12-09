@@ -135,6 +135,12 @@ named by the run's day is a daily Dagster partition, a `tFlowToIterate` into a c
 such as `tContextLoad` or Block until steps finish is counted `orchestrated`. Each package lists them in
 `orchestration/<package>.yml`. See [docs/etl-orchestration.md](docs/etl-orchestration.md).
 
+Semi-structured steps (EKOS RFC 0286) are relational now: Kettle Split field to rows, Field splitter, Row
+normaliser and denormaliser, Data validator, Generate random value; Talend `tNormalize`, `tDenormalize`,
+`tExtractDelimitedFields`; MySQL's `group_concat`. Each was proven against the original engine by a **probe**:
+the sandbox captures one step's output rows and the verifier compares them with that step's translation
+(Kettle's own samples and Packt's Talend jobs; `group_concat` against MySQL itself).
+
 Generic JDBC components (`tJDBCInput`, `tJDBCOutput`, `tJDBCRow`) read the engine from their URL or driver class;
 a URL taken from a context variable's default makes the model `rewritten`, with a note that a run can pass
 another. A custom routine called in an expression is inlined from its source when its body is guards, locals and

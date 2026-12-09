@@ -471,6 +471,7 @@ pub async fn translate(
         empty_string_is_null: settings.pentaho_empty_string_is_null.unwrap_or(true),
         plugin_code: plugin_code(&dir.path, &package, ctx),
         drafts: Default::default(),
+        probes: Vec::new(),
     };
     let mut t = ekos_lakehouse_pentaho_dbt::translate(&package, &plan, &tr_settings);
     let pkg = ekos_lakehouse_pentaho_dbt::slug(&o.package);

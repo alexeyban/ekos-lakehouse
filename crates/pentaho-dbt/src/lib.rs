@@ -40,6 +40,17 @@ pub struct Settings {
     pub plugin_code: BTreeMap<String, String>,
     /// Model drafts for code steps, keyed by `(transformation path, step)` (RFC 0205).
     pub drafts: BTreeMap<(String, String), ekos_lakehouse_kettle_rel::Draft>,
+    /// Steps whose output a verification run captures (EKOS RFC 0286): each gets a probe model.
+    pub probes: Vec<Probe>,
+}
+
+/// A probed step (EKOS RFC 0286): the runner writes its output rows to the table `name` of the
+/// schema `probes`; the translation writes a model of the same rows under that name.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Probe {
+    pub transformation: String,
+    pub step: String,
+    pub name: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -1376,6 +1387,70 @@ fn translate_one(
                 line: n.line,
             });
         }
+    }
+
+    // Probe models (EKOS RFC 0286): the rows a probed step sends on, whatever follows it.
+    for probe in s.probes.iter().filter(|p| p.transformation == t.path) {
+        let Some(n) = ir.nodes.iter().rfind(|n| n.step == probe.step) else {
+            continue;
+        };
+        let mut ids = BTreeSet::new();
+        let mut stack = vec![n.id];
+        while let Some(id) = stack.pop() {
+            if (id != n.id && node_ref(id).is_some()) || !ids.insert(id) {
+                continue;
+            }
+            stack.extend(ir.node(id).inputs.iter().copied());
+        }
+        let ids: Vec<NodeId> = ids.into_iter().collect();
+        let gaps: Vec<String> = ids
+            .iter()
+            .filter_map(|i| blocked.get(i).map(|r| format!("{}: {r}", ir.node(*i).step)))
+            .collect();
+        let name = format!("probe__{pkg}__{}", slug(&probe.name));
+        let path = format!("dbt/models/probes/pentaho/{pkg}/{name}.sql");
+        let config = format!(
+            "{{{{ config(materialized='table', schema='probes', alias='{}') }}}}",
+            probe.name
+        );
+        let sql = if gaps.is_empty() {
+            match render::model_sql(ir, &ids, &select_all(&n.schema), &inputs) {
+                Ok(body) => format!(
+                    "{HEADER}\n-- Probe of step `{}` (EKOS RFC 0286): verification only, never deployed.\n{config}\n\n{body}\n",
+                    n.step
+                ),
+                Err(g) => disable("", &[g.reason]),
+            }
+        } else {
+            disable("", &gaps)
+        };
+        let enabled = !sql.contains("enabled=false");
+        let fidelity = ids
+            .iter()
+            .map(|i| ir.node(*i).fidelity)
+            .max()
+            .unwrap_or(Fidelity::Exact);
+        outs.push(ModelOut {
+            report: ModelReport {
+                name: name.clone(),
+                layer: Layer::Gold,
+                path: path.clone(),
+                transformation: t.path.clone(),
+                fidelity: if enabled { fidelity } else { Fidelity::Gap },
+                enabled,
+                materialization: "table".into(),
+                target: Some(probe.name.clone()),
+                steps: {
+                    let mut st: Vec<String> =
+                        ids.iter().map(|i| ir.node(*i).step.clone()).collect();
+                    st.dedup();
+                    st
+                },
+                gaps,
+            },
+            files: vec![(path, sql)],
+            location: ("probes".into(), probe.name.clone()),
+        });
     }
 
     // Per-step report.

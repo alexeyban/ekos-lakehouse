@@ -108,3 +108,53 @@ class Network(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Probes(unittest.TestCase):
+    """EKOS RFC 0286: a probe adds a Text file output after one step, in the staged copy."""
+
+    KTR = (
+        "<transformation><info><name>p</name></info><order>"
+        "<hop><from>a&#x3f;</from><to>b</to><enabled>Y</enabled></hop></order>"
+        "<step><name>a&#x3f;</name><type>Dummy</type><distribute>Y</distribute></step>"
+        "<step><name>b</name><type>Dummy</type><distribute>Y</distribute></step>"
+        "</transformation>"
+    )
+    PROBE = {"transformation": "t.ktr", "step": "a?", "name": "p1_a",
+             "fields": [{"name": "x", "type": "Date"}, {"name": "y", "type": "String"}]}
+
+    def test_a_probe_adds_a_copying_hop_and_an_output(self):
+        text, why = run.add_probe(self.KTR, self.PROBE)
+        self.assertIsNone(why)
+        self.assertIn("<hop><from>a?</from><to>ekos_probe_p1_a</to>", text)
+        self.assertIn("<name>/work/probes/p1_a</name>", text)
+        self.assertIn("<format>yyyy-MM-dd HH:mm:ss.SSS</format>", text)
+        # The probed step now copies its rows to both outputs; the other step is unchanged.
+        a = run.STEP.findall(text)[0]
+        self.assertIn("<distribute>N</distribute>", a)
+        self.assertIn("<step><name>b</name><type>Dummy</type><distribute>Y</distribute>", text)
+
+    def test_a_step_that_distributes_over_several_outputs_is_not_probed(self):
+        ktr = self.KTR.replace("</order>", "<hop><from>a&#x3f;</from><to>c</to><enabled>Y</enabled></hop></order>")
+        text, why = run.add_probe(ktr, self.PROBE)
+        self.assertEqual(text, ktr)
+        self.assertIn("distributes", why)
+        _, why = run.add_probe(self.KTR, {**self.PROBE, "step": "nope"})
+        self.assertIn("no single step", why)
+
+    def test_an_error_hop_is_not_an_output_rows_are_distributed_over(self):
+        ktr = self.KTR.replace("</order>", "<hop><from>a&#x3f;</from><to>bad</to><enabled>Y</enabled></hop></order>").replace(
+            "</transformation>",
+            "<step_error_handling><error><source_step>a&#x3f;</source_step><target_step>bad</target_step>"
+            "<is_enabled>Y</is_enabled></error></step_error_handling></transformation>",
+        )
+        _, why = run.add_probe(ktr, self.PROBE)
+        self.assertIsNone(why)
+
+    def test_a_step_that_routes_its_errors_does_not_fail_the_run(self):
+        log = (
+            "2026/12/09 13:26:06 - t - Dispatching started for transformation [t]\n"
+            "2026/12/09 13:26:06 - Check?.0 - Finished processing (I=0, O=0, R=3, W=2, U=0, E=1)\n"
+        )
+        self.assertEqual(run.ran(log, {})[0]["exit"], 1)
+        self.assertEqual(run.ran(log, {}, {"t": {"Check?"}})[0]["exit"], 0)

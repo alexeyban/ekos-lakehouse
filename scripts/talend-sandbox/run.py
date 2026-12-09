@@ -67,6 +67,9 @@ def databases_of(plan):
     """`databases` (several), or the one `database` with the plan's `sql` and `schemas`."""
     if plan.get("databases"):
         return plan["databases"]
+    if "database" not in plan:
+        # Jobs that read and write files only (EKOS RFC 0286: Packt's Chapter 5).
+        return []
     return [{"name": plan["database"], "sql": plan.get("sql", []), "schemas": plan.get("schemas", []), "dump": True}]
 
 
@@ -257,6 +260,42 @@ def children(plan, parent: str, res, out: str, run_name: str):
     return rows
 
 
+PROBE_PG_TYPES = {
+    "String": "text",
+    "Integer": "bigint",
+    "Number": "double precision",
+    "BigNumber": "numeric",
+    "Date": "timestamp",
+    "Timestamp": "timestamp",
+    "Boolean": "boolean",
+}
+
+
+def load_probes(sb, db, plan, job, run_day, work: Path):
+    """EKOS RFC 0286: each probe of `job` — the delimited file a component of it wrote — into
+    `probes.<name>` of `db`, typed as the plan says (Talend writes a null as an empty field)."""
+    loaded = []
+    for probe in [p for p in plan.get("probes", []) if p["job"] == job]:
+        name = probe["name"]
+        cols = ", ".join(f'"{f["name"]}" {PROBE_PG_TYPES.get(f["type"], "text")}' for f in probe["fields"])
+        sb.psql(db, f'CREATE SCHEMA IF NOT EXISTS probes; DROP TABLE IF EXISTS probes."{name}"; CREATE TABLE probes."{name}" ({cols});')
+        host, _seen = place(probe["file"], run_day, work, [])
+        if not host.is_file():
+            loaded.append({"probe": name, "loaded": False, "why": f"the job wrote no file {probe['file']}"})
+            continue
+        if len(probe["separator"]) != 1:
+            loaded.append({"probe": name, "loaded": False, "why": "a separator of more than one character"})
+            continue
+        inside = f"/tmp/ekos-probe-{name}.csv"
+        must(["docker", "cp", str(host), f"{sb.pg}:{inside}"])
+        sep = probe["separator"].replace("'", "''")
+        header = "true" if probe.get("header") else "false"
+        r = sb.psql(db, f"COPY probes.\"{name}\" FROM '{inside}' WITH (FORMAT csv, DELIMITER '{sep}', HEADER {header}, QUOTE E'\\x01');")
+        errors = [line for line in r.stderr.splitlines() if "ERROR" in line]
+        loaded.append({"probe": name, "loaded": not errors, **({"why": errors[0][:300]} if errors else {})})
+    return loaded
+
+
 def image_id(image):
     r = run(["docker", "image", "inspect", image, "--format", "{{.Id}}"])
     return r.stdout.strip()
@@ -445,6 +484,7 @@ def main():
             types = {}
             for d in dumped:
                 types.update(relations(sb, d["name"], d.get("schemas", ["public"])))
+            (dumps / step).mkdir(parents=True, exist_ok=True)
             (dumps / step / "catalog.json").write_text(json.dumps(types, indent=1) + "\n", "utf-8")
 
     try:
@@ -487,6 +527,12 @@ def main():
                 manifest["jobs"].append({"run": f"r{k}", "job": job, "ran": True, **res})
                 manifest["jobs"] += children(plan, job, res, (logs / f"{step}.out").read_text("utf-8"), f"r{k}")
                 print(f"{step}: exit {res['exit']} in {res['seconds']}s")
+                if plan.get("probes"):
+                    # Every step's dump holds every probe loaded so far: `verify` reads a run's last.
+                    probe_db = dbs[0]["name"] if dbs else "postgres"
+                    for res_p in load_probes(sb, probe_db, plan, job, run_day, work):
+                        manifest.setdefault("probes_loaded", []).append({"run": f"r{k}", **res_p})
+                    dump(sb, probe_db, ["probes"], dumps / step)
                 dump_all(step)
     finally:
         sb.stop()

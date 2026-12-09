@@ -1,6 +1,6 @@
 //! IR nodes as Trino SQL: one CTE per node, a model's inputs from outside it as `ref()`s.
 
-use crate::model::{Ir, JoinKind, NodeId, Op, RelNode, SortKey, WindowFn};
+use crate::model::{Ir, JoinKind, NodeId, Op, RelNode, SortKey, UnnestSource, WindowFn};
 use ekos_lakehouse_etl_expr::{Expr, Gap, KType, Lit, quote_ident as q};
 use std::collections::BTreeMap;
 
@@ -135,6 +135,11 @@ pub fn node_sql(
                 )
             }
         }
+        // A generator with no field (a Row generator feeding a step that adds them): one column of
+        // its own, since SQL has no empty select list; every reader names its columns.
+        Op::Generate { row, count } if row.is_empty() => {
+            format!("SELECT 0 AS ekos_no_field FROM UNNEST(sequence(1, {count})) AS t(ekos_i)")
+        }
         Op::Generate { row, count } => {
             let items: Vec<String> = row
                 .iter()
@@ -154,6 +159,69 @@ pub fn node_sql(
             format!("SELECT {} FROM {}", items.join(", "), one()?)
         }
         Op::Filter { predicate } => format!("SELECT * FROM {} WHERE {}", one()?, predicate.sql()),
+        Op::Unnest {
+            source,
+            fields,
+            ordinal,
+            keep_empty,
+        } => {
+            // The unnested values are `u.ekos_uN`, the ordinal `u.ekos_un`: names an input column
+            // never has, so an unqualified column inside the array is the input row's.
+            let field_of = |name: &str| n.schema.iter().find(|f| f.name == name);
+            let alias: Vec<String> = (1..=fields.len()).map(|i| format!("ekos_u{i}")).collect();
+            let array = match source {
+                UnnestSource::Array(e) => e.sql(),
+                UnnestSource::Rows(rows) => {
+                    let row_type: Vec<String> = fields
+                        .iter()
+                        .zip(&alias)
+                        .map(|(f, a)| {
+                            let t = field_of(f)
+                                .map_or("varchar".into(), |x| x.ty.trino(x.length, x.precision));
+                            format!("{a} {t}")
+                        })
+                        .collect();
+                    let rows: Vec<String> = rows
+                        .iter()
+                        .map(|r| {
+                            format!(
+                                "CAST(ROW({}) AS ROW({}))",
+                                r.iter().map(Expr::sql).collect::<Vec<_>>().join(", "),
+                                row_type.join(", ")
+                            )
+                        })
+                        .collect();
+                    format!("ARRAY[{}]", rows.join(", "))
+                }
+            };
+            let mut u_cols = alias.clone();
+            u_cols.push("ekos_un".into());
+            let sel: Vec<String> = n
+                .schema
+                .iter()
+                .map(|f| {
+                    if let Some(k) = fields.iter().position(|x| *x == f.name) {
+                        format!("u.{} AS {}", alias[k], q(&f.name))
+                    } else if ordinal.as_deref() == Some(f.name.as_str()) {
+                        format!("u.ekos_un AS {}", q(&f.name))
+                    } else {
+                        format!("i.{}", q(&f.name))
+                    }
+                })
+                .collect();
+            let join = if *keep_empty {
+                format!(
+                    "LEFT JOIN UNNEST({array}) WITH ORDINALITY AS u({}) ON TRUE",
+                    u_cols.join(", ")
+                )
+            } else {
+                format!(
+                    "CROSS JOIN UNNEST({array}) WITH ORDINALITY AS u({})",
+                    u_cols.join(", ")
+                )
+            };
+            format!("SELECT {} FROM {} AS i {join}", sel.join(", "), one()?)
+        }
         Op::Sort { .. } => format!("SELECT * FROM {}", one()?),
         Op::Join {
             kind,

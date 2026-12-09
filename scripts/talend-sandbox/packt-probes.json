@@ -1,0 +1,83 @@
+{
+  "about": "EKOS RFC 0286: Packt «Getting started with Talend Open Studio» (Chapter 5) in the Linux sandbox, its tNormalize, tDenormalize and tExtractDelimitedFields verified through probes on the files the jobs write. The jobs are built from the Java the Studio's own code generator writes from the .item files (codegen.py). Every value the project does not state is a sandbox setting, recorded in the run's manifest.",
+  "project": "GETTINGSTARTEDTOS",
+  "package": "gs",
+  "jobs": [
+    "Normalize",
+    "Denormalize",
+    "ExtractDelimitedFields"
+  ],
+  "order_from": "three independent jobs",
+  "inputs": [
+    {
+      "from": "DataIn/Chapter5",
+      "to": "C:/Talend/Workspace/GETTINGSTARTED/DataIn/Chapter5",
+      "why": "the jobs' tFileInputDelimited name these files; the repository keeps them in SampleDataFiles/Chapter5, copied there into the code generator's copy of the project"
+    }
+  ],
+  "probes": [
+    {
+      "component": "tFileOutputDelimited_1",
+      "fields": [
+        {
+          "name": "product_id",
+          "type": "String"
+        },
+        {
+          "name": "categories",
+          "type": "String"
+        }
+      ],
+      "file": "C:/Talend/Workspace/GETTINGSTARTED/DataOut/Chapter5/normalized-categories.csv",
+      "header": false,
+      "job": "Normalize",
+      "name": "p1_normalize_tfileoutputdelimited_1",
+      "separator": ";"
+    },
+    {
+      "component": "tFileOutputDelimited_1",
+      "fields": [
+        {
+          "name": "product_id",
+          "type": "Integer"
+        },
+        {
+          "name": "category",
+          "type": "String"
+        }
+      ],
+      "file": "C:/Talend/Workspace/GETTINGSTARTED/DataOut/Chapter5/denormalized-categories.csv",
+      "header": false,
+      "job": "Denormalize",
+      "name": "p2_denormalize_tfileoutputdelimited_1",
+      "separator": "|"
+    },
+    {
+      "component": "tFileOutputDelimited_1",
+      "fields": [
+        {
+          "name": "employee_id",
+          "type": "Integer"
+        },
+        {
+          "name": "first_name",
+          "type": "String"
+        },
+        {
+          "name": "last_name",
+          "type": "String"
+        }
+      ],
+      "file": "C:/Talend/Workspace/GETTINGSTARTED/DataOut/Chapter5/extract-delimited-fields.csv",
+      "header": false,
+      "job": "ExtractDelimitedFields",
+      "name": "p3_extractdelimitedfields_tfileoutputdelimited_1",
+      "separator": ";"
+    }
+  ],
+  "probes_why": "EKOS RFC 0286: after each probed job the runner loads the delimited file the probed component writes into the table `probes.<name>`",
+  "studio_libs": [
+    "talend_file_enhanced-1.1.jar"
+  ],
+  "studio_libs_why": "the jobs' tFileInputDelimited and tFileOutputDelimited use Talend's own file library, which the project does not hold (a project the Studio built ships it in temp/lib)"
+}

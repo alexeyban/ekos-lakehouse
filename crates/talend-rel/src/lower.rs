@@ -775,6 +775,10 @@ impl Builder<'_> {
                 "tSortRow" => self.sort(c),
                 "tFilterColumns" => self.filter_columns(c),
                 "tUnite" => self.unite(c),
+                // EKOS RFC 0286: semi-structured components, as their generated Java does.
+                "tNormalize" => self.normalize(c),
+                "tDenormalize" => self.denormalize(c),
+                "tExtractDelimitedFields" => self.extract_delimited(c),
                 // EKOS RFC 0285 §4: rows that each start a child job are a Dagster dynamic
                 // partition (one key per row), the child's context parameters its vars.
                 "tFlowToIterate" if self.iterates_child_job(c).is_some() => {
@@ -1962,6 +1966,372 @@ impl Builder<'_> {
             fields,
             Fidelity::Exact,
             Vec::new(),
+            None,
+        );
+        self.set(c, "", id);
+    }
+
+    /// A Java string parameter's value (`";"` → `;`), when it folds to a constant.
+    fn constant(&self, c: &Component, name: &str) -> Result<String, String> {
+        let raw = param(c, name).ok_or_else(|| format!("{} without `{name}`", c.component_type))?;
+        let f = self.job.fold(raw);
+        if !f.complete() {
+            return Err(format!(
+                "`{name}` is known only at run time: {}",
+                f.holes.join(", ")
+            ));
+        }
+        Ok(f.text)
+    }
+
+    /// `tNormalize` (EKOS RFC 0286), as its generated Java: `value.split(separator)` — the
+    /// separator a regular expression, trailing empty pieces dropped — one row per piece; an
+    /// empty value gives no row, a null one row with null.
+    fn normalize(&mut self, c: &Component) {
+        let Some(input) = self.main_input(c) else {
+            self.gap(c, "", Vec::new(), "tNormalize with no row link in".into());
+            return;
+        };
+        let column = param(c, "NORMALIZE_COLUMN").unwrap_or_default().to_string();
+        let sep = match self.constant(c, "ITEMSEPARATOR") {
+            Ok(s) if !s.is_empty() => s,
+            Ok(_) => {
+                self.gap(
+                    c,
+                    "",
+                    vec![input],
+                    "tNormalize with an empty separator".into(),
+                );
+                return;
+            }
+            Err(e) => {
+                self.gap(c, "", vec![input], e);
+                return;
+            }
+        };
+        for opt in [
+            "DEDUPLICATE",
+            "DISCARD_TRAILING_EMPTY_STR",
+            "CSV_OPTION",
+            "TRIM",
+        ] {
+            if c.params
+                .get(opt)
+                .and_then(Param::text)
+                .is_some_and(|v| v == "true")
+            {
+                {
+                    self.gap(c, "", vec![input], format!("tNormalize with {opt}"));
+                    return;
+                };
+            }
+        }
+        let fields = schema(c, "");
+        let in_fields = self.input_schema(input);
+        if !in_fields.iter().any(|f| f.name == column) || !fields.iter().any(|f| f.name == column) {
+            {
+                self.gap(
+                    c,
+                    "",
+                    vec![input],
+                    format!("tNormalize column `{column}` is not in the flow"),
+                );
+                return;
+            };
+        }
+        // Trailing pieces dropped = trailing separators stripped before splitting.
+        let value = Expr::col(&column);
+        let stripped = Expr::call(
+            ekos_lakehouse_etl_expr::Func::RegexpReplace,
+            vec![
+                value.clone(),
+                Expr::str(&format!("(?:{sep})+$")),
+                Expr::str(""),
+            ],
+        );
+        let array = Expr::Case {
+            when: vec![
+                (
+                    Expr::IsNull {
+                        arg: Box::new(value),
+                        negated: false,
+                    },
+                    Expr::call(ekos_lakehouse_etl_expr::Func::ArrayOfNull, vec![]),
+                ),
+                (
+                    Expr::Binary {
+                        op: BinOp::Eq,
+                        left: Box::new(stripped.clone()),
+                        right: Box::new(Expr::str("")),
+                    },
+                    Expr::call(ekos_lakehouse_etl_expr::Func::EmptyArray, vec![]),
+                ),
+            ],
+            otherwise: Some(Box::new(Expr::call(
+                ekos_lakehouse_etl_expr::Func::RegexpSplit,
+                vec![stripped, Expr::str(&sep)],
+            ))),
+        };
+        let id = self.push(
+            c,
+            Op::Unnest {
+                source: ekos_lakehouse_etl_rel::UnnestSource::Array(array),
+                fields: vec![column],
+                ordinal: None,
+                keep_empty: false,
+            },
+            vec![input],
+            fields,
+            Fidelity::Exact,
+            vec![
+                "the separator is a Java regular expression, read by Trino's regex dialect".into(),
+            ],
+            None,
+        );
+        self.set(c, "", id);
+    }
+
+    /// `tDenormalize` (EKOS RFC 0286), as its generated Java: one row per value of the other
+    /// columns, each denormalised column its values joined with the separator (a null as the
+    /// text `null`, as `StringBuilder.append` writes it), in input order.
+    fn denormalize(&mut self, c: &Component) {
+        let Some(input) = self.main_input(c) else {
+            self.gap(c, "", Vec::new(), "tDenormalize with no row link in".into());
+            return;
+        };
+        let fields = schema(c, "");
+        let mut joined: Vec<(String, String)> = Vec::new();
+        for r in rows(c, "DENORMALIZE_COLUMNS") {
+            let col = r.get("INPUT_COLUMN").cloned().unwrap_or_default();
+            if r.get("MERGE").is_some_and(|m| m == "true") {
+                {
+                    self.gap(c, "", vec![input], format!("`{col}` merges equal values"));
+                    return;
+                };
+            }
+            let f = self
+                .job
+                .fold(r.get("DELIMITER").map(String::as_str).unwrap_or("\"\""));
+            if !f.complete() {
+                {
+                    self.gap(
+                        c,
+                        "",
+                        vec![input],
+                        "a separator known only at run time".into(),
+                    );
+                    return;
+                };
+            }
+            joined.push((col, f.text));
+        }
+        if joined.is_empty() {
+            {
+                self.gap(c, "", vec![input], "tDenormalize without a column".into());
+                return;
+            };
+        }
+        let group: Vec<String> = fields
+            .iter()
+            .filter(|f| !joined.iter().any(|(j, _)| j == &f.name))
+            .map(|f| f.name.clone())
+            .collect();
+        // `null` text first, then one aggregate per column.
+        let items: Vec<(String, Expr)> = fields
+            .iter()
+            .map(|f| {
+                let e = if joined.iter().any(|(j, _)| j == &f.name) {
+                    Expr::call(
+                        ekos_lakehouse_etl_expr::Func::Coalesce,
+                        vec![
+                            Expr::cast(Expr::col(&f.name), KType::String),
+                            Expr::str("null"),
+                        ],
+                    )
+                } else {
+                    Expr::col(&f.name)
+                };
+                (f.name.clone(), e)
+            })
+            .collect();
+        let pre = self.push(
+            c,
+            Op::Project { items },
+            vec![input],
+            fields.clone(),
+            Fidelity::Exact,
+            vec![],
+            None,
+        );
+        let aggs = joined
+            .iter()
+            .map(|(col, sep)| Agg {
+                name: col.clone(),
+                func: "string_agg".into(),
+                subject: Some(col.clone()),
+                arg: Some(sep.clone()),
+                ty: KType::String,
+            })
+            .collect();
+        let mut out: Vec<Field> = group
+            .iter()
+            .filter_map(|g| fields.iter().find(|f| &f.name == g).cloned())
+            .collect();
+        out.extend(
+            fields
+                .iter()
+                .filter(|f| joined.iter().any(|(j, _)| j == &f.name))
+                .cloned(),
+        );
+        let agg = self.push(
+            c,
+            Op::Aggregate { group_by: group, aggs },
+            vec![pre],
+            out,
+            Fidelity::Rewritten,
+            vec!["the values are joined in the order Talend reads them, which SQL does not keep: equal when each group has one order".into()],
+            None,
+        );
+        // The component's own column order.
+        let id = self.push(
+            c,
+            Op::Project {
+                items: fields
+                    .iter()
+                    .map(|f| (f.name.clone(), Expr::col(&f.name)))
+                    .collect(),
+            },
+            vec![agg],
+            fields,
+            Fidelity::Rewritten,
+            vec![],
+            None,
+        );
+        self.set(c, "", id);
+    }
+
+    /// `tExtractDelimitedFields` (EKOS RFC 0286), as its generated Java: `value.split(sep, -1)`
+    /// (a regular expression, trailing pieces kept); the output columns the input lacks take the
+    /// pieces in order, a missing piece `""`; a null value leaves every column null.
+    fn extract_delimited(&mut self, c: &Component) {
+        let Some(input) = self.main_input(c) else {
+            self.gap(
+                c,
+                "",
+                Vec::new(),
+                "tExtractDelimitedFields with no row link in".into(),
+            );
+            return;
+        };
+        let field = param(c, "FIELD").unwrap_or_default().to_string();
+        let sep = match self.constant(c, "FIELDSEPARATOR") {
+            Ok(s) if !s.is_empty() => s,
+            Ok(_) => {
+                self.gap(c, "", vec![input], "an empty separator".into());
+                return;
+            }
+            Err(e) => {
+                self.gap(c, "", vec![input], e);
+                return;
+            }
+        };
+        for opt in [
+            "ADVANCED_SEPARATOR",
+            "CHECK_FIELDS_NUM",
+            "TRIM",
+            "CSV_OPTION",
+        ] {
+            if c.params
+                .get(opt)
+                .and_then(Param::text)
+                .is_some_and(|v| v == "true")
+            {
+                {
+                    self.gap(
+                        c,
+                        "",
+                        vec![input],
+                        format!("tExtractDelimitedFields with {opt}"),
+                    );
+                    return;
+                };
+            }
+        }
+        let in_fields = self.input_schema(input);
+        if !in_fields.iter().any(|f| f.name == field) {
+            {
+                self.gap(
+                    c,
+                    "",
+                    vec![input],
+                    format!("field `{field}` is not in the flow"),
+                );
+                return;
+            };
+        }
+        let fields = schema(c, "");
+        let pieces = Expr::call(
+            ekos_lakehouse_etl_expr::Func::RegexpSplit,
+            vec![Expr::col(&field), Expr::str(&sep)],
+        );
+        let null = Expr::IsNull {
+            arg: Box::new(Expr::col(&field)),
+            negated: false,
+        };
+        let mut k = 0;
+        let mut items = Vec::new();
+        for f in &fields {
+            let e = if in_fields.iter().any(|i| i.name == f.name) {
+                Expr::col(&f.name)
+            } else {
+                if f.ty != KType::String {
+                    {
+                        self.gap(
+                            c,
+                            "",
+                            vec![input],
+                            format!("column `{}` is parsed as {:?} from text", f.name, f.ty),
+                        );
+                        return;
+                    };
+                }
+                k += 1;
+                Expr::call(
+                    ekos_lakehouse_etl_expr::Func::Coalesce,
+                    vec![
+                        Expr::call(
+                            ekos_lakehouse_etl_expr::Func::ElementAt,
+                            vec![pieces.clone(), Expr::int(k)],
+                        ),
+                        Expr::str(""),
+                    ],
+                )
+            };
+            items.push((
+                f.name.clone(),
+                Expr::Case {
+                    when: vec![(
+                        null.clone(),
+                        Expr::Cast {
+                            arg: Box::new(Expr::null()),
+                            to: f.ty,
+                            length: -1,
+                            precision: -1,
+                        },
+                    )],
+                    otherwise: Some(Box::new(e)),
+                },
+            ));
+        }
+        let id = self.push(
+            c,
+            Op::Project { items },
+            vec![input],
+            fields,
+            Fidelity::Exact,
+            vec![
+                "the separator is a Java regular expression, read by Trino's regex dialect".into(),
+            ],
             None,
         );
         self.set(c, "", id);

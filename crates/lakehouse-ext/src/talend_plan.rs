@@ -331,12 +331,78 @@ pub fn proposed_jobs(project: &Project) -> (Vec<String>, Vec<String>) {
 }
 
 /// `lakehouse talend plan-verify`: a starting plan for `run.py`, to be edited by a person.
-pub fn plan_verify(ctx: &CommandContext<'_>, name: &str) -> anyhow::Result<()> {
+pub fn plan_verify(ctx: &CommandContext<'_>, name: &str, probes: &[String]) -> anyhow::Result<()> {
     let dir = find(ctx, name)?;
     let project = read_dir(&dir.path, &ctx.config.redaction_config());
-    let plan = proposed_plan(&project);
+    let mut plan = proposed_plan(&project);
+    if !probes.is_empty() {
+        plan["probes"] = probe_entries(&project, probes)?;
+        plan["probes_why"] = "EKOS RFC 0286: after each probed job the runner loads the delimited file the probed component writes into the table `probes.<name>`".into();
+    }
     println!("{}", serde_json::to_string_pretty(&plan)?);
     Ok(())
+}
+
+/// The plan's `probes` (EKOS RFC 0286) for `wanted` (`<job>:<component>`): a `tFileOutputDelimited`
+/// (the job's own output: nothing is added to the job), with the file it writes, its separator,
+/// whether it writes a header, and its columns with their types.
+pub fn probe_entries(project: &Project, wanted: &[String]) -> anyhow::Result<serde_json::Value> {
+    let mut out = Vec::new();
+    for (i, w) in wanted.iter().enumerate() {
+        let Some((job_name, component)) = w.split_once(':') else {
+            anyhow::bail!("a probe is `<job>:<component>`, not `{w}`");
+        };
+        let Some(job) = project.jobs.iter().find(|j| j.latest && j.name == job_name) else {
+            anyhow::bail!("no job `{job_name}`");
+        };
+        let Some(c) = job.component(component) else {
+            anyhow::bail!("no component `{component}` in `{job_name}`");
+        };
+        if c.component_type != "tFileOutputDelimited" {
+            anyhow::bail!(
+                "`{w}` is a {}: a probe reads the file a tFileOutputDelimited writes",
+                c.component_type
+            );
+        }
+        let fold = |k: &str| -> anyhow::Result<String> {
+            let raw = c.params.get(k).and_then(Param::text).unwrap_or_default();
+            let f = job.fold(raw);
+            if !f.complete() {
+                anyhow::bail!("`{w}`: {k} is known only at run time");
+            }
+            Ok(f.text)
+        };
+        let flag = |k: &str| c.params.get(k).and_then(Param::text) == Some("true");
+        if flag("CSV_OPTION") || flag("APPEND") {
+            anyhow::bail!("`{w}` writes quoted CSV or appends: not read as a probe yet");
+        }
+        let schema = c
+            .schemas
+            .iter()
+            .find(|s| s.connector == "FLOW")
+            .or_else(|| c.schemas.first())
+            .ok_or_else(|| anyhow::anyhow!("`{w}` has no schema"))?;
+        let fields: Vec<serde_json::Value> = schema
+            .columns
+            .iter()
+            .map(|col| {
+                let ty = ekos_lakehouse_talend_rel::expr::talend_type(col.talend_type.as_deref());
+                json!({"name": col.name, "type": format!("{ty:?}")})
+            })
+            .collect();
+        let slug = ekos_lakehouse_etl_dbt::slug(&format!("{job_name}_{component}"));
+        let name: String = format!("p{}_{slug}", i + 1).chars().take(48).collect();
+        out.push(json!({
+            "job": job_name,
+            "component": component,
+            "name": name,
+            "file": fold("FILENAME")?,
+            "separator": fold("FIELDSEPARATOR")?,
+            "header": flag("INCLUDEHEADER"),
+            "fields": fields,
+        }));
+    }
+    Ok(serde_json::Value::Array(out))
 }
 
 /// The proposal [`plan_verify`] prints.

@@ -78,8 +78,39 @@ fn cases() -> Vec<EngineCases> {
                 ("SELECT id, a / 2.0 AS h FROM rfc0280.t", Refused),
                 ("SELECT id, a / 3.0 AS h FROM rfc0280.t", Refused),
                 ("SELECT id, CONCAT(s, s2) AS c FROM rfc0280.t", Same),
+                // EKOS RFC 0286: MySQL prints a number as text in CONCAT.
+                (
+                    "SELECT id, CONCAT(id, '-', a, '-', d) AS c FROM rfc0280.t",
+                    Same,
+                ),
                 ("SELECT b, count(*) AS n FROM rfc0280.t GROUP BY b", Same),
                 ("SELECT id, a / b AS q FROM rfc0280.t", Refused),
+                // EKOS RFC 0286: group_concat, every form the corpus uses.
+                (
+                    "SELECT b, GROUP_CONCAT(s ORDER BY id SEPARATOR '|') AS g FROM rfc0280.t GROUP BY b",
+                    Same,
+                ),
+                (
+                    "SELECT b, GROUP_CONCAT(DISTINCT a ORDER BY a SEPARATOR ', ') AS g FROM rfc0280.t GROUP BY b",
+                    Same,
+                ),
+                (
+                    "SELECT GROUP_CONCAT(a, '-', s ORDER BY id) AS g FROM rfc0280.t",
+                    Same,
+                ),
+                (
+                    "SELECT b, GROUP_CONCAT(d ORDER BY id) AS g FROM rfc0280.t GROUP BY b",
+                    Same,
+                ),
+                (
+                    "SELECT GROUP_CONCAT(CONCAT(id, ':', s2) ORDER BY id SEPARATOR ';') AS g FROM rfc0280.t",
+                    Same,
+                ),
+                // MySQL orders text without regard to case: the collation note's evidence.
+                (
+                    "SELECT GROUP_CONCAT(s2 ORDER BY s2) AS g FROM rfc0280.t",
+                    Differs,
+                ),
                 ("SELECT id FROM rfc0280.t WHERE s = 'abc'", Differs),
                 (
                     "SELECT t.id, k.label FROM rfc0280.t JOIN rfc0280.k ON t.s = k.s",

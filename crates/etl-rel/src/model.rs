@@ -306,12 +306,33 @@ pub enum Op {
     Gap {
         reason: String,
     },
+    /// EKOS RFC 0286: each input row becomes zero or more rows, one per element of an array
+    /// computed from it (`fields` = one name), or one per fixed row of expressions over it
+    /// (`fields` = the row's names). The output is the input's fields (a field named like an
+    /// unnested one is replaced in place) then the unnested fields, then the 1-based `ordinal`.
+    /// With `keep_empty`, an input row whose array is empty or null is kept, its fields null.
+    Unnest {
+        source: UnnestSource,
+        fields: Vec<String>,
+        ordinal: Option<String>,
+        keep_empty: bool,
+    },
     /// EKOS RFC 0285: run-time plumbing mapped to the orchestrator (a context load, a variable
     /// set, a wait): no rows of its own, and nothing reads it as data. `became` says what it is
     /// now, for the reviewer and the orchestration manifest.
     Orchestration {
         became: String,
     },
+}
+
+/// What an [`Op::Unnest`] expands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnnestSource {
+    /// An array expression over the input row (`split(…)`, a JSON array): one field per element.
+    Array(Expr),
+    /// The same rows for every input row, each of expressions over it (Row normaliser).
+    Rows(Vec<Vec<Expr>>),
 }
 
 /// One node: the step it came from, its inputs, output schema and fidelity.

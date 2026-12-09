@@ -285,9 +285,11 @@ impl Builder<'_> {
             return out;
         }
         let lowered = self.lower_step(t, step, prefix, scope, &inputs);
+        // The validator routes the rows it rejects to its error hop by design (EKOS RFC 0286).
         let error_note = t
             .hops
             .iter()
+            .filter(|_| step.type_id != "Validator")
             .find(|h| h.from == step.name && h.error && h.enabled)
             .map(|h| {
                 format!(

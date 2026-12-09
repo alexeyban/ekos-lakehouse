@@ -607,7 +607,8 @@ impl EkosExtension for LakehouseExtension {
                         .subcommand(
                             clap::Command::new("plan-verify")
                                 .about("Print a starting sandbox plan for a project: its jobs in the order their tRunJob calls run them, the databases, inputs and context defaults they name (EKOS RFC 0284); nothing is run")
-                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name")),
+                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
+                                .arg(clap::Arg::new("probe").long("probe").value_name("JOB:COMPONENT").action(clap::ArgAction::Append).help("Compare the file this tFileOutputDelimited writes with the translation of the rows it receives (EKOS RFC 0286)")),
                         )
                         .subcommand(
                             clap::Command::new("report")
@@ -672,7 +673,8 @@ impl EkosExtension for LakehouseExtension {
                         .subcommand(
                             clap::Command::new("plan-verify")
                                 .about("Print a starting sandbox plan for a package: its entry jobs and the variables it reads (EKOS RFC 0282); nothing is run")
-                                .arg(clap::Arg::new("package").required(true).help("The package's name")),
+                                .arg(clap::Arg::new("package").required(true).help("The package's name"))
+                                .arg(clap::Arg::new("probe").long("probe").value_name("FILE:STEP").action(clap::ArgAction::Append).help("Capture this step's output rows in the run and compare them with the step's translation (EKOS RFC 0286)")),
                         )
                         .subcommand(
                             clap::Command::new("report")
@@ -1891,6 +1893,9 @@ impl EkosExtension for LakehouseExtension {
                     Some(("plan-verify", m)) => talend_plan::plan_verify(
                         ctx,
                         m.get_one::<String>("talend-project").expect("required"),
+                        &m.get_many::<String>("probe")
+                            .map(|v| v.cloned().collect::<Vec<_>>())
+                            .unwrap_or_default(),
                     ),
                     Some(("gen-inputs", m)) => talend_cmd::gen_inputs(
                         ctx,
@@ -2073,6 +2078,9 @@ impl EkosExtension for LakehouseExtension {
                         &settings,
                         ctx,
                         m.get_one::<String>("package").expect("required"),
+                        &m.get_many::<String>("probe")
+                            .map(|v| v.cloned().collect::<Vec<_>>())
+                            .unwrap_or_default(),
                     ),
                     other => anyhow::bail!("unknown pentaho command {other:?}"),
                 }

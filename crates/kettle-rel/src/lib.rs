@@ -12,6 +12,6 @@ mod steps;
 pub use build::{build, build_with};
 pub use ekos_lakehouse_etl_rel::model::*;
 pub use files::NO_FILE_NAME;
-pub use steps::{convert, declared_outputs};
+pub use steps::{RANDOM_NOTE, convert, declared_outputs};
 
 pub use ekos_lakehouse_etl_rel::{Catalog, NoCatalog};
