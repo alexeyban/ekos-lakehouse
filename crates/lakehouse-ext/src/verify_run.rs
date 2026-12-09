@@ -220,7 +220,25 @@ impl Harness<'_> {
             .collect();
         self.run(&format!("CREATE TABLE {target} ({})", cols.join(", ")))
             .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
-        for chunk in rows.chunks(200) {
+        // Statements of about 256 KiB rather than a fixed row count: an Iceberg catalog commits
+        // once per INSERT (EKOS RFC 0285, landing a 20 000-row file through Dagster).
+        let mut batches: Vec<&[Vec<Option<String>>]> = Vec::new();
+        let (mut start, mut size) = (0, 0);
+        for (i, r) in rows.iter().enumerate() {
+            size += r
+                .iter()
+                .map(|x| x.as_ref().map_or(4, |s| s.len() + 24))
+                .sum::<usize>();
+            if size > 256 * 1024 {
+                batches.push(&rows[start..=i]);
+                start = i + 1;
+                size = 0;
+            }
+        }
+        if start < rows.len() {
+            batches.push(&rows[start..]);
+        }
+        for chunk in batches {
             let values: Vec<String> = chunk
                 .iter()
                 .map(|r| {
@@ -631,6 +649,65 @@ pub fn verify_in(h: &Harness<'_>, rd: &RunDir<'_>) -> anyhow::Result<serde_json:
         "mutation_score": report.mutation_score,
         "summary": summary,
         "second_run": second,
+    }))
+}
+
+/// The directory of a run's inputs as the runner's plan names them: `inputs` for run 1,
+/// `inputs-r2` for run 2, with the directory the legacy run read each from.
+pub fn run_inputs(rd: &RunDir<'_>, run: &str) -> Vec<(PathBuf, String)> {
+    rd.inputs_of(if run == "r1" { "inputs" } else { "inputs-r2" })
+}
+
+/// EKOS RFC 0285: the tables dbt itself built (a Dagster partition run, not this harness)
+/// compared with the tables the legacy run left after run `run` (`r1`, `r2`). Nothing is built
+/// and there is no mutation check: what is checked is where the orchestrator put the rows.
+pub fn compare_built(
+    h: &Harness<'_>,
+    rd: &RunDir<'_>,
+    run: &str,
+) -> anyhow::Result<serde_json::Value> {
+    use ekos_lakehouse_etl_verify as v;
+    let locations: Locations = h
+        .nodes
+        .iter()
+        .map(|m| (m.name.clone(), m.location.clone()))
+        .collect();
+    let dumps = last_dumps(rd.out_dir, run)?
+        .ok_or_else(|| anyhow::anyhow!("the run has no dumps for {run}"))?;
+    let (checks, control_rows) = h.compare(
+        &locations,
+        &BTreeMap::new(),
+        &dumps,
+        &rd.jobs_ran(run),
+        &rd.job_errors(run),
+        false,
+    )?;
+    let control = match &control_rows {
+        Some((cols, (th, trows), (dh, drows))) => v::Control::plant(cols, (th, trows), (dh, drows)),
+        None => v::Control::not_run("no model compared equal with rows to plant a difference in"),
+    };
+    let report = v::Report::new(
+        checks,
+        control,
+        h.checking.tolerance.clone(),
+        h.checking.data,
+    );
+    let count = |r: &str| report.models.iter().filter(|c| c.result() == r).count();
+    let summary = format!(
+        "{} equal, {} differ, {} not verified (tables dbt built); comparer control: {}",
+        count("equal"),
+        count("differs"),
+        count("not_verified"),
+        report.control.word()
+    );
+    Ok(json!({
+        "project": rd.project,
+        "run": rd.run.display().to_string(),
+        "legacy_run": run,
+        "scope": "the tables dbt built in the lakehouse, compared with the tables the legacy run left",
+        "models": report.models,
+        "control": report.control,
+        "summary": summary,
     }))
 }
 

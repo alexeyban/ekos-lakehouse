@@ -4,7 +4,8 @@
 //! `TOP`, `ISNULL`, brackets; Oracle `NVL`, `DECODE`, `FROM DUAL`); anything else stops with its
 //! name. Tables become `{{ ref('…') }}`.
 
-use ekos_lakehouse_etl_expr::Gap;
+use ekos_lakehouse_etl_expr::var::typed_var_call as var_call;
+use ekos_lakehouse_etl_expr::{Gap, KType, RunValue};
 use ekos_lakehouse_etl_rel::SqlEngine;
 use sqlparser::ast::{
     BinaryOperator, CastKind, DataType, DateTimeField, ExactNumberInfo, Expr, Function,
@@ -171,6 +172,8 @@ pub struct Rewritten {
     pub sql: String,
     /// Each rewrite applied, in words.
     pub notes: Vec<String>,
+    /// The run-time values the SQL reads through `ekos_var` (EKOS RFC 0285), in order.
+    pub vars: Vec<String>,
 }
 
 struct Walker<'a> {
@@ -840,6 +843,170 @@ pub fn to_trino(
     sql: &str,
     resolve: &dyn Fn(&ObjectName) -> Result<String, Gap>,
 ) -> Result<Rewritten, Gap> {
+    to_trino_with(engine, sql, resolve, &[])
+}
+
+/// A hole's marker in the text the parser sees.
+const HOLE: &str = "ekos_hole_";
+/// A run-time value's placeholder once it is placed: an identifier the printed SQL holds until
+/// the `ekos_var` call replaces it.
+const PLACED: &str = "ekos_var_ph_";
+
+/// Turns the holes of a query (`{{<source>}}`) whose source is one of `vars` into markers the
+/// parser reads as identifiers or inside string literals; any other hole stops (EKOS RFC 0285).
+fn mark_holes(sql: &str, vars: &[RunValue]) -> Result<(String, Vec<RunValue>), Gap> {
+    let mut out = String::new();
+    let mut used: Vec<RunValue> = Vec::new();
+    let mut rest = sql;
+    while let Some(at) = rest.find("{{").or_else(|| rest.find("{%")) {
+        let hole_text = &rest[at..];
+        // The hole of a known source (`{{${X}}}` holds braces of its own), else up to `}}`.
+        let Some(v) = vars
+            .iter()
+            .find(|v| hole_text.starts_with(&format!("{{{{{}}}}}", v.source)))
+        else {
+            let inner = hole_text
+                .strip_prefix("{{")
+                .and_then(|h| h.find("}}").map(|e| &h[..e]))
+                .unwrap_or(hole_text);
+            let hole: String = inner.chars().take(46).collect();
+            // No braces in the reason: a model disabled for it quotes it in a comment, and dbt
+            // renders Jinja in comments.
+            let hole = hole.replace(['{', '}'], "");
+            return Err(Gap::new(format!(
+                "a value known only at run time (`{hole}`) (RFC 0285)"
+            )));
+        };
+        let i = match used.iter().position(|u| u.source == v.source) {
+            Some(i) => i,
+            None => {
+                used.push(v.clone());
+                used.len() - 1
+            }
+        };
+        out.push_str(&rest[..at]);
+        out.push_str(&format!("{HOLE}{i}_"));
+        rest = &rest[at + v.source.len() + 4..];
+    }
+    out.push_str(rest);
+    Ok((out, used))
+}
+
+/// Places the marked holes: a string literal holding markers becomes the concatenation of its
+/// text and the values (as text: the job pasted the value's text between the quotes); a bare
+/// marker becomes the value when it is a number. Anything else is left, and found after printing.
+struct Holes<'a> {
+    vars: &'a [RunValue],
+    /// Placed values' Jinja, by placeholder index.
+    placed: Vec<String>,
+    used: Vec<String>,
+    gap: Option<Gap>,
+}
+
+impl Holes<'_> {
+    fn index(marker: &str) -> Option<usize> {
+        marker.strip_prefix(HOLE)?.strip_suffix('_')?.parse().ok()
+    }
+
+    fn place(&mut self, jinja: String, name: &str) -> Expr {
+        self.placed.push(jinja);
+        if !self.used.iter().any(|u| u == name) {
+            self.used.push(name.to_string());
+        }
+        Expr::Identifier(Ident::new(format!("{PLACED}{}_", self.placed.len() - 1)))
+    }
+
+    /// `'a{m}b'` → `('a' || <value> || 'b')`, with each value as text.
+    fn literal(&mut self, text: &str) -> Option<Expr> {
+        let mut parts: Vec<String> = Vec::new();
+        let mut names = Vec::new();
+        let mut rest = text;
+        while let Some(at) = rest.find(HOLE) {
+            let after = &rest[at..];
+            let end = after[HOLE.len()..].find('_')? + HOLE.len() + 1;
+            let v = self.vars.get(Self::index(&after[..end])?)?;
+            if at > 0 {
+                parts.push(ekos_lakehouse_etl_expr::quote_str(&rest[..at]));
+            }
+            parts.push(var_call(&v.name, KType::String, v.default.as_deref()));
+            names.push(v.name.clone());
+            rest = &after[end..];
+        }
+        if !rest.is_empty() {
+            parts.push(ekos_lakehouse_etl_expr::quote_str(rest));
+        }
+        let jinja = if parts.len() == 1 {
+            parts.remove(0)
+        } else {
+            format!("({})", parts.join(" || "))
+        };
+        let first = names.first()?.clone();
+        let e = self.place(jinja, &first);
+        for n in names.iter().skip(1) {
+            if !self.used.contains(n) {
+                self.used.push(n.clone());
+            }
+        }
+        Some(e)
+    }
+}
+
+impl VisitorMut for Holes<'_> {
+    type Break = ();
+
+    fn pre_visit_expr(&mut self, e: &mut Expr) -> ControlFlow<()> {
+        match e {
+            Expr::Value(Value::SingleQuotedString(s)) if s.contains(HOLE) => {
+                let text = s.clone();
+                match self.literal(&text) {
+                    Some(placed) => *e = placed,
+                    None => {
+                        self.gap = Some(Gap::new(
+                            "a run-time value inside a literal the walker cannot split",
+                        ));
+                        return ControlFlow::Break(());
+                    }
+                }
+            }
+            Expr::Identifier(i) if i.quote_style.is_none() => {
+                if let Some(v) = Self::index(&i.value)
+                    .and_then(|k| self.vars.get(k))
+                    .cloned()
+                {
+                    // A value of unknown type (a Kettle variable is text the job pastes) is a
+                    // number where it stands bare: `ekos_var` refuses anything else.
+                    let ty = if v.ty == KType::Unknown {
+                        KType::Number
+                    } else {
+                        v.ty
+                    };
+                    if !matches!(ty, KType::Integer | KType::Number | KType::BigNumber) {
+                        self.gap = Some(Gap::new(format!(
+                            "`{}` is pasted into the SQL text unquoted: it builds SQL text (RFC 0285)",
+                            v.source
+                        )));
+                        return ControlFlow::Break(());
+                    }
+                    let jinja = var_call(&v.name, ty, v.default.as_deref());
+                    *e = self.place(jinja, &v.name);
+                }
+            }
+            _ => {}
+        }
+        ControlFlow::Continue(())
+    }
+}
+
+/// [`to_trino`] for a query whose text holds run-time values as holes `{{<source>}}` (EKOS
+/// RFC 0285): each hole whose source is one of `vars` is read by `ekos_var` — the whole of a
+/// string literal or part of one (as text), or a bare number; a hole that names a table, builds
+/// SQL text, or is not in `vars` stops.
+pub fn to_trino_with(
+    engine: &SqlEngine,
+    sql: &str,
+    resolve: &dyn Fn(&ObjectName) -> Result<String, Gap>,
+    vars: &[RunValue],
+) -> Result<Rewritten, Gap> {
     // Snowflake and H2 get the shared core only (no function of their own); an engine this
     // walker knows nothing of is refused.
     if matches!(engine, SqlEngine::Other(_)) {
@@ -849,13 +1016,9 @@ pub fn to_trino(
         )));
     }
     // A value folded from code that is known only at run time (`{{globalMap.get(…)}}`): Jinja
-    // would read it as an expression.
-    if let Some(at) = sql.find("{{").or_else(|| sql.find("{%")) {
-        let hole: String = sql[at..].chars().take(50).collect();
-        return Err(Gap::new(format!(
-            "a value known only at run time (`{hole}`) (RFC 0285)"
-        )));
-    }
+    // would read it as an expression. A run-time value the caller names is a marker.
+    let (marked, hole_vars) = mark_holes(sql, vars)?;
+    let sql = marked.as_str();
     let dialect = engine.parser();
     let mut stmts = sqlparser::parser::Parser::parse_sql(dialect.as_ref(), sql)
         .map_err(|e| Gap::new(format!("the SQL does not parse as {}: {e}", engine.label())))?;
@@ -865,6 +1028,18 @@ pub fn to_trino(
     let mut stmt = stmts.remove(0);
     if !matches!(stmt, Statement::Query(_)) {
         return Err(Gap::new("not a query"));
+    }
+    let mut holes = Holes {
+        vars: &hole_vars,
+        placed: Vec::new(),
+        used: Vec::new(),
+        gap: None,
+    };
+    if !hole_vars.is_empty() {
+        let _ = stmt.visit(&mut holes);
+        if let Some(g) = holes.gap {
+            return Err(g);
+        }
     }
     let mut w = Walker {
         engine,
@@ -892,9 +1067,46 @@ pub fn to_trino(
             &format!("{{{{ ref('{model}') }}}}"),
         );
     }
+    // A placed value is `ekos_var_ph_<i>_` (the trailing `_` keeps 1 from matching 10), quoted
+    // or not, in either case (Oracle names fold to upper case).
+    for (i, jinja) in holes.placed.iter().enumerate() {
+        let ph = format!("{PLACED}{i}_");
+        for form in [
+            format!("\"{ph}\""),
+            format!("\"{}\"", ph.to_ascii_uppercase()),
+            ph.clone(),
+            ph.to_ascii_uppercase(),
+        ] {
+            out = out.replace(&form, jinja);
+        }
+    }
+    if let Some(at) = out.to_ascii_lowercase().find(HOLE) {
+        let i = Holes::index(
+            &out[at..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect::<String>()
+                .to_ascii_lowercase(),
+        );
+        let what = i
+            .and_then(|i| hole_vars.get(i))
+            .map_or("a run-time value".to_string(), |v| {
+                format!("`{}`", v.source)
+            });
+        return Err(Gap::new(format!(
+            "{what} names a table or builds SQL text (RFC 0285)"
+        )));
+    }
+    if !holes.used.is_empty() {
+        w.notes.push(format!(
+            "reads run-time values through dbt vars: {}",
+            holes.used.join(", ")
+        ));
+    }
     Ok(Rewritten {
         sql: out,
         notes: w.notes,
+        vars: holes.used,
     })
 }
 
@@ -1129,6 +1341,103 @@ mod tests {
                 "SELECT id FROM t WHERE d > '{{(String)globalMap.get(\"lastEtlTime\")}}'",
             );
             assert!(g.starts_with("a value known only at run time"), "{g}");
+        }
+    }
+
+    fn run_values() -> Vec<RunValue> {
+        vec![
+            RunValue {
+                name: "context__day".into(),
+                source: "context.day".into(),
+                ty: KType::String,
+                default: Some("2026-01-01".into()),
+            },
+            RunValue {
+                name: "context__n".into(),
+                source: "context.n".into(),
+                ty: KType::Integer,
+                default: Some("5".into()),
+            },
+        ]
+    }
+
+    #[test]
+    fn run_time_values_become_typed_vars_where_they_are_values() {
+        let vars = run_values();
+        let r = to_trino_with(
+            &SqlEngine::Postgres,
+            "SELECT id FROM t WHERE d > '{{context.day}}' AND n < {{context.n}} AND c LIKE '%{{context.day}}%'",
+            &resolve,
+            &vars,
+        )
+        .unwrap();
+        assert_eq!(
+            r.sql,
+            "SELECT id FROM {{ ref('public__t') }} AS t WHERE d > {{ ekos_var('context__day', 'text', '2026-01-01') }} \
+             AND n < {{ ekos_var('context__n', 'integer', '5') }} AND c LIKE ('%' || {{ ekos_var('context__day', 'text', '2026-01-01') }} || '%')"
+        );
+        assert_eq!(r.vars, vec!["context__day", "context__n"]);
+        // The gate's view: defaults in place, and it parses as Trino.
+        let engine = crate::orchestration::substitute(&r.sql, &Default::default()).unwrap();
+        assert!(engine.contains("d > '2026-01-01' AND n < 5"), "{engine}");
+    }
+
+    #[test]
+    fn kettle_variables_keep_their_own_braces() {
+        let v = |n: &str| RunValue {
+            name: format!("kettle__{n}"),
+            source: format!("${{{n}}}"),
+            ty: KType::Unknown,
+            default: None,
+        };
+        let r = to_trino_with(
+            &SqlEngine::Postgres,
+            "SELECT id FROM t WHERE y BETWEEN {{${START_YEAR}}} AND {{${END_YEAR}}} AND s = '{{${S}}}'",
+            &resolve,
+            &[v("START_YEAR"), v("END_YEAR"), v("S")],
+        )
+        .unwrap();
+        // No default: a typed NULL unless a run passes a value.
+        assert!(r.sql.contains("BETWEEN CAST({{ ekos_var('kettle__START_YEAR', 'number', none) }} AS double) AND CAST({{ ekos_var('kettle__END_YEAR', 'number', none) }} AS double)"), "{}", r.sql);
+        assert!(
+            r.sql
+                .contains("s = CAST({{ ekos_var('kettle__S', 'text', none) }} AS varchar)"),
+            "{}",
+            r.sql
+        );
+        let g = to_trino_with(
+            &SqlEngine::Postgres,
+            "SELECT id FROM t WHERE y = {{${OTHER}}}",
+            &resolve,
+            &[],
+        )
+        .unwrap_err();
+        assert!(!g.reason.contains('{'), "{g}");
+    }
+
+    #[test]
+    fn a_run_time_value_that_builds_sql_or_is_unknown_stops() {
+        let vars = run_values();
+        for (sql, why) in [
+            (
+                "SELECT id FROM t_{{context.n}}",
+                "names a table or builds SQL text",
+            ),
+            (
+                "SELECT id FROM t WHERE {{context.day}} = 1",
+                "builds SQL text",
+            ),
+            (
+                "SELECT id FROM t WHERE d > '{{context.other}}'",
+                "a value known only at run time",
+            ),
+            (
+                "SELECT id FROM t WHERE d > DATE '{{context.day}}'",
+                "names a table or builds SQL text",
+            ),
+        ] {
+            let g = to_trino_with(&SqlEngine::Postgres, sql, &resolve, &vars).unwrap_err();
+            assert!(g.reason.contains(why), "{sql}: {g}");
         }
     }
 

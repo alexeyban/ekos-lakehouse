@@ -420,6 +420,17 @@ pub fn translate(package: &Package, plan: &Plan, s: &Settings) -> Translation {
         }
     }
     disable_readers(&mut report, &mut files);
+    // EKOS RFC 0285: the run-time values the models read, and the steps that became plumbing.
+    let mut sources = BTreeMap::new();
+    let mut manifest_mapped = Vec::new();
+    for (t, ir) in targets.iter().zip(irs.iter()) {
+        sources.extend(ekos_lakehouse_etl_dbt::orchestration::sources_of(ir));
+        manifest_mapped.extend(ekos_lakehouse_etl_dbt::orchestration::mapped(&t.path, ir));
+    }
+    let mut manifest =
+        ekos_lakehouse_etl_dbt::orchestration::Manifest::from_files(&files, &sources);
+    manifest.mapped = manifest_mapped;
+    manifest.write(&s.package, &mut files);
     if !report.files.is_empty() {
         files.insert(
             format!("dbt/models/silver/pentaho/{pkg}/_pentaho_files.yml"),
@@ -782,6 +793,7 @@ fn translate_one(
                     text,
                     tables,
                     limit,
+                    vars,
                 },
         } = &n.op
         else {
@@ -803,7 +815,7 @@ fn translate_one(
             let engine = conn
                 .as_ref()
                 .map_or(ekos_lakehouse_etl_rel::SqlEngine::Postgres, |c| c.engine());
-            source_sql::to_trino(&engine, text, &resolve)
+            source_sql::to_trino_with(&engine, text, &resolve, vars)
         } else {
             let why = tables.first().map(|t| match resolver.resolve(t) {
                 Resolution::Unknown(w) => w,
@@ -1228,9 +1240,10 @@ fn translate_one(
                     .join(" || '|' || ");
                 let snap_sql = format!(
                     "{HEADER}\n{{% snapshot {snap} %}}\n{{{{ config(target_schema='snapshots_pentaho', unique_key='ekos_key', strategy='check', check_cols=[{}]) }}}}\nSELECT {ekos_key} AS ekos_key, * FROM {{{{ ref('{stage}') }}}}\n{{% endsnapshot %}}\n",
+                    // Lower case, as Trino stores names (see talend-dbt: EKOS RFC 0285).
                     check
                         .iter()
-                        .map(|c| quote_str(c))
+                        .map(|c| quote_str(&c.to_lowercase()))
                         .collect::<Vec<_>>()
                         .join(", ")
                 );

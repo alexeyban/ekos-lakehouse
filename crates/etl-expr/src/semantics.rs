@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 pub enum Fidelity {
     Exact,
     Rewritten,
+    /// EKOS RFC 0285: run-time plumbing (a variable read, a context load, a wait) mapped to a
+    /// dbt var, a Dagster partition or an asset dependency; no rows of its own.
+    Orchestrated,
     LlmDrafted,
     Gap,
 }
@@ -19,6 +22,7 @@ impl Fidelity {
         match self {
             Fidelity::Exact => "exact",
             Fidelity::Rewritten => "rewritten",
+            Fidelity::Orchestrated => "orchestrated",
             Fidelity::LlmDrafted => "llm-drafted",
             Fidelity::Gap => "gap",
         }

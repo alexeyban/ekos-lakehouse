@@ -242,6 +242,14 @@ pub enum Expr {
         text: String,
         ty: KType,
     },
+    /// EKOS RFC 0285: a value supplied when the model runs (a Kettle variable, a Talend context
+    /// variable). Rendered as the `ekos_var` macro, which reads the dbt var `name` and prints a
+    /// typed literal; `default` is the source's value at design time, as text.
+    Var {
+        name: String,
+        ty: KType,
+        default: Option<String>,
+    },
 }
 
 impl Expr {
@@ -351,7 +359,7 @@ impl Expr {
     pub fn walk(&self, f: &mut dyn FnMut(&Expr)) {
         f(self);
         match self {
-            Expr::Col { .. } | Expr::Lit { .. } | Expr::Sql { .. } => {}
+            Expr::Col { .. } | Expr::Lit { .. } | Expr::Sql { .. } | Expr::Var { .. } => {}
             Expr::Unary { arg, .. } | Expr::Cast { arg, .. } | Expr::IsNull { arg, .. } => {
                 arg.walk(f)
             }
@@ -386,7 +394,7 @@ impl Expr {
         let m = |e: &Expr| Box::new(e.map_columns(f));
         match self {
             Expr::Col { name } => f(name),
-            Expr::Lit { .. } | Expr::Sql { .. } => self.clone(),
+            Expr::Lit { .. } | Expr::Sql { .. } | Expr::Var { .. } => self.clone(),
             Expr::Unary { op, arg } => Expr::Unary {
                 op: *op,
                 arg: m(arg),
@@ -506,6 +514,9 @@ fn render(e: &Expr) -> String {
         ),
         Expr::Like { arg, pattern } => format!("({} LIKE {})", render(arg), render(pattern)),
         Expr::Sql { text, .. } => format!("({text})"),
+        Expr::Var { name, ty, default } => {
+            crate::var::typed_var_call(name, *ty, default.as_deref())
+        }
     }
 }
 
@@ -682,7 +693,7 @@ pub fn infer(e: &Expr, col_type: &dyn Fn(&str) -> KType) -> KType {
             .find(|t| *t != KType::Unknown)
             .unwrap_or(KType::Unknown),
         Expr::Cast { to, .. } => *to,
-        Expr::Sql { ty, .. } => *ty,
+        Expr::Sql { ty, .. } | Expr::Var { ty, .. } => *ty,
     }
 }
 

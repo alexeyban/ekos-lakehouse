@@ -159,7 +159,7 @@ mod tests {
         let s = spec(&[
             ("A", KType::String),
             ("N", KType::Integer),
-            ("$path", KType::String),
+            (ekos_lakehouse_etl_rel::LANDED_FILE, KType::String),
         ]);
         let rows = parse_file(b"A|N\rx|1\r|\r\ry\r", &s, "C:\\d\\f.csv").unwrap();
         assert_eq!(

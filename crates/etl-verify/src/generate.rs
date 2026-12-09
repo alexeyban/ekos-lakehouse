@@ -550,8 +550,9 @@ fn duplicate_key(
         .filter_map(|t| t.iter().find(|c| c.0 == sid).map(|c| c.1.as_str()))
         .collect();
     let Some(other) = columns.get(&sid).and_then(|fs| {
-        fs.iter()
-            .find(|f| !keys.contains(&f.name.as_str()) && f.name != "$path")
+        fs.iter().find(|f| {
+            !keys.contains(&f.name.as_str()) && f.name != ekos_lakehouse_etl_rel::LANDED_FILE
+        })
     }) else {
         miss(
             &n.step,
@@ -879,7 +880,7 @@ fn fit(v: &str, f: &Field) -> String {
 
 /// The base row's value: the same per type in every source, so base rows join.
 fn base_value(f: &Field) -> Option<String> {
-    if f.name == "$path" {
+    if f.name == ekos_lakehouse_etl_rel::LANDED_FILE {
         return None;
     }
     Some(match f.ty {
@@ -938,7 +939,7 @@ const MAX_DECLARED_LENGTH: i32 = 65_535;
 
 /// The known traps of a column's type, each with why.
 fn traps(f: &Field) -> Vec<(Option<String>, String)> {
-    if f.name == "$path" {
+    if f.name == ekos_lakehouse_etl_rel::LANDED_FILE {
         return vec![];
     }
     let mut out: Vec<(Option<String>, String)> = vec![(None, "null".into())];

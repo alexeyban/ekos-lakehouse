@@ -5,6 +5,7 @@
 pub mod cascade;
 pub mod catalog;
 pub mod draft;
+pub mod orchestration;
 pub mod source_sql;
 pub mod synth;
 
@@ -27,14 +28,28 @@ pub fn slug(s: &str) -> String {
 }
 
 /// A model's SQL as the engine runs it: config and comments dropped, every `ref()` replaced by
-/// its physical table (silver source models, and the package's own models).
+/// its physical table (silver source models, and the package's own models), every run-time
+/// value (`ekos_var`, EKOS RFC 0285) by its default.
 pub fn engine_sql(
     sql: &str,
     locations: &BTreeMap<String, (String, String)>,
     plan: &Plan,
 ) -> String {
+    engine_sql_with(sql, locations, plan, &BTreeMap::new())
+}
+
+/// [`engine_sql`] with run-time values given (`vars`: dbt var name → value, as `--vars` would
+/// pass them). A value `ekos_var` refuses leaves the call in place, so the SQL does not parse
+/// and the gate that runs it says so.
+pub fn engine_sql_with(
+    sql: &str,
+    locations: &BTreeMap<String, (String, String)>,
+    plan: &Plan,
+    vars: &BTreeMap<String, String>,
+) -> String {
+    let sql = orchestration::substitute(sql, vars).unwrap_or_else(|_| sql.to_string());
     let mut out = String::new();
-    let mut rest = sql;
+    let mut rest = sql.as_str();
     while let Some(i) = rest.find("{{ ref('") {
         out.push_str(&rest[..i]);
         let after = &rest[i + "{{ ref('".len()..];

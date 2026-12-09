@@ -139,11 +139,18 @@ fn one_dir(a: &Args, engine: &str) -> anyhow::Result<ExitCode> {
     let dbt = dbt_or_skip(a.flags.iter().any(|f| f == "no-dbt"));
     let pg = a.flags.iter().any(|f| f == "pg-mode");
     let engine = engine.to_string();
+    let locale = match a.options.get("locale") {
+        Some(tag) => Some(
+            ekos_lakehouse_talend_dbt::Locale::parse(tag)
+                .ok_or_else(|| anyhow::anyhow!("unknown locale `{tag}`"))?,
+        ),
+        None => None,
+    };
     with_big_stack(move || {
         let runs = if engine == "talend" {
             talend::projects(&dir)
                 .into_iter()
-                .map(|(rel, files)| talend::run(&rel, &files))
+                .map(|(rel, files)| talend::run_with(&rel, &files, locale))
                 .collect()
         } else {
             let name = dir
@@ -289,17 +296,18 @@ fn main() -> ExitCode {
     };
     // A caught translator panic is recorded; its default message would only add noise.
     std::panic::set_hook(Box::new(|_| {}));
-    let result =
-        parse_args(rest, &["corpus-dir", "corpus", "out", "write", "only"]).and_then(|a| match cmd
-            .as_str()
-        {
-            "scoreboard" => scoreboard(&a),
-            "talend" | "pentaho" => one_dir(&a, cmd),
-            "rootcause" => rootcause_cmd(&a),
-            "dbt-parse" => dbt_parse_cmd(&a),
-            "compare" => compare_cmd(&a),
-            _ => anyhow::bail!("{USAGE}"),
-        });
+    let result = parse_args(
+        rest,
+        &["corpus-dir", "corpus", "out", "write", "only", "locale"],
+    )
+    .and_then(|a| match cmd.as_str() {
+        "scoreboard" => scoreboard(&a),
+        "talend" | "pentaho" => one_dir(&a, cmd),
+        "rootcause" => rootcause_cmd(&a),
+        "dbt-parse" => dbt_parse_cmd(&a),
+        "compare" => compare_cmd(&a),
+        _ => anyhow::bail!("{USAGE}"),
+    });
     let _ = std::panic::take_hook();
     match result {
         Ok(code) => code,

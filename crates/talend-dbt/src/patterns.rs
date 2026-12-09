@@ -143,6 +143,13 @@ fn is_now(e: &Expr) -> bool {
 fn lit(e: &Expr) -> Option<&Lit> {
     match e {
         Expr::Lit { value } => Some(value),
+        // A context variable with no default (EKOS RFC 0285) is NULL unless a run passes one:
+        // the recognisers read it as the job's design does.
+        Expr::Var { default: None, .. } => Some(&Lit::Null),
+        // A typed NULL (an empty tMap expression, EKOS RFC 0284) is NULL.
+        Expr::Cast { arg, .. } if matches!(**arg, Expr::Lit { value: Lit::Null }) => {
+            Some(&Lit::Null)
+        }
         _ => None,
     }
 }
@@ -401,7 +408,7 @@ fn snapshot(ir: &mut Ir, sinks: &[NodeId], table: &TableRef) -> Result<Group, Re
                 let items = project_items(ir.node(b.project)).expect("a projection");
                 let data: Vec<&Expr> = items
                     .iter()
-                    .filter(|(n, _)| n != "$path")
+                    .filter(|(n, _)| n != ekos_lakehouse_etl_rel::LANDED_FILE)
                     .map(|(_, e)| e)
                     .collect();
                 let nulls = data.iter().filter(|e| lit(e) == Some(&Lit::Null)).count();
@@ -1004,6 +1011,7 @@ mod tests {
                     text: format!("SELECT * FROM {table}"),
                     tables: vec![t(table)],
                     limit: None,
+                    vars: Vec::new(),
                 },
             };
             self.add(step, op, vec![], cols)

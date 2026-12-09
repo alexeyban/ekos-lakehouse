@@ -117,9 +117,10 @@ fn cover(p: &Project, cov: &mut Coverage) -> Vec<(String, ekos_lakehouse_etl_rel
                 }
                 _ => Vec::new(),
             };
+            // A run-time value (EKOS RFC 0285) is a dbt macro call: NULL stands in for parsing.
             let printed: Vec<String> = exprs
                 .iter()
-                .map(|e| format!("SELECT {}", e.sql()))
+                .map(|e| format!("SELECT {}", without_vars(&e.sql())))
                 .collect();
             // Long concatenation chains recurse deeply in sqlparser: parse on a big stack.
             let bad = std::thread::Builder::new()
@@ -380,4 +381,20 @@ fn list_jdwhvente() {
             what.chars().take(160).collect::<String>()
         );
     }
+}
+
+/// `sql` with each `{{ ekos_var(…) }}` call written as `NULL`.
+fn without_vars(sql: &str) -> String {
+    let mut out = String::new();
+    let mut rest = sql;
+    while let Some(i) = rest.find("{{ ekos_var(") {
+        out.push_str(&rest[..i]);
+        let Some(j) = rest[i..].find(") }}") else {
+            break;
+        };
+        out.push_str("NULL");
+        rest = &rest[i + j + ") }}".len()..];
+    }
+    out.push_str(rest);
+    out
 }

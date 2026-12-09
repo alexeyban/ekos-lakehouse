@@ -372,6 +372,11 @@ pub fn node_sql(
             )));
         }
         Op::Gap { reason } => return Err(Gap::new(reason.clone())),
+        Op::Orchestration { became } => {
+            return Err(Gap::new(format!(
+                "run-time plumbing ({became}): no rows to read"
+            )));
+        }
     })
 }
 

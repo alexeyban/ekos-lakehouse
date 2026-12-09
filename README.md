@@ -129,6 +129,12 @@ ships jars or the Java its Studio generated; a project of `.item` files only goe
 generator, run headless (`codegen.py`). A plan's `runs` add a second run on changed inputs, which `verify`
 compares with each model's incremental build. See [docs/talend-verify.md](docs/talend-verify.md).
 
+Run-time values and run order (EKOS RFC 0285) become the lakehouse's own: a Talend context variable or a Kettle
+`${VARIABLE}` is a dbt var read through the `ekos_var` macro (a typed literal, its default the job's); a folder
+named by the run's day is a daily Dagster partition, a `tFlowToIterate` into a child job a dynamic one; plumbing
+such as `tContextLoad` or Block until steps finish is counted `orchestrated`. Each package lists them in
+`orchestration/<package>.yml`. See [docs/etl-orchestration.md](docs/etl-orchestration.md).
+
 Generic JDBC components (`tJDBCInput`, `tJDBCOutput`, `tJDBCRow`) read the engine from their URL or driver class;
 a URL taken from a context variable's default makes the model `rewritten`, with a note that a run can pass
 another. A custom routine called in an expression is inlined from its source when its body is guards, locals and

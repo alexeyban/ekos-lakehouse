@@ -656,6 +656,253 @@ fn talend_nodes(
     (nodes, targets, surrogates)
 }
 
+/// EKOS RFC 0285: what `talend land` and `talend check-built` read the lakehouse through.
+pub struct LakehouseOptions {
+    pub project: String,
+    pub trino_url: String,
+    /// The Iceberg catalog the pipeline's dbt profile writes to.
+    pub catalog: String,
+    pub locale: Option<String>,
+    pub json: bool,
+}
+
+/// The project translated as `verify` translates it, with its file specs and synthetic plan.
+fn translated(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    o: &LakehouseOptions,
+) -> anyhow::Result<(
+    ekos_lakehouse_talend_dbt::Translation,
+    Vec<ekos_lakehouse_etl_verify::FileSpec>,
+    ekos_lakehouse_bronze::plan::Plan,
+)> {
+    let all = projects(ctx);
+    let Some(dir) = all.iter().find(|p| p.name == o.project) else {
+        anyhow::bail!("no Talend project `{}`", o.project);
+    };
+    let locale = match o.locale.as_deref() {
+        None => None,
+        Some(tag) => Some(
+            ekos_lakehouse_talend_dbt::Locale::parse(tag)
+                .ok_or_else(|| anyhow::anyhow!("unknown locale `{tag}`"))?,
+        ),
+    };
+    let project = read_dir(&dir.path, &ctx.config.redaction_config());
+    let synth = ekos_lakehouse_talend_dbt::verify::synthetic_plans(&project);
+    let s = ekos_lakehouse_talend_dbt::Settings {
+        project: o.project.clone(),
+        source_database: settings.source_database.clone(),
+        sources: synth.extras.clone(),
+        faithful: Default::default(),
+        locale,
+        drafts: saved_drafts(&state_dir(ctx), &o.project),
+    };
+    let options = ekos_lakehouse_talend_rel::Options {
+        locale,
+        drafts: s.drafts.clone(),
+    };
+    let own = synth.own;
+    let (t, specs) = std::thread::scope(|scope| {
+        std::thread::Builder::new()
+            .stack_size(64 << 20)
+            .spawn_scoped(scope, || {
+                (
+                    ekos_lakehouse_talend_dbt::translate(&project, &own, &s),
+                    ekos_lakehouse_talend_dbt::verify::file_specs(&project, &options),
+                )
+            })
+            .map(|h| h.join())
+    })
+    .map_err(|e| anyhow::anyhow!("cannot start the translation: {e}"))?
+    .map_err(|_| anyhow::anyhow!("the translation failed"))?;
+    Ok((t, specs, synth.union))
+}
+
+/// `talend land` (EKOS RFC 0285): one partition's files into the lakehouse's `talend_files`
+/// tables, each replaced, parsed as each file component reads it — the code `verify` lands with.
+/// `folder` is the partition's folder; `seen_as` the path the jobs would have read it from
+/// (`ekos_file`), when it differs.
+pub fn land(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    o: &LakehouseOptions,
+    folder: &Path,
+    seen_as: Option<&str>,
+) -> anyhow::Result<()> {
+    use crate::verify_run as vr;
+    let (mut t, specs, plan) = translated(settings, ctx, o)?;
+    // Only the sources the folder has files for are replaced: a partition's folder holds that
+    // day's files, and another source (a workbook read from a fixed path) keeps what it has.
+    let names: Vec<String> = std::fs::read_dir(folder)?
+        .flatten()
+        .filter_map(|e| e.file_name().to_str().map(str::to_string))
+        .collect();
+    t.report.files.retain(|(_, file)| {
+        names.iter().any(|n| {
+            if file.contains('*') || file.contains('?') {
+                ekos_lakehouse_talend_dbt::verify::mask_matches(file, n)
+            } else {
+                file.rsplit(['/', '\\']).next() == Some(n.as_str())
+            }
+        })
+    });
+    let client = ekos_lakehouse_trino::Client::new(ekos_lakehouse_trino::Connection {
+        base_url: o.trino_url.clone(),
+        user: "ekos".into(),
+        catalog: None,
+        schema: None,
+    })?;
+    let catalog = o.catalog.clone();
+    let schema = |s: &str| format!("{}.{}", vr::q(&catalog), vr::q(s));
+    let exec = |sql: &str| client.execute(sql).map_err(|e| e.to_string());
+    exec(&format!(
+        "CREATE SCHEMA IF NOT EXISTS {}",
+        schema("talend_files")
+    ))
+    .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
+    let reasons = BTreeMap::new();
+    let tolerance = ekos_lakehouse_etl_verify::Tolerance::default();
+    let checking = vr::Checking {
+        tolerance: &tolerance,
+        reasons: &reasons,
+        mutants: false,
+        data: ekos_lakehouse_etl_verify::DataOrigin::Own,
+    };
+    let lander = TalendLander {
+        t: &t,
+        specs: &specs,
+        union: &ekos_lakehouse_bronze::plan::Plan {
+            tables: Vec::new(),
+            ..plan.clone()
+        },
+        setup: folder.join("no-setup-dump"),
+    };
+    let surrogates = std::collections::BTreeSet::new();
+    let h = vr::Harness {
+        nodes: &[],
+        targets: &[],
+        surrogates: &surrogates,
+        files_source: "talend_files",
+        plan: &plan,
+        exec: &exec,
+        schema: &schema,
+        prefix: "",
+        checking: &checking,
+        lander: &lander,
+    };
+    let as_dir = seen_as.map_or_else(|| folder.display().to_string(), str::to_string);
+    let landed =
+        crate::verify_run::Lander::land(&lander, &h, &[(folder.to_path_buf(), as_dir)], true)?;
+    if o.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({ "landed": landed }))?
+        );
+    } else {
+        for l in &landed {
+            println!(
+                "{}: {} row(s) from {}",
+                l["source"].as_str().unwrap_or_default(),
+                l["rows"],
+                l["files"]
+            );
+        }
+    }
+    Ok(())
+}
+
+/// `talend check-built` (EKOS RFC 0285): the tables dbt built in the lakehouse compared with the
+/// tables the project's own jobs left after run `run` of a sandbox run.
+pub fn check_built(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    o: &LakehouseOptions,
+    run_dir: &Path,
+    run: &str,
+) -> anyhow::Result<()> {
+    use crate::verify_run as vr;
+    let (t, specs, plan) = translated(settings, ctx, o)?;
+    let out_dir = run_dir.join("out");
+    let manifest: serde_json::Value = serde_json::from_str(
+        std::fs::read_to_string(out_dir.join("manifest.json"))?.trim_start_matches('\u{feff}'),
+    )?;
+    let plan_doc: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(run_dir.join("plan.json"))?)?;
+    let client = ekos_lakehouse_trino::Client::new(ekos_lakehouse_trino::Connection {
+        base_url: o.trino_url.clone(),
+        user: "ekos".into(),
+        catalog: None,
+        schema: None,
+    })?;
+    let catalog = o.catalog.clone();
+    let schema = |s: &str| format!("{}.{}", vr::q(&catalog), vr::q(s));
+    let exec = |sql: &str| client.execute(sql).map_err(|e| e.to_string());
+    let reasons = BTreeMap::new();
+    let tolerance = ekos_lakehouse_etl_verify::Tolerance::default();
+    let checking = vr::Checking {
+        tolerance: &tolerance,
+        reasons: &reasons,
+        mutants: false,
+        data: if plan_doc["data"] == "generated" {
+            ekos_lakehouse_etl_verify::DataOrigin::Generated
+        } else {
+            ekos_lakehouse_etl_verify::DataOrigin::Own
+        },
+    };
+    let (nodes, targets, surrogates) = talend_nodes(&t);
+    let lander = TalendLander {
+        t: &t,
+        specs: &specs,
+        union: &plan,
+        setup: out_dir.join("dumps").join("r1_00_setup"),
+    };
+    let h = vr::Harness {
+        nodes: &nodes,
+        targets: &targets,
+        surrogates: &surrogates,
+        files_source: "talend_files",
+        plan: &plan,
+        exec: &exec,
+        schema: &schema,
+        prefix: "",
+        checking: &checking,
+        lander: &lander,
+    };
+    let posix = manifest["path_style"] == "posix";
+    let legacy_dir = |to: &str| {
+        if posix {
+            to.to_string()
+        } else {
+            to.replace('/', "\\")
+        }
+    };
+    let rd = vr::RunDir {
+        run: run_dir,
+        out_dir: &out_dir,
+        manifest: &manifest,
+        plan_doc: &plan_doc,
+        legacy_dir: &legacy_dir,
+        project: &t.report.project,
+        scope_one: "",
+        scope_two: "",
+    };
+    let report = vr::compare_built(&h, &rd, run)?;
+    if o.json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        for m in report["models"].as_array().into_iter().flatten() {
+            println!(
+                "{:<12} {} → {}",
+                m["result"].as_str().unwrap_or_default(),
+                m["model"].as_str().unwrap_or_default(),
+                m["table"].as_str().unwrap_or_default()
+            );
+        }
+        println!("{}", report["summary"].as_str().unwrap_or_default());
+    }
+    Ok(())
+}
+
 /// Talend's file sources, parsed as each file component reads them and landed typed.
 struct TalendLander<'a> {
     t: &'a ekos_lakehouse_talend_dbt::Translation,
@@ -756,7 +1003,7 @@ impl crate::verify_run::Lander for TalendLander<'_> {
                     if !hit {
                         continue;
                     }
-                    // `$path` as the job saw it (Java's `getAbsolutePath`): the VM's Windows
+                    // `ekos_file` as the job saw it (Java's `getAbsolutePath`): the VM's Windows
                     // path, or the Linux runner's (RFC 0284).
                     let sep = if to.contains('\\') { '\\' } else { '/' };
                     let vm_path = format!("{to}{sep}{fname}");
@@ -1260,11 +1507,11 @@ pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Res
             copied.push(json!({"file": rel, "why": e}));
             continue;
         }
-        // The generator's columns in the file's order; `$path` is the reader's.
+        // The generator's columns in the file's order; `ekos_file` is the reader's.
         let order: Vec<usize> = spec
             .columns
             .iter()
-            .filter(|(n, _)| n != "$path")
+            .filter(|(n, _)| n != ekos_lakehouse_etl_rel::LANDED_FILE)
             .map(|(n, _)| g.columns.iter().position(|c| c.name == *n))
             .collect::<Option<Vec<usize>>>()
             .ok_or_else(|| anyhow::anyhow!("{}: the IR's columns are not the file's", spec.file))?;

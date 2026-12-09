@@ -13,7 +13,7 @@ pub struct FileSpec {
     pub file: String,
     pub job: String,
     pub component: String,
-    /// Columns in file order, with their types; `$path` last when the file comes from a list.
+    /// Columns in file order, with their types; `ekos_file` last when the file comes from a list.
     pub columns: Vec<(String, KType)>,
     pub separator: String,
     pub header: usize,
@@ -47,7 +47,7 @@ pub fn mask_matches(masks: &str, name: &str) -> bool {
 
 /// A file's rows as the component reads them: lines end at `\r\n`, `\r` or `\n` (as Talend's
 /// delimited reader does), the header lines skipped, empty lines dropped when asked, fields split on
-/// the separator with no quoting, missing fields null, extra ones ignored. `path` fills `$path`.
+/// the separator with no quoting, missing fields null, extra ones ignored. `path` fills `ekos_file`.
 pub fn parse_file(
     bytes: &[u8],
     spec: &FileSpec,
@@ -80,8 +80,15 @@ pub fn parse_file(
         }
     };
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    let data: Vec<&(String, KType)> = spec.columns.iter().filter(|(n, _)| n != "$path").collect();
-    let with_path = spec.columns.iter().any(|(n, _)| n == "$path");
+    let data: Vec<&(String, KType)> = spec
+        .columns
+        .iter()
+        .filter(|(n, _)| n != ekos_lakehouse_etl_rel::LANDED_FILE)
+        .collect();
+    let with_path = spec
+        .columns
+        .iter()
+        .any(|(n, _)| n == ekos_lakehouse_etl_rel::LANDED_FILE);
     let mut rows = Vec::new();
     for line in text
         .split("\r\n")
@@ -161,8 +168,15 @@ pub fn parse_xlsx(
             None => break,
         }
     }
-    let data: Vec<&(String, KType)> = spec.columns.iter().filter(|(n, _)| n != "$path").collect();
-    let with_path = spec.columns.iter().any(|(n, _)| n == "$path");
+    let data: Vec<&(String, KType)> = spec
+        .columns
+        .iter()
+        .filter(|(n, _)| n != ekos_lakehouse_etl_rel::LANDED_FILE)
+        .collect();
+    let with_path = spec
+        .columns
+        .iter()
+        .any(|(n, _)| n == ekos_lakehouse_etl_rel::LANDED_FILE);
     let col_index = |r: &str| -> usize {
         r.chars()
             .take_while(char::is_ascii_alphabetic)
@@ -449,7 +463,7 @@ pub fn pattern_is_date_only(pattern: &str) -> bool {
 
 /// Rows written as the component reads them: the header lines (the column names, then empty
 /// lines), fields joined by the separator, a date column in its pattern, `\n` after every line,
-/// in the file's encoding. `$path` is not written: the reader fills it. A value [`parse_file`]
+/// in the file's encoding. `ekos_file` is not written: the reader fills it. A value [`parse_file`]
 /// would not read back unchanged is refused with the row and column.
 pub fn write_file(spec: &FileSpec, rows: &[Vec<Option<String>>]) -> Result<Vec<u8>, String> {
     if spec.excel || spec.csv_quoting {
@@ -471,7 +485,11 @@ pub fn write_file(spec: &FileSpec, rows: &[Vec<Option<String>>]) -> Result<Vec<u
             spec.component, spec.encoding
         ));
     }
-    let data: Vec<&(String, KType)> = spec.columns.iter().filter(|(n, _)| n != "$path").collect();
+    let data: Vec<&(String, KType)> = spec
+        .columns
+        .iter()
+        .filter(|(n, _)| n != ekos_lakehouse_etl_rel::LANDED_FILE)
+        .collect();
     let mut text = String::new();
     for h in 0..spec.header {
         if h == 0 {

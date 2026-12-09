@@ -296,6 +296,31 @@ fn fixture_b_translates_with_no_model_disabled_by_a_gate() {
     );
 }
 
+/// EKOS RFC 0285: the ODS jobs' `tFileList`s read `context.projectFolder +
+/// TalendDate.getDate("YYYYMMDD")`, so the package runs as a daily partition: the manifest names
+/// the six file sources, the models reading them, and the Dagster code that runs them.
+#[test]
+fn fixture_b_runs_as_a_daily_partition() {
+    let Some(root) = fixture("EKOS_TALEND_FIXTURE_B") else {
+        return;
+    };
+    let all = check("B", &root);
+    let dwh = all
+        .iter()
+        .find(|t| t.report.project == "ALIMENTATION_DATA_WAREHOUSE")
+        .expect("the DWH project");
+    let yml = &dwh.files["orchestration/alimentation_data_warehouse.yml"];
+    assert!(yml.contains("kind: \"daily\""), "{yml}");
+    assert!(yml.contains("{YYYYMMDD}"), "{yml}");
+    assert_eq!(yml.matches("talend_files.icom_").count(), 6, "{yml}");
+    assert!(yml.contains("resolved_by: \"partition\""), "{yml}");
+    assert!(dwh.files.contains_key("dagster/etl.py"));
+    // The calendar's first day is a context variable: a dbt var with its default.
+    assert!(dwh.files.contains_key("dbt/macros/ekos_var.sql"));
+    assert!(yml.contains("name: \"context__dtDebCalendrier\""), "{yml}");
+    assert!(yml.contains("default: \"2020-01-01 00:00:00\""), "{yml}");
+}
+
 #[test]
 fn fixtures_c_d_e_translate_with_no_model_disabled_by_a_gate() {
     for (name, var) in [
@@ -516,7 +541,7 @@ fn generated_round_trip(root: &Path) -> Vec<(String, usize, usize, usize, usize)
             let order: Vec<usize> = spec
                 .columns
                 .iter()
-                .filter(|(n, _)| n != "$path")
+                .filter(|(n, _)| n != "ekos_file")
                 .map(|(n, _)| g.columns.iter().position(|c| c.name == *n).unwrap())
                 .collect();
             let rows: Vec<Vec<Option<String>>> = g
@@ -532,7 +557,7 @@ fn generated_round_trip(root: &Path) -> Vec<(String, usize, usize, usize, usize)
             written += rows.len();
             let bytes = write_file(spec, &rows).unwrap();
             let back = parse_file(&bytes, spec, "p").unwrap();
-            let with_path = spec.columns.iter().any(|(n, _)| n == "$path");
+            let with_path = spec.columns.iter().any(|(n, _)| n == "ekos_file");
             let want: Vec<Vec<Option<String>>> = rows
                 .into_iter()
                 .map(|mut r| {

@@ -39,7 +39,7 @@ fn a_file_with_carriage_returns_is_read_as_talend_reads_it() {
     let s = spec(&[
         ("A", KType::String),
         ("N", KType::Integer),
-        ("$path", KType::String),
+        ("ekos_file", KType::String),
     ]);
     let rows = parse_file(b"A|N\rx|1\r|\r\ry\r", &s, "C:\\d\\f.csv").unwrap();
     assert_eq!(

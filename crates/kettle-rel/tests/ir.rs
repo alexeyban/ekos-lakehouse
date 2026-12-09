@@ -342,13 +342,11 @@ public boolean processRow(StepMetaInterface smi, StepDataInterface sdi) throws K
     assert!(priority.sql().contains("'big'"), "{}", priority.sql());
 }
 
-/// RFC 0204 amendment: a step with no input says why — a run-time value, or no hop (file inputs
-/// are sources since RFC 0279).
+/// RFC 0204 amendment: a step with no input says why — no hop, or rows from an earlier
+/// transformation (file inputs are sources since RFC 0279; run-time values since RFC 0285).
 #[test]
 fn a_step_without_input_says_what_it_is() {
     let body = r#"
-      <step><name>vars</name><type>GetVariable</type></step>
-      <step><name>info</name><type>SystemInfo</type></step>
       <step><name>result</name><type>RowsFromResult</type></step>
       <step><name>alone</name><type>Constant</type></step>"#;
     let ir = ir_of(&[("t.ktr", ktr(body, &[]))], "t.ktr");
@@ -356,13 +354,71 @@ fn a_step_without_input_says_what_it_is() {
         Op::Gap { reason } => reason.clone(),
         op => panic!("{step}: {op:?}"),
     };
-    for s in ["vars", "info", "result"] {
-        assert_eq!(
-            reason(s),
-            "run-time values are not translated yet (RFC 0285)"
-        );
-    }
+    assert!(reason("result").starts_with("rows the job passes"));
     assert_eq!(reason("alone"), "no enabled hop leads into the step");
+}
+
+/// EKOS RFC 0285: Get variables reads dbt vars (the static value as default), System info and
+/// Block until steps finish need no input, and a Table input's variable with no static value
+/// is a hole the rewrite reads as a var.
+#[test]
+fn run_time_values_are_vars_and_plumbing_is_orchestrated() {
+    let body = r#"
+      <step><name>wait</name><type>BlockUntilStepsFinish</type></step>
+      <step><name>vars</name><type>GetVariable</type><fields>
+        <field><name>study</name><variable>${STUDY_ID}</variable><type>String</type></field>
+        <field><name>n</name><variable>${N}</variable><type>Integer</type><format>#</format></field>
+        <field><name>job</name><variable>${Internal.Transformation.Name}</variable><type>String</type></field>
+      </fields></step>
+      <step><name>info</name><type>SystemInfo</type><fields>
+        <field><name>now</name><type>system date (variable)</type></field>
+      </fields></step>
+      <step><name>q</name><type>TableInput</type><connection>src</connection>
+        <sql>SELECT id FROM t WHERE study = '${STUDY_ID}' AND n &gt; ${N}</sql>
+        <variables_active>Y</variables_active></step>"#;
+    let ktr_text = ktr(body, &[("wait", "vars")]).replace(
+        "<info>",
+        "<info><parameters><parameter><name>N</name><default_value>7</default_value></parameter></parameters>",
+    );
+    let ir = ir_of(&[("t.ktr", ktr_text)], "t.ktr");
+    assert!(matches!(node(&ir, "wait").op, Op::Orchestration { .. }));
+    assert_eq!(
+        node(&ir, "wait").fidelity,
+        ekos_lakehouse_kettle_expr::Fidelity::Orchestrated
+    );
+    let vars = node(&ir, "vars");
+    assert!(
+        vars.inputs.is_empty(),
+        "the ordering point is not a data input"
+    );
+    let Op::Values { rows } = &vars.op else {
+        panic!("{:?}", vars.op)
+    };
+    let sql: Vec<String> = rows[0].iter().map(|e| e.sql()).collect();
+    assert_eq!(
+        sql[0],
+        "CAST({{ ekos_var('kettle__STUDY_ID', 'text', none) }} AS varchar)"
+    );
+    assert!(
+        sql[2].contains("'t'") || sql[2].starts_with('\''),
+        "{}",
+        sql[2]
+    );
+    assert_eq!(sql[1], "{{ ekos_var('kettle__N', 'integer', '7') }}");
+    assert!(matches!(node(&ir, "info").op, Op::Values { .. }));
+    let Op::Source {
+        query: ekos_lakehouse_kettle_rel::SourceQuery::Sql { text, vars, .. },
+    } = &node(&ir, "q").op
+    else {
+        panic!("{:?}", node(&ir, "q").op)
+    };
+    // `${N}` has a static value and is folded; `${STUDY_ID}` has none and is a hole.
+    assert_eq!(
+        text,
+        "SELECT id FROM t WHERE study = '{{${STUDY_ID}}}' AND n > 7"
+    );
+    assert_eq!(vars.len(), 1);
+    assert_eq!(vars[0].name, "kettle__STUDY_ID");
 }
 
 fn file_source(ir: &Ir, step: &str) -> ekos_lakehouse_kettle_rel::FileSource {

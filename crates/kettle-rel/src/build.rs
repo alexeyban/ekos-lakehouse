@@ -457,7 +457,10 @@ impl Builder<'_> {
     /// inputs are sources since RFC 0279 and never get here.
     pub(crate) fn no_input_gap(step: &Step) -> Gap {
         Gap::new(match step.type_id.as_str() {
-            "GetVariable" | "SystemInfo" | "RowsFromResult" | "BlockUntilStepsFinish" => {
+            "RowsFromResult" => {
+                "rows the job passes from an earlier transformation are not translated (RFC 0285 scope)"
+            }
+            "GetVariable" | "SystemInfo" | "BlockUntilStepsFinish" => {
                 "run-time values are not translated yet (RFC 0285)"
             }
             _ => "no enabled hop leads into the step",

@@ -622,12 +622,16 @@ fn the_file_a_row_came_from_travels_through_a_tmap_to_a_later_one() {
     };
     let f = &items.iter().find(|(n, _)| n == "F").unwrap().1;
     // Read from the second tMap's own input, which the first one carried it to.
-    assert_eq!(f.columns(), vec!["tMap_1_out__$path".to_string()], "{f:?}");
+    assert_eq!(
+        f.columns(),
+        vec!["tMap_1_out__ekos_file".to_string()],
+        "{f:?}"
+    );
     let input = l.ir.node(out.inputs[0]);
     assert!(
         l.ir.nodes
             .iter()
-            .any(|n| n.schema.iter().any(|x| x.name == "tMap_1_out__$path")),
+            .any(|n| n.schema.iter().any(|x| x.name == "tMap_1_out__ekos_file")),
         "{:?}",
         input.schema
     );

@@ -17,8 +17,13 @@ const TIMEOUT: Duration = Duration::from_secs(600);
 
 /// Every file of the pipeline repository a run would deploy, by path under the repository.
 pub fn assemble(plan: &Plan, translation: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    let (mut files, _) =
+    // The pipeline repository a run deploys: bronze's files (the lock, the Dagster definitions)
+    // and silver's dbt project, then the translation (EKOS RFC 0285: its orchestration manifest
+    // and `dagster/etl.py` sit beside them).
+    let mut files = ekos_lakehouse_bronze::render::files(plan);
+    let (silver, _) =
         ekos_lakehouse_silver::files(plan, &ekos_lakehouse_silver::SilverSettings::default());
+    files.extend(silver);
     for (path, text) in translation {
         files.insert(path.clone(), text.clone());
     }

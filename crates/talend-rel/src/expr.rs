@@ -15,8 +15,7 @@ pub const NOTE_REFERENCE_EQUALITY: &str = "`==` on strings or boxed values compa
      Java; lowered as value equality — read the original";
 pub const NOTE_NULL_CONCAT: &str =
     "Java string concatenation prints a null operand as `null`; kept as written";
-pub const NOTE_CONTEXT: &str =
-    "a context variable is lowered to its default value; a run may replace it";
+pub const NOTE_CONTEXT: &str = "a context variable is the dbt var `context__<name>`, with its default value; a run may pass another (RFC 0285)";
 pub const NOTE_RUN_START: &str =
     "`TalendDate.getCurrentDate()` is the clock at each row; lowered to the run's start time";
 pub const NOTE_NPE: &str = "a method called on a null value stops the Talend job \
@@ -198,6 +197,19 @@ impl Lowerer<'_, '_> {
                     return gap(format!("context variable `{member}` is not defined"));
                 };
                 self.out.note(NOTE_CONTEXT);
+                // EKOS RFC 0285: a dbt var with the context's default; a default `ekos_var`
+                // would refuse (an Integer context holding text) is folded as before.
+                let default = value.as_deref().map(|v| context_default(v, ty));
+                if ekos_lakehouse_etl_expr::var::accepts(ty, default.as_deref()) {
+                    return Ok((
+                        Expr::Var {
+                            name: context_var_name(member),
+                            ty,
+                            default,
+                        },
+                        ty,
+                    ));
+                }
                 Ok(match value {
                     None => (Expr::null(), ty),
                     Some(v) => (context_literal(&v, ty), ty),
@@ -873,6 +885,22 @@ fn plain_pattern(p: &str) -> bool {
     !p.is_empty() && p.chars().all(|c| "yMdHhms-/:. T'S".contains(c)) && !p.contains("MMM")
 }
 
+/// The dbt var a context variable is read as (EKOS RFC 0285).
+pub fn context_var_name(name: &str) -> String {
+    format!("context__{name}")
+}
+
+/// A context default as `ekos_var` reads it: a date's `pattern;value` is its value (the Studio
+/// stores both, EKOS RFC 0284), trimmed for the types the macro trims.
+pub fn context_default(v: &str, ty: KType) -> String {
+    match ty {
+        KType::Date | KType::Timestamp => {
+            v.split_once(';').map_or(v, |(_, x)| x).trim().to_string()
+        }
+        _ => v.to_string(),
+    }
+}
+
 fn context_literal(v: &str, ty: KType) -> Expr {
     match ty {
         KType::Integer => v
@@ -1058,7 +1086,10 @@ mod tests {
         let (l, _) = scope_lower("TalendDate.getPartOfDate(\"MONTH\", row1.D)").unwrap();
         assert!(l.notes.iter().any(|n| n == NOTE_MONTH_ZERO));
         let (l, _) = scope_lower("context.schema").unwrap();
-        assert_eq!(l.expr.sql(), "'ODS'");
+        assert_eq!(
+            sql("context.schema"),
+            "{{ ekos_var('context__schema', 'text', 'ODS') }}"
+        );
         assert!(l.notes.iter().any(|n| n == NOTE_CONTEXT));
     }
 

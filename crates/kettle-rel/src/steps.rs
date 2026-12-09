@@ -285,6 +285,14 @@ impl Builder<'_> {
         inputs: &[Input],
     ) -> Result<Lowering, Gap> {
         let x = &step.xml;
+        // An ordering point (EKOS RFC 0285) is not a data input: a step after it starts as if
+        // nothing fed it.
+        let kept: Vec<Input> = inputs
+            .iter()
+            .filter(|i| !matches!(self.ir.nodes[i.node].op, Op::Orchestration { .. }))
+            .cloned()
+            .collect();
+        let inputs = kept.as_slice();
         match step.type_id.as_str() {
             "TableInput" => self.table_input(t, step, scope, inputs),
             "DataGrid" => data_grid(x),
@@ -294,6 +302,18 @@ impl Builder<'_> {
                 "{} is not translated (RFC 0279 scope)",
                 ekos_lakehouse_kettle::catalogue::readable(t)
             ))),
+            // EKOS RFC 0285: run-time values and plumbing.
+            "GetVariable" => self.get_variable(step, prefix, scope, inputs),
+            "SystemInfo" if inputs.is_empty() => self.one_input_free(step, scope),
+            "BlockUntilStepsFinish" if inputs.is_empty() => Ok(Lowering::Node(
+                Op::Orchestration {
+                    became: "an ordering point with no rows: the models after it read the tables the waited-for steps write, so dbt builds them first (ref order) (RFC 0285)".into(),
+                },
+                vec![],
+                vec![],
+                Fidelity::Orchestrated,
+                vec!["waits for other steps; no rows of its own (RFC 0285)".into()],
+            )),
             "Dummy" | "MappingOutput" | "BlockingStep" | "BlockUntilStepsFinish" => {
                 let input = self.single_input(step, prefix, inputs)?;
                 let schema = self.ir.nodes[input].schema.clone();
@@ -1046,29 +1066,42 @@ impl Builder<'_> {
         let raw = x
             .raw_at("sql")
             .ok_or_else(|| Gap::new("Table input without SQL"))?;
-        let sql = if x.flag_at("variables_active", false) {
-            let r = scope.resolve(raw);
-            if !r.is_complete() {
-                return Err(Gap::new(format!(
-                    "the SQL uses variables with no static value: {}",
-                    r.unresolved.join(", ")
-                )));
-            }
-            if !r.used.is_empty() {
-                acc.note(format!(
-                    "variables replaced by their static values: {}",
-                    r.used
-                        .iter()
-                        .map(|(n, _)| n.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", ")
+        let mut vars = Vec::new();
+        let sql =
+            if x.flag_at("variables_active", false) {
+                let r = scope.resolve(raw);
+                // EKOS RFC 0285: a variable with no static value is a run-time value — a hole the
+                // rewrite reads through `ekos_var` where it is a value, and refuses where it builds
+                // SQL. One with a static value stays folded (a schema, a table, a default).
+                let (text, unresolved) = holes_for(&r.text, &r.unresolved);
+                vars = unresolved;
+                if !vars.is_empty() {
+                    acc.note(format!(
+                    "variables with no static value are dbt vars, passed when the model runs: {}",
+                    vars.iter().map(|v| v.source.as_str()).collect::<Vec<_>>().join(", ")
                 ));
-            }
-            r.text
-        } else {
-            raw.to_string()
-        };
-        let parsed = source::parse(&sql, connection.as_ref(), self.catalog)?;
+                }
+                let r = ekos_lakehouse_kettle::variables::Resolved { text, ..r };
+                if !r.used.is_empty() {
+                    acc.note(format!(
+                        "variables replaced by their static values: {}",
+                        r.used
+                            .iter()
+                            .map(|(n, _)| n.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ));
+                }
+                r.text
+            } else {
+                raw.to_string()
+            };
+        // The parser sees each hole as `0` (inside quotes, the text `0`).
+        let mut parse_text = sql.clone();
+        for v in &vars {
+            parse_text = parse_text.replace(&format!("{{{{{}}}}}", v.source), "0");
+        }
+        let parsed = source::parse(&parse_text, connection.as_ref(), self.catalog)?;
         if !parsed.untyped.is_empty() {
             acc.note(format!(
                 "types not known for: {} (computed in the query)",
@@ -1088,6 +1121,7 @@ impl Builder<'_> {
                     text: sql,
                     tables: parsed.tables,
                     limit,
+                    vars,
                 },
             },
             vec![],
@@ -1095,6 +1129,129 @@ impl Builder<'_> {
             acc.fidelity,
             acc.notes,
         ))
+    }
+
+    /// System info with no input: one row of the values it computes (EKOS RFC 0285).
+    fn one_input_free(&mut self, step: &Step, scope: &Scope) -> Result<Lowering, Gap> {
+        let (p, acc) = self.one_input_values(step, scope, &[])?;
+        Ok(Lowering::Node(
+            Op::Values {
+                rows: vec![p.items.into_iter().map(|(_, e)| e).collect()],
+            },
+            vec![],
+            p.schema,
+            acc.fidelity,
+            acc.notes,
+        ))
+    }
+
+    /// System info's fields over `schema`: the projection's items, schema and rules.
+    fn one_input_values(
+        &mut self,
+        step: &Step,
+        _scope: &Scope,
+        schema: &[Field],
+    ) -> Result<(Projection, Acc), Gap> {
+        let mut acc = Acc::new();
+        let mut p = Projection::over(schema);
+        for f in step
+            .xml
+            .at("fields")
+            .map(|f| f.children_named("field").collect::<Vec<_>>())
+            .unwrap_or_default()
+        {
+            let name = f.text_at("name").unwrap_or_default();
+            let (e, ty) = match f.text_at("type").unwrap_or_default() {
+                "system date (variable)" | "system date (fixed)" | "start date range" => {
+                    (Expr::call(Func::Now, vec![]), KType::Date)
+                }
+                other => return Err(Gap::new(format!("system information `{other}`"))),
+            };
+            acc.note(
+                "the system date is the query's start time (Kettle takes it when the step starts)",
+            );
+            p.set(name, e, Field::new(name, ty));
+        }
+        Ok((p, acc))
+    }
+
+    /// Get variables (EKOS RFC 0285): each field is a run-time value — the dbt var
+    /// `kettle__<NAME>`, with the variable's static value as its default — or the static text
+    /// of a field naming no variable. With no input, one row; with one, appended to every row.
+    fn get_variable(
+        &mut self,
+        step: &Step,
+        prefix: &str,
+        scope: &Scope,
+        inputs: &[Input],
+    ) -> Result<Lowering, Gap> {
+        let (input, schema) = if inputs.is_empty() {
+            (None, Vec::new())
+        } else {
+            let i = self.single_input(step, prefix, inputs)?;
+            (Some(i), self.ir.nodes[i].schema.clone())
+        };
+        let mut acc = Acc::new();
+        let mut p = Projection::over(&schema);
+        let mut read = Vec::new();
+        for f in step
+            .xml
+            .at("fields")
+            .map(|f| f.children_named("field").collect::<Vec<_>>())
+            .unwrap_or_default()
+        {
+            let name = f.text_at("name").unwrap_or_default();
+            let text = f.text_at("variable").unwrap_or_default();
+            let ty = f.text_at("type").map(KType::parse).unwrap_or(KType::String);
+            let ty = if ty == KType::Unknown {
+                KType::String
+            } else {
+                ty
+            };
+            let format = f.text_at("format").unwrap_or_default().trim();
+            let field = Field {
+                name: name.to_string(),
+                ty,
+                length: int_at(f, "length", -1),
+                precision: int_at(f, "precision", -1),
+            };
+            let (e, var) = variable_value(text, ty, format, scope)?;
+            if let Some(v) = var {
+                read.push(v);
+            }
+            let e = match f.text_at("trim_type").unwrap_or("none") {
+                "none" | "" => e,
+                _ if ty != KType::String => e,
+                "left" => Expr::call(Func::LTrim, vec![e]),
+                "right" => Expr::call(Func::RTrim, vec![e]),
+                _ => Expr::call(Func::Trim, vec![e]),
+            };
+            p.set(name, e, field);
+        }
+        if !read.is_empty() {
+            acc.note(format!(
+                "reads run-time values as dbt vars (a run may pass them; the static value is the default): {}",
+                read.join(", ")
+            ));
+        }
+        Ok(match input {
+            Some(i) => Lowering::Node(
+                Op::Project { items: p.items },
+                vec![i],
+                p.schema,
+                acc.fidelity,
+                acc.notes,
+            ),
+            None => Lowering::Node(
+                Op::Values {
+                    rows: vec![p.items.into_iter().map(|(_, e)| e).collect()],
+                },
+                vec![],
+                p.schema,
+                acc.fidelity,
+                acc.notes,
+            ),
+        })
     }
 
     fn append(&mut self, x: &Node, inputs: &[Input]) -> Result<Lowering, Gap> {
@@ -2482,4 +2639,127 @@ fn row_generator(x: &Node) -> Result<Lowering, Gap> {
         Fidelity::Exact,
         vec![],
     ))
+}
+
+/// `text` with each unresolved `${NAME}` / `%%NAME%%` written as the hole `{{${NAME}}}`, and the
+/// run-time value each hole stands for (EKOS RFC 0285). Kettle pastes a variable's text, so its
+/// type is not known: `ekos_var` reads it as text between quotes and as a number elsewhere.
+fn holes_for(
+    text: &str,
+    unresolved: &[String],
+) -> (String, Vec<ekos_lakehouse_kettle_expr::RunValue>) {
+    let mut out = text.to_string();
+    let mut vars = Vec::new();
+    for name in unresolved {
+        for form in [format!("${{{name}}}"), format!("%%{name}%%")] {
+            if out.contains(&form) {
+                out = out.replace(&form, &format!("{{{{{form}}}}}"));
+                vars.push(ekos_lakehouse_kettle_expr::RunValue {
+                    name: format!(
+                        "kettle__{}",
+                        ekos_lakehouse_kettle_expr::var::dbt_safe(name)
+                    ),
+                    source: form,
+                    ty: KType::Unknown,
+                    default: None,
+                });
+            }
+        }
+    }
+    (out, vars)
+}
+
+/// One Get variables field: `${NAME}` (or `%%NAME%%`) alone is the dbt var `kettle__NAME`
+/// converted to `ty`; text with no variable is that text; anything else is a gap. Returns the
+/// expression and the variable read, if any.
+fn variable_value(
+    text: &str,
+    ty: KType,
+    format: &str,
+    scope: &Scope,
+) -> Result<(Expr, Option<String>), Gap> {
+    let t = text.trim();
+    let name = t
+        .strip_prefix("${")
+        .and_then(|r| r.strip_suffix('}'))
+        .or_else(|| t.strip_prefix("%%").and_then(|r| r.strip_suffix("%%")))
+        .filter(|n| {
+            !n.is_empty()
+                && n.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+        });
+    let Some(name) = name else {
+        if t.contains("${") || t.contains("%%") {
+            return Err(Gap::new(format!(
+                "the variable expression `{t}` mixes variables and text (RFC 0285 reads one variable per field)"
+            )));
+        }
+        let e = if ty == KType::String {
+            Expr::str(text)
+        } else {
+            Expr::cast(Expr::str(text.trim()), ty)
+        };
+        return Ok((e, None));
+    };
+    let value = scope.get(name).map(str::to_string);
+    // Kettle's own names (`Internal.Job.Name`) are facts of the package, not run-time inputs.
+    if name.starts_with("Internal.") {
+        let Some(v) = value else {
+            return Err(Gap::new(format!(
+                "Kettle's internal variable `{name}` has no value in the package"
+            )));
+        };
+        let e = if ty == KType::String {
+            Expr::str(&v)
+        } else {
+            Expr::cast(Expr::str(v.trim()), ty)
+        };
+        return Ok((e, None));
+    }
+    let accepted = match ty {
+        KType::String => true,
+        KType::Integer => format.is_empty() || format.chars().all(|c| c == '#' || c == '0'),
+        KType::Number | KType::BigNumber => {
+            format.is_empty() || format.chars().all(|c| matches!(c, '#' | '0' | '.'))
+        }
+        KType::Date | KType::Timestamp => matches!(
+            format,
+            "" | "yyyy-MM-dd"
+                | "yyyy-MM-dd HH:mm"
+                | "yyyy-MM-dd HH:mm:ss"
+                | "yyyy-MM-dd HH:mm:ss.SSS"
+        ),
+        KType::Boolean => true,
+        KType::Binary | KType::Unknown => false,
+    };
+    if !accepted {
+        return Err(Gap::new(format!(
+            "variable `{name}` converted to {ty:?} with the format `{format}`: not a form a dbt var is checked against"
+        )));
+    }
+    let var_ty = if ty == KType::Date {
+        KType::Timestamp
+    } else {
+        ty
+    };
+    if !ekos_lakehouse_kettle_expr::var::accepts(var_ty, value.as_deref()) {
+        return Err(Gap::new(format!(
+            "variable `{name}`'s value `{}` is not a {ty:?}",
+            value.unwrap_or_default()
+        )));
+    }
+    let var = Expr::Var {
+        name: format!(
+            "kettle__{}",
+            ekos_lakehouse_kettle_expr::var::dbt_safe(name)
+        ),
+        ty: var_ty,
+        default: value,
+    };
+    let e = if ty == KType::Date {
+        Expr::cast(var, KType::Date)
+    } else {
+        var
+    };
+    Ok((e, Some(format!("${{{name}}}"))))
 }

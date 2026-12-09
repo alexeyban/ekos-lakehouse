@@ -52,6 +52,9 @@ pub enum SourceQuery {
         tables: Vec<TableRef>,
         /// Table input's row limit (0 in Kettle means none).
         limit: Option<u64>,
+        /// Run-time values the text holds as holes `{{<source>}}` (EKOS RFC 0285).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        vars: Vec<ekos_lakehouse_etl_expr::RunValue>,
     },
     /// A file as landed in the lakehouse (EKOS RFC 0279): one text column per field the step
     /// declares, plus `ekos_file` and `ekos_line`, converted to the step's types by each field's
@@ -302,6 +305,12 @@ pub enum Op {
     },
     Gap {
         reason: String,
+    },
+    /// EKOS RFC 0285: run-time plumbing mapped to the orchestrator (a context load, a variable
+    /// set, a wait): no rows of its own, and nothing reads it as data. `became` says what it is
+    /// now, for the reviewer and the orchestration manifest.
+    Orchestration {
+        became: String,
     },
 }
 

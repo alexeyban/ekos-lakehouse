@@ -577,6 +577,28 @@ impl EkosExtension for LakehouseExtension {
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
                         )
                         .subcommand(
+                            clap::Command::new("land")
+                                .about("Land one partition's files into the lakehouse's talend_files tables, each replaced, parsed as the project's file components read them (EKOS RFC 0285; what a Dagster partition run calls)")
+                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
+                                .arg(clap::Arg::new("folder").long("folder").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The partition's folder: every file a component's masks match is landed"))
+                                .arg(clap::Arg::new("as").long("as").value_name("DIR").help("The folder as the jobs would have read it (each row's `ekos_file`); default: --folder"))
+                                .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").required(true).help("The lakehouse's Trino"))
+                                .arg(clap::Arg::new("catalog").long("catalog").value_name("NAME").default_value("iceberg").help("The catalog dbt writes to"))
+                                .arg(clap::Arg::new("locale").long("locale").value_name("TAG").help("As for translate"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("check-built")
+                                .about("Compare the tables dbt built in the lakehouse with the tables the project's own jobs left in a sandbox run (EKOS RFC 0285); nothing is built")
+                                .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
+                                .arg(clap::Arg::new("run").long("run").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox runner's output directory"))
+                                .arg(clap::Arg::new("legacy-run").long("legacy-run").value_name("RUN").default_value("r1").value_parser(["r1", "r2"]).help("Which run of the sandbox run to compare with"))
+                                .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").required(true).help("The lakehouse's Trino"))
+                                .arg(clap::Arg::new("catalog").long("catalog").value_name("NAME").default_value("iceberg").help("The catalog dbt writes to"))
+                                .arg(clap::Arg::new("locale").long("locale").value_name("TAG").help("As for translate"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
                             clap::Command::new("build-inventory")
                                 .about("Per job, how the Linux runner would build it: a jar the Studio built, unpackaged classes, the Java the Studio generated, or not without the Studio (EKOS RFC 0284); nothing is built")
                                 .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
@@ -1434,6 +1456,8 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse talend gen-inputs", Class::Local, false),
             // EKOS RFC 0284: read the project's files (redacted); print.
             ("lakehouse talend build-inventory", Class::Read, false),
+            ("lakehouse talend land", Class::External, false),
+            ("lakehouse talend check-built", Class::External, false),
             ("lakehouse talend plan-verify", Class::Read, false),
             // Reads the source files and the deployed plan, plans on Trino, branches the
             // repository. No model call.
@@ -1822,6 +1846,43 @@ impl EkosExtension for LakehouseExtension {
                 let settings = settings::load_with(ctx.config, engines)?;
                 match p.subcommand() {
                     Some(("scan", m)) => talend_cmd::scan(ctx, m.get_flag("json")),
+                    Some((cmd @ ("land" | "check-built"), m)) => {
+                        let o = talend_cmd::LakehouseOptions {
+                            project: m
+                                .get_one::<String>("talend-project")
+                                .expect("required")
+                                .clone(),
+                            trino_url: m.get_one::<String>("trino-url").expect("required").clone(),
+                            catalog: m.get_one::<String>("catalog").expect("default").clone(),
+                            locale: m.get_one::<String>("locale").cloned(),
+                            json: m.get_flag("json"),
+                        };
+                        // A blocking Trino client: off the async runtime, as `verify` does.
+                        tokio::task::block_in_place(|| {
+                            if cmd == "land" {
+                                talend_cmd::land(
+                                    &settings,
+                                    ctx,
+                                    &o,
+                                    &ctx.invoked_from.join(
+                                        m.get_one::<std::path::PathBuf>("folder")
+                                            .expect("required"),
+                                    ),
+                                    m.get_one::<String>("as").map(String::as_str),
+                                )
+                            } else {
+                                talend_cmd::check_built(
+                                    &settings,
+                                    ctx,
+                                    &o,
+                                    &ctx.invoked_from.join(
+                                        m.get_one::<std::path::PathBuf>("run").expect("required"),
+                                    ),
+                                    m.get_one::<String>("legacy-run").expect("default"),
+                                )
+                            }
+                        })
+                    }
                     Some(("build-inventory", m)) => talend_plan::build_inventory(
                         ctx,
                         m.get_one::<String>("talend-project").expect("required"),

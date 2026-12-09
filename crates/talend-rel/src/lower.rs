@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use ekos_lakehouse_etl_expr::{BinOp, Expr, Fidelity, Gap, KType, Lowered};
+use ekos_lakehouse_etl_expr::{BinOp, Expr, Fidelity, Gap, KType, Lowered, RunValue};
 use ekos_lakehouse_etl_rel::{
     Agg, Catalog, Field, Ir, JoinKind, LookupValue, NodeId, Op, RelNode, Sink, SinkMode, SortKey,
     SourceQuery, TableRef,
@@ -417,8 +417,9 @@ fn schema(c: &Component, name: &str) -> Vec<Field> {
     .unwrap_or_default()
 }
 
-/// The landed table's column naming the file each row came from.
-const PATH: &str = "$path";
+/// The landed table's column naming the file each row came from (`ekos_file`, as Pentaho's: EKOS
+/// RFC 0285 renamed it from `$path`, which Iceberg reserves as a hidden column).
+const PATH: &str = ekos_lakehouse_etl_rel::LANDED_FILE;
 
 /// The row number a tUniqRow's duplicates output is computed from.
 const DUP_ROW: &str = "__talend_row_in_key";
@@ -774,6 +775,30 @@ impl Builder<'_> {
                 "tSortRow" => self.sort(c),
                 "tFilterColumns" => self.filter_columns(c),
                 "tUnite" => self.unite(c),
+                // EKOS RFC 0285 §4: rows that each start a child job are a Dagster dynamic
+                // partition (one key per row), the child's context parameters its vars.
+                "tFlowToIterate" if self.iterates_child_job(c).is_some() => {
+                    let (child, params) = self.iterates_child_job(c).unwrap_or_default();
+                    self.orchestrated(
+                        c,
+                        format!(
+                            "one run of {child} per row: a Dagster dynamic partition per row, passing {params} as dbt vars (RFC 0285)"
+                        ),
+                    );
+                }
+                "tContextLoad" => {
+                    let from = inbound(self.job, c)
+                        .iter()
+                        .map(|l| l.from.clone())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    self.orchestrated(
+                        c,
+                        format!(
+                            "context values loaded at run time from the rows of {from}: the dbt vars `context__<name>`, passed by the orchestrator (RFC 0285)"
+                        ),
+                    );
+                }
                 _ if c.category == Category::Input && t.starts_with("tFileInput") => {
                     self.file_input(c)
                 }
@@ -960,10 +985,19 @@ impl Builder<'_> {
     fn db_input(&mut self, c: &Component) {
         let fields = schema(c, "");
         let table = self.table_ref(c, "TABLE", "SCHEMA_DB");
+        let mut vars = Vec::new();
         let (text, mut fidelity, mut notes) = match param(c, "QUERY") {
             Some(q) => {
-                let f = self.job.fold(q);
-                if f.complete() {
+                // EKOS RFC 0285: context variables stay holes, each a run-time value the
+                // rewrite reads through `ekos_var`; `globalMap` constants fold as before.
+                let f = self.fold_query(q);
+                vars = self.context_values(&f.holes);
+                let other: Vec<&String> = f
+                    .holes
+                    .iter()
+                    .filter(|h| !vars.iter().any(|v: &RunValue| &v.source == *h))
+                    .collect();
+                if other.is_empty() {
                     (f.text, Fidelity::Exact, Vec::new())
                 } else {
                     (
@@ -971,7 +1005,11 @@ impl Builder<'_> {
                         Fidelity::Rewritten,
                         vec![format!(
                             "the query depends on values known only at run time: {}",
-                            f.holes.join(", ")
+                            other
+                                .iter()
+                                .map(|h| h.as_str())
+                                .collect::<Vec<_>>()
+                                .join(", ")
                         )],
                     )
                 }
@@ -1031,10 +1069,172 @@ impl Builder<'_> {
                 text,
                 tables,
                 limit: None,
+                vars,
             },
         };
         let id = self.push(c, op, Vec::new(), fields, fidelity, notes, None);
         self.set(c, "", id);
+    }
+
+    /// The child job a `tFlowToIterate` iterates (`ITERATE` → `tRunJob`), and the context
+    /// parameters it passes, as `context.<name>` words; `None` for any other iteration.
+    fn iterates_child_job(&self, c: &Component) -> Option<(String, String)> {
+        let targets: Vec<&Component> = self
+            .job
+            .links
+            .iter()
+            .filter(|l| l.from == c.unique_name && l.kind == ekos_talend::LinkKind::Iterate)
+            .filter_map(|l| self.job.component(&l.to))
+            .collect();
+        let [run] = targets.as_slice() else {
+            return None;
+        };
+        if run.component_type != "tRunJob" {
+            return None;
+        }
+        let child = param(run, "PROCESS")?.trim_matches('"').to_string();
+        let params: Vec<String> = rows(run, "CONTEXTPARAMS")
+            .iter()
+            .filter_map(|r| r.get("PARAM_NAME_COLUMN"))
+            .map(|n| format!("`context.{}`", n.trim_matches('"')))
+            .collect();
+        Some((
+            child,
+            if params.is_empty() {
+                "nothing".into()
+            } else {
+                params.join(", ")
+            },
+        ))
+    }
+
+    /// A component mapped to the orchestrator (EKOS RFC 0285): a node with no rows, reading its
+    /// inputs, saying what it became.
+    fn orchestrated(&mut self, c: &Component, became: String) {
+        let inputs: Vec<NodeId> = inbound(self.job, c)
+            .iter()
+            .filter_map(|l| self.upstream(l))
+            .collect();
+        let id = self.push(
+            c,
+            Op::Orchestration {
+                became: became.clone(),
+            },
+            inputs,
+            Vec::new(),
+            Fidelity::Orchestrated,
+            vec![became],
+            None,
+        );
+        self.set(c, "", id);
+    }
+
+    /// Folds a Java string expression over the job's `globalMap` constants only: every
+    /// `context.x` stays the hole `{{context.x}}` (EKOS RFC 0285).
+    fn fold_keeping_context(&self, expr: &str) -> ekos_talend::Folded {
+        let globals = self.job.global_constants();
+        ekos_talend::java::fold(expr, &|name| {
+            name.strip_prefix(ekos_talend::java::GLOBAL_PREFIX)
+                .and_then(|k| globals.get(k).cloned())
+        })
+    }
+
+    /// A query folded for EKOS RFC 0285: a context variable stays the hole `{{context.x}}` where
+    /// it is a value — inside a quoted string, or a bare number — and is folded to its default
+    /// anywhere else (a schema or table name, SQL text): those are deployment facts.
+    fn fold_query(&self, q: &str) -> ekos_talend::Folded {
+        let mut f = self.fold_keeping_context(q);
+        let mut text = String::new();
+        let mut rest = f.text.as_str();
+        let mut in_quote = false;
+        let mut kept: Vec<String> = Vec::new();
+        while let Some(at) = rest.find("{{") {
+            let before = &rest[..at];
+            in_quote ^= before.matches('\'').count() % 2 == 1;
+            text.push_str(before);
+            let after = &rest[at + 2..];
+            let Some(end) = after.find("}}") else {
+                text.push_str(&rest[at..]);
+                rest = "";
+                break;
+            };
+            let hole = &after[..end];
+            let tail = &after[end + 2..];
+            let var = ekos_talend::java::context_ref(hole).and_then(|n| self.job.context_var(n));
+            let numeric = var.is_some_and(|v| {
+                matches!(
+                    talend_type(Some(&v.talend_type)),
+                    KType::Integer | KType::Number | KType::BigNumber
+                )
+            });
+            let ident = |c: Option<char>| {
+                c.is_some_and(|c| {
+                    c.is_alphanumeric() || matches!(c, '_' | '.' | '"' | '`' | '[' | ']')
+                })
+            };
+            let bare_value = !in_quote
+                && numeric
+                && !ident(before.chars().next_back())
+                && !ident(tail.chars().next());
+            match var {
+                Some(_) if in_quote || bare_value => {
+                    text.push_str(&format!("{{{{{hole}}}}}"));
+                    if !kept.iter().any(|k| k == hole) {
+                        kept.push(hole.to_string());
+                    }
+                }
+                Some(v) if v.value.is_some() => {
+                    text.push_str(v.value.as_deref().unwrap_or_default());
+                    if !f
+                        .context_used
+                        .iter()
+                        .any(|c| c == &hole["context.".len()..])
+                    {
+                        f.context_used.push(hole["context.".len()..].to_string());
+                    }
+                }
+                _ => {
+                    text.push_str(&format!("{{{{{hole}}}}}"));
+                    if !kept.iter().any(|k| k == hole) {
+                        kept.push(hole.to_string());
+                    }
+                }
+            }
+            rest = tail;
+        }
+        text.push_str(rest);
+        // Holes left: those kept, and every hole that is not a context variable.
+        f.holes
+            .retain(|h| ekos_talend::java::context_ref(h).is_none() || kept.contains(h));
+        f.text = text;
+        f
+    }
+
+    /// The run-time values of the holes that are the job's context variables.
+    fn context_values(&self, holes: &[String]) -> Vec<RunValue> {
+        let mut out: Vec<RunValue> = Vec::new();
+        for h in holes {
+            let Some(name) = ekos_talend::java::context_ref(h) else {
+                continue;
+            };
+            let Some(var) = self.job.context_var(name) else {
+                continue;
+            };
+            if out.iter().any(|v| v.source == *h) {
+                continue;
+            }
+            let ty = talend_type(Some(&var.talend_type));
+            out.push(RunValue {
+                name: crate::expr::context_var_name(name),
+                source: h.clone(),
+                ty,
+                default: var
+                    .value
+                    .as_deref()
+                    .map(|v| crate::expr::context_default(v, ty)),
+            });
+        }
+        out
     }
 
     fn elt_input(&mut self, c: &Component) {
@@ -1060,6 +1260,7 @@ impl Builder<'_> {
                 text,
                 tables: vec![t],
                 limit: None,
+                vars: Vec::new(),
             },
         };
         let id = self.push(c, op, Vec::new(), fields, Fidelity::Exact, Vec::new(), None);
@@ -1091,7 +1292,7 @@ impl Builder<'_> {
     fn file_input(&mut self, c: &Component) {
         let mut fields = schema(c, "");
         // A file a `tFileList` names (`globalMap.get("…_CURRENT_FILEPATH")`): the landed table's
-        // `$path` says which file each row came from (RFC 0267 §globalMap keys).
+        // `ekos_file` says which file each row came from (RFC 0267 §globalMap keys).
         if param(c, "FILENAME").is_some_and(|f| f.contains("globalMap"))
             && !fields.iter().any(|f| f.name == PATH)
         {
@@ -1134,6 +1335,7 @@ impl Builder<'_> {
                 ),
                 tables: vec![t],
                 limit: None,
+                vars: Vec::new(),
             },
         };
         let note = format!(
@@ -2242,7 +2444,7 @@ impl Builder<'_> {
         let var = |v: &str| vars.iter().find(|(n, _)| n == v).map(|(_, e)| e.clone());
         let context = context_of(self.job);
         let plain_global = global_of(self.job);
-        // In the combined row, `$path` is the main input's: `<input>__$path`.
+        // In the combined row, `ekos_file` is the main input's: `<input>__ekos_file`.
         let path_field = fields
             .iter()
             .find(|f| f.name == qualified(&names[0], PATH))
@@ -2999,7 +3201,7 @@ fn replace_keys(e: &Expr, keys: &[(Expr, KType)]) -> Expr {
     }
     let r = |x: &Expr| Box::new(replace_keys(x, keys));
     match e {
-        Expr::Col { .. } | Expr::Lit { .. } | Expr::Sql { .. } => e.clone(),
+        Expr::Col { .. } | Expr::Lit { .. } | Expr::Sql { .. } | Expr::Var { .. } => e.clone(),
         Expr::Unary { op, arg } => Expr::Unary {
             op: *op,
             arg: r(arg),
@@ -3857,7 +4059,7 @@ fn context_of(job: &Job) -> impl Fn(&str) -> Option<(Option<String>, KType)> + '
 
 /// What a `globalMap` key stands for: a constant every `tSetGlobalVar` of the job sets it to, or
 /// the file a `tFileList` is on (`<list>_CURRENT_FILEPATH` / `_CURRENT_FILE`), read from the
-/// landed table's `$path` column.
+/// landed table's `ekos_file` column.
 fn global_of(job: &Job) -> impl Fn(&str) -> Option<(Expr, KType, String)> + '_ {
     let constants = job.global_constants();
     move |key: &str| {
@@ -3873,9 +4075,9 @@ fn global_of(job: &Job) -> impl Fn(&str) -> Option<(Expr, KType, String)> + '_ {
             .or_else(|| key.strip_suffix("_CURRENT_FILE"))?;
         job.component(list)
             .filter(|c| c.component_type == "tFileList")?;
-        let path = Expr::col("$path");
+        let path = Expr::col(PATH);
         let note = format!(
-            "`{key}` is the file {list} is on; read from the landed table's `$path` (the file each row came from)"
+            "`{key}` is the file {list} is on; read from the landed table's `ekos_file` (the file each row came from)"
         );
         Some(if key.ends_with("_CURRENT_FILEPATH") {
             (path, KType::String, note)

@@ -112,6 +112,16 @@ fn read_score(p: &Project) -> Score {
 
 /// Read and translate one project. A panic is caught and recorded.
 pub fn run(rel: &str, files: &[ProjectFile]) -> Run {
+    run_with(rel, files, None)
+}
+
+/// [`run`] with a JVM locale for the translation (`talend <dir> --locale fr_FR`, EKOS RFC 0285:
+/// the repository a demo deploys is translated as `talend verify` translates it).
+pub fn run_with(
+    rel: &str,
+    files: &[ProjectFile],
+    locale: Option<ekos_lakehouse_talend_dbt::Locale>,
+) -> Run {
     let p = read_project(rel, files);
     let name = if rel.is_empty() {
         p.technical_label.clone()
@@ -131,6 +141,7 @@ pub fn run(rel: &str, files: &[ProjectFile]) -> Run {
         let settings = Settings {
             project: p.technical_label.clone(),
             sources: synth.extras,
+            locale,
             ..Settings::default()
         };
         let t = translate(&p, &synth.own, &settings);

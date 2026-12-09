@@ -328,10 +328,23 @@ if (DBT_DIR / "dbt_project.yml").exists():
                 return "gold"
             return super().get_group_name(dbt_resource_props)
 
+    # RFC 0285: translated ETL packages that run per partition (dagster/etl.py, written by a
+    # translation that has partitions) build their own models; this asset leaves them out.
+    _etl = None
+    if (HERE / "etl.py").is_file():
+        import importlib.util
+
+        _spec = importlib.util.spec_from_file_location("ekos_etl", HERE / "etl.py")
+        _etl = importlib.util.module_from_spec(_spec)
+        _spec.loader.exec_module(_etl)
+    _etl_select = _etl.dbt_selection(REPO) if _etl else ""
+    # Run-time values a translated job read (RFC 0285): `--vars` for every build, as JSON.
+    _dbt_vars = ["--vars", os.environ["EKOS_DBT_VARS"]] if os.environ.get("EKOS_DBT_VARS") else []
+
     @dbt_assets(manifest=dbt_project.manifest_path, project=dbt_project,
-                dagster_dbt_translator=_Keys())
+                dagster_dbt_translator=_Keys(), exclude=_etl_select or None)
     def silver(context: dg.AssetExecutionContext, dbt: DbtCliResource):
-        invocation = dbt.cli(["build"], context=context)
+        invocation = dbt.cli(["build", *_dbt_vars], context=context)
         try:
             yield from invocation.stream()
         finally:
@@ -347,6 +360,8 @@ if (DBT_DIR / "dbt_project.yml").exists():
                                  metadata={"output": report.stdout + report.stderr})
 
     assets.append(silver)
+    if _etl:
+        assets.extend(_etl.assets(REPO, dbt_project, _Keys(), PREFIX, _ekos))
     resources["dbt"] = DbtCliResource(project_dir=dbt_project)
 
 

@@ -632,6 +632,45 @@ pub fn translate(project: &Project, plan: &Plan, s: &Settings) -> Translation {
         }
         files.insert(format!("dbt/models/silver/talend/{pkg}/_sources.yml"), yml);
     }
+    // EKOS RFC 0285: the run-time values the models read, and the components that became
+    // plumbing.
+    let mut sources = BTreeMap::new();
+    let mut manifest_mapped = Vec::new();
+    for l in &lowered {
+        sources.extend(ekos_lakehouse_etl_dbt::orchestration::sources_of(&l.ir));
+        manifest_mapped.extend(ekos_lakehouse_etl_dbt::orchestration::mapped(
+            &l.job.name,
+            &l.ir,
+        ));
+    }
+    let mut manifest =
+        ekos_lakehouse_etl_dbt::orchestration::Manifest::from_files(&files, &sources);
+    manifest.mapped = manifest_mapped;
+    if let Some(p) = daily_partition(&pkg, &lowered, &report, &files) {
+        manifest.add_var(ekos_lakehouse_etl_dbt::orchestration::Var {
+            name: p.key.clone(),
+            source: "TalendDate.getDate(…) in a tFileList directory".into(),
+            kind: "text".into(),
+            default: None,
+            resolved_by: ekos_lakehouse_etl_dbt::orchestration::Resolution::Partition,
+            computed_by: None,
+            used_by: Vec::new(),
+        });
+        manifest.partitions.push(p);
+    }
+    for p in dynamic_partitions(&lowered, &files) {
+        manifest.add_var(ekos_lakehouse_etl_dbt::orchestration::Var {
+            name: p.key.clone(),
+            source: ekos_lakehouse_etl_dbt::orchestration::default_source(&p.key),
+            kind: "text".into(),
+            default: None,
+            resolved_by: ekos_lakehouse_etl_dbt::orchestration::Resolution::Partition,
+            computed_by: None,
+            used_by: Vec::new(),
+        });
+        manifest.partitions.push(p);
+    }
+    manifest.write(&s.project, &mut files);
     report.models.sort_by(|a, b| a.name.cmp(&b.name));
     report
         .questions
@@ -659,6 +698,206 @@ fn yaml_name(name: &str) -> String {
 /// `EXPLAIN`). Call [`rewrite_report`] after.
 pub fn disable_model(t: &mut Translation, name: &str, reason: &str) {
     disable_in(&mut t.report, &mut t.files, name, reason);
+}
+
+/// A daily partition (EKOS RFC 0285 §4): every `tFileList` whose directory changes only with
+/// the day the job runs (`context.projectFolder + TalendDate.getDate("YYYYMMDD")`, fixture B's
+/// ODS jobs). One run per day lands that day's folder, then builds the models reading its files.
+fn daily_partition(
+    pkg: &str,
+    lowered: &[Lowered],
+    report: &Report,
+    files: &BTreeMap<String, String>,
+) -> Option<ekos_lakehouse_etl_dbt::orchestration::Partition> {
+    let mut lists = Vec::new();
+    let mut reasons = Vec::new();
+    let mut sources = Vec::new();
+    for l in lowered {
+        for c in l
+            .job
+            .components
+            .iter()
+            .filter(|c| c.component_type == "tFileList")
+        {
+            let Some(dir) = c.params.get("DIRECTORY").and_then(ekos_talend::Param::text) else {
+                continue;
+            };
+            let folded = l.job.fold(dir);
+            let [hole] = folded.holes.as_slice() else {
+                continue;
+            };
+            let Some(pattern) = hole
+                .trim()
+                .strip_prefix("TalendDate.getDate(\"")
+                .and_then(|r| r.strip_suffix("\")"))
+            else {
+                continue;
+            };
+            let masks: Vec<String> = c
+                .params
+                .get("FILES")
+                .map(ekos_talend::Param::rows)
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|r| r.get("FILEMASK"))
+                .map(|m| l.job.fold(m))
+                .filter(|f| f.complete())
+                .map(|f| f.text)
+                .collect();
+            if masks.is_empty() {
+                continue;
+            }
+            let joined = masks.join("|");
+            let Some((name, _)) = report.files.iter().find(|(_, f)| *f == joined) else {
+                continue;
+            };
+            let template = folded
+                .text
+                .replace(&format!("{{{{{hole}}}}}"), &format!("{{{pattern}}}"));
+            if !lists.contains(&template) {
+                lists.push(template);
+            }
+            reasons.push(format!("{}:{} lists `{joined}`", l.job.name, c.unique_name));
+            sources.push((
+                format!("source('talend_files', '{name}')"),
+                format!("talend_files.{name}"),
+            ));
+        }
+    }
+    if sources.is_empty() {
+        return None;
+    }
+    let models: Vec<String> = files
+        .iter()
+        .filter(|(p, body)| {
+            p.ends_with(".sql")
+                && p.starts_with("dbt/models/")
+                && sources.iter().any(|(s, _)| body.contains(s.as_str()))
+        })
+        .map(|(p, _)| {
+            p.rsplit('/')
+                .next()
+                .unwrap_or(p)
+                .trim_end_matches(".sql")
+                .to_string()
+        })
+        .collect();
+    reasons.sort();
+    reasons.dedup();
+    Some(ekos_lakehouse_etl_dbt::orchestration::Partition {
+        name: format!("{pkg}__run_day"),
+        kind: "daily".into(),
+        key: format!("{pkg}__run_day"),
+        lists: lists.join(" | "),
+        models,
+        sources: sources.into_iter().map(|(_, t)| t).collect(),
+        reason: format!(
+            "the folder read changes only with the day the job runs: {}",
+            reasons.join("; ")
+        ),
+    })
+}
+
+/// Dynamic partitions (EKOS RFC 0285 §4): a `tFlowToIterate` whose rows each start a child job
+/// through a `tRunJob` (AODN's TSUNAMI_BUOYS: one run of `UpdateStationData` per station). The
+/// key is the context parameter the `tRunJob` sets from the iterated row; the partition's models
+/// are the child's.
+fn dynamic_partitions(
+    lowered: &[Lowered],
+    files: &BTreeMap<String, String>,
+) -> Vec<ekos_lakehouse_etl_dbt::orchestration::Partition> {
+    let mut out = Vec::new();
+    for l in lowered {
+        for c in l
+            .job
+            .components
+            .iter()
+            .filter(|c| c.component_type == "tFlowToIterate")
+        {
+            let Some(run) = l
+                .job
+                .links
+                .iter()
+                .find(|k| k.from == c.unique_name && k.kind == ekos_talend::LinkKind::Iterate)
+                .and_then(|k| l.job.component(&k.to))
+                .filter(|r| r.component_type == "tRunJob")
+            else {
+                continue;
+            };
+            let Some(child) = run
+                .params
+                .get("PROCESS")
+                .and_then(ekos_talend::Param::text)
+                .map(|t| t.trim_matches('"').to_string())
+            else {
+                continue;
+            };
+            let rows = run
+                .params
+                .get("CONTEXTPARAMS")
+                .map(ekos_talend::Param::rows)
+                .unwrap_or_default();
+            // The parameter set from the iterated row (`globalMap.get("row1.station_id")`).
+            let Some((name, value)) = rows.iter().find_map(|r| {
+                let v = r.get("PARAM_VALUE_COLUMN")?;
+                let n = r.get("PARAM_NAME_COLUMN")?;
+                v.contains("globalMap.get(")
+                    .then(|| (n.trim_matches('"').to_string(), v.clone()))
+            }) else {
+                continue;
+            };
+            let marker = format!("__{}__", slug(&child));
+            let models: Vec<String> = files
+                .keys()
+                .filter(|p| {
+                    p.ends_with(".sql") && p.starts_with("dbt/models/") && p.contains(&marker)
+                })
+                .map(|p| {
+                    p.rsplit('/')
+                        .next()
+                        .unwrap_or(p)
+                        .trim_end_matches(".sql")
+                        .to_string()
+                })
+                .collect();
+            if models.is_empty() {
+                continue;
+            }
+            let sources: Vec<String> = files
+                .iter()
+                .filter(|(p, _)| p.contains(&marker) && p.ends_with(".sql"))
+                .flat_map(|(_, body)| {
+                    body.match_indices("{{ source('talend_files', '")
+                        .filter_map(|(i, m)| {
+                            let rest = &body[i + m.len()..];
+                            Some(format!("talend_files.{}", &rest[..rest.find('\'')?]))
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .collect();
+            let feeder = l
+                .job
+                .links
+                .iter()
+                .find(|k| k.to == c.unique_name)
+                .map_or_else(|| "?".to_string(), |k| k.from.clone());
+            out.push(ekos_lakehouse_etl_dbt::orchestration::Partition {
+                name: format!("{}__{}", slug(&child), slug(&name)),
+                kind: "dynamic".into(),
+                key: format!("context__{name}"),
+                lists: format!("the rows of {}:{feeder}", l.job.name),
+                models,
+                sources,
+                reason: format!(
+                    "{}:{} runs {child} once per row, setting `context.{name}` to {}",
+                    l.job.name,
+                    c.unique_name,
+                    value.trim()
+                ),
+            });
+        }
+    }
+    out
 }
 
 /// Writes the report files again from `t.report`.
@@ -1156,7 +1395,9 @@ fn translate_job(
     // Source queries, rewritten; a source that cannot be read blocks its branch.
     for n in &ir.nodes {
         let Op::Source {
-            query: SourceQuery::Sql { text, tables, .. },
+            query: SourceQuery::Sql {
+                text, tables, vars, ..
+            },
         } = &n.op
         else {
             continue;
@@ -1212,7 +1453,7 @@ fn translate_job(
             let engine = conn
                 .as_ref()
                 .map_or(ekos_lakehouse_etl_rel::SqlEngine::Postgres, |c| c.engine());
-            source_sql::to_trino(&engine, text, &resolve)
+            source_sql::to_trino_with(&engine, text, &resolve, vars)
         } else {
             let why = tables
                 .iter()
@@ -1989,7 +2230,10 @@ fn write_snapshot(
             &format!(
                 "{HEADER}\n{notes}{{% snapshot {snap} %}}\n{{{{ config(target_schema='snapshots_talend', unique_key=[{}], strategy='check', check_cols=[{}]) }}}}\n\n{b}\n{{% endsnapshot %}}\n",
                 list(&sn.unique_key),
-                list(&sn.check_cols)
+                // In lower case: dbt compares `check_cols` with the snapshot table's columns as
+                // text, and Trino stores names in lower case; an upper-case name reads as a new
+                // column, which makes every row "changed" (EKOS RFC 0285, found running dbt).
+                list(&sn.check_cols.iter().map(|c| c.to_lowercase()).collect::<Vec<_>>())
             ),
             ir,
             resolver,
