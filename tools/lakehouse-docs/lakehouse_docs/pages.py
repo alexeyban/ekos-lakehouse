@@ -16,6 +16,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
+from . import models
 from .config import DocsConfig
 from .lineage import Lineage, Node, table_edges
 from .md import (
@@ -152,6 +153,7 @@ class Site:
         self.health_page()
         self.governance_overview()
         self.data_dictionary()
+        models.build(self)
         self.pii()
         self.operations_overview()
         self.runbook()
@@ -983,8 +985,10 @@ class Site:
     def data_dictionary(self) -> None:
         p, here = self.p, "governance/data-dictionary.md"
         masked = self._masked()
-        body = "Business-facing columns: silver (conformed entities) and gold (marts). Descriptions come from source comments and mart definitions.\n\n"
+        target = models.Target(self)
+        body = "Business-facing columns: silver (conformed entities) and gold (marts). Descriptions come from source comments and mart definitions; allowed values from `accepted_values` tests and the source's enum labels; the transformation is the column's lineage step by step. No value is read from a table.\n\n"
         for m in sorted(p.gold, key=lambda x: x.name) + sorted(p.silver, key=lambda x: x.name):
+            keys = target.keys(m)
             t = p.table_by_model(m.name)
             body += f"## {self.link(here, self.model_page(m), m.name)} ({m.layer})\n\n"
             rows = []
@@ -998,9 +1002,13 @@ class Site:
                     col = tt.column(sn) if tt else None
                     if col and col.pii_candidate:
                         pii.append(col.pii_candidate + (f" ({masked[s]})" if s in masked else " ⚠️ unmasked"))
-                rows.append((code(c.name), code(c.data_type or (sc.iceberg_type if sc else "")), c.description or (sc.comment if sc and sc.comment else ""),
-                             "required" if sc and sc.not_null else "", ", ".join(srcs), ", ".join(sorted(set(pii)))))
-            body += table(["Column", "Type", "Description", "Nullability", "Source", "PII"], rows) + "\n"
+                steps = [code(e.transform) for e in self.lin.up.get(Node(m.layer, m.name, c.name), []) if e.transform != "pass-through"]
+                allowed = ", ".join(code(v) for v in target.allowed(m, c.name))
+                rows.append((code(c.name), code(c.data_type or (sc.iceberg_type if sc else "")), target.logical_type(m, c.name, keys),
+                             c.description or (sc.comment if sc and sc.comment else ""),
+                             "required" if sc and sc.not_null else "", allowed, ", ".join(srcs), "<br>".join(steps) or "pass-through",
+                             ", ".join(sorted(set(pii)))))
+            body += table(["Column", "Type", "Logical type", "Description", "Nullability", "Allowed values", "Source", "Transformation", "PII"], rows) + "\n"
         self.add(here, "Data dictionary", 71, body)
 
     def pii(self) -> None:

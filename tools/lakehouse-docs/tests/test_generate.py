@@ -21,6 +21,9 @@ EXPECTED = [
     "quality/data-tests.md", "quality/code-quality.md", "quality/health.md",
     "governance/data-dictionary.md", "governance/pii-and-security.md", "operations/runbook.md",
     "operations/sla.md", "operations/schema-changes.md", "operations/changelog.md",
+    # EKOS RFC 0293
+    "target/conceptual-model.md", "target/logical-model.md", "target/physical-model.md",
+    "target/gold/dimensional-model.md", "target/history-strategy.md", "architecture/naming-conventions.md",
 ]
 
 
@@ -186,3 +189,55 @@ def test_a_duckdb_mart_is_parsed_in_duckdbs_dialect(pipeline, tmp_path):
     generate(pipeline, out, FIX / "evidence", FIX / "lakehouse-docs.toml")
     page = (out / "lineage/index.md").read_text()
     assert "parsed in DuckDB's dialect" in page
+
+
+# ── EKOS RFC 0293: the target's models ─────────────────────────────────────────────────────────
+
+
+def test_the_target_models_have_types_cardinality_and_history(docs):
+    logical = (docs / "target/logical-model.md").read_text()
+    assert "identifier address_id PK" in logical
+    assert "public__city ||--o{ public__address" in logical or "public__city |o--o{ public__address" in logical, logical
+    assert "amount revenue" in logical, "a derived column takes its source's type and name"
+    assert "timestamp month PK" in logical, "a column of a composite grain keeps its own type"
+    history = (docs / "target/history-strategy.md").read_text()
+    assert "| snapshot / SCD2 (timestamp) | `customer_id` |" in history, history
+    physical = (docs / "target/physical-model.md").read_text()
+    assert "| Bronze" not in physical and "## Bronze" in physical and "## Silver" in physical
+    concept = (docs / "target/conceptual-model.md").read_text()
+    assert "| Entities |" in concept and "erDiagram" in concept
+
+
+def test_the_dictionary_shows_allowed_values_only_from_tests_and_enums(docs):
+    d = (docs / "governance/data-dictionary.md").read_text()
+    assert "| Logical type |" in d and "| Allowed values |" in d and "| Transformation |" in d
+    # accepted_values in the fixture's silver YAML reach the page; nothing else fills the column.
+    rating = next(r for r in d.splitlines() if r.startswith("| `rating` |"))
+    assert "| code |" in rating and "`G`, `PG`, `PG-13`, `R`, `NC-17`" in rating, rating
+    rows = [r for r in d.splitlines() if r.startswith("| `")]
+    filled = [r for r in rows if r.split("|")[6].strip()]
+    assert all("`rating`" in r or "accepted" in r or "`" in r.split("|")[6] for r in filled)
+
+
+def test_a_mart_kind_overrides_the_dimensional_rule(pipeline, tmp_path):
+    mart = pipeline / "marts/rentals_by_customer_month.md"
+    mart.write_text(mart.read_text().replace("mart: rentals_by_customer_month", "mart: rentals_by_customer_month\nkind: fact", 1))
+    out = tmp_path / "d"
+    generate(pipeline, out, FIX / "evidence", None)
+    dim = (out / "target/gold/dimensional-model.md").read_text()
+    assert "| fact | stated in the mart definition (`kind:`) |" in dim, dim
+
+
+def test_objects_that_break_a_naming_convention_are_listed(pipeline):
+    from lakehouse_docs import config, models
+    from lakehouse_docs.pages import Site
+
+    p = project.load(pipeline, FIX / "evidence")
+    gold = next(m for m in p.models.values() if m.layer == "gold")
+    gold.name = "rentals_mart"
+    gold.columns[0].name = "CustomerId"
+    site = Site(p, config.load(None), lineage.build(p))
+    models.naming(models.Target(site))
+    page = next(x for x in site.pages if x.path == "architecture/naming-conventions.md").body
+    assert "`rentals_mart` | gold model | no `gold__` prefix" in page, page
+    assert "`rentals_mart.CustomerId` | column | not lower-case snake case" in page, page

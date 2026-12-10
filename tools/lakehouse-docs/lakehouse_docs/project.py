@@ -184,6 +184,7 @@ class Mart:
     filters: list[str]
     prose: str
     questions: str | None = None      # marts/<mart>.questions.md, when the draft asked back
+    kind: str | None = None           # `kind: fact | dimension` overrides the dimensional rule (EKOS RFC 0293)
 
 
 @dataclass
@@ -524,6 +525,7 @@ def _load_marts(root: Path) -> list[Mart]:
                 filters=[str(f) for f in header.get("filters", []) or []],
                 prose=prose,
                 questions=q.read_text(encoding="utf-8") if q.exists() else None,
+                kind=str(header["kind"]).lower() if header.get("kind") else None,
             )
         )
     return out
