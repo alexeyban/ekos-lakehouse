@@ -1,5 +1,10 @@
-//! EKOS RFC 0230: step 2 — the source-estate documentation (EKOS RFC 0214), generated and
-//! published to the documentation store the project names.
+//! EKOS RFC 0230: step 2 — the project's documentation, generated and published to the
+//! documentation store the project names.
+//!
+//! EKOS RFC 0292: the documentation is one tree (`ekos docs generate --layout data-project`): the
+//! source estate, plus lakehouse-docs' pages once the pipeline repository exists. lakehouse-docs is
+//! compiled into the binary like the publishers, written to the state directory and run into a
+//! staging directory, which the composer takes as `--include lakehouse-docs=<dir>`.
 //!
 //! The publishers are lakehouse-docs' (RFC 0208), compiled into the binary and written to the
 //! state directory before each run, so an installed binary carries the version it was built with.
@@ -31,15 +36,62 @@ pub const PUBLISHERS: &[(&str, &str)] = &[
     ),
 ];
 
-/// Where `ekos docs generate --layout estate` records its latest run (EKOS RFC 0218).
+/// lakehouse-docs' generator package (RFC 0208), as this binary was built with it.
+pub const GENERATOR: &[(&str, &str)] = &[
+    (
+        "__init__.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/__init__.py"),
+    ),
+    (
+        "__main__.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/__main__.py"),
+    ),
+    (
+        "collect.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/collect.py"),
+    ),
+    (
+        "config.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/config.py"),
+    ),
+    (
+        "generate.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/generate.py"),
+    ),
+    (
+        "lineage.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/lineage.py"),
+    ),
+    (
+        "md.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/md.py"),
+    ),
+    (
+        "pages.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/pages.py"),
+    ),
+    (
+        "project.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/project.py"),
+    ),
+];
+
+/// The modules lakehouse-docs imports beyond the standard library (`tomllib` needs Python 3.11).
+const GENERATOR_MODULES: &[&str] = &["yaml", "sqlglot", "tomllib"];
+
+/// Where `ekos docs generate --layout estate` records its latest run (EKOS RFC 0218); read for a
+/// project whose last generation predates the data-project layout.
 pub const ESTATE_RECORD: &str = "docs/estate.json";
 
 /// `[extensions.lakehouse.docs]`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct DocsSettings {
-    /// Relative to the project directory. Default `docs/estate`.
+    /// Relative to the project directory. Default `docs/estate` (the directory step 2 always
+    /// wrote; the composed tree replaces the estate pages there).
     pub output: Option<String>,
+    /// EKOS RFC 0292 profile level: `auto` (default), `must`, `should` or `enterprise`.
+    pub profile: Option<String>,
     pub target: Option<Target>,
     /// The interpreter that runs the publisher. Default `python3`.
     pub python: Option<String>,
@@ -215,7 +267,7 @@ pub fn step(record: Option<&Value>, published: Option<&Published>) -> Step {
         return Step::new(
             2,
             StepState::Todo,
-            "generate the source-estate documentation: Generate on the Documentation page, or \
+            "generate the documentation: Generate on the Documentation page, or \
              `lakehouse docs generate`",
         );
     };
@@ -254,9 +306,12 @@ pub fn state_dir(config: &ekos_compiler_core::EkosConfig, cwd: &Path) -> PathBuf
     config.ekos_dir(cwd).join("lakehouse/docs")
 }
 
+/// The latest generation's record: the data-project layout's, else (a generation from before it)
+/// the estate's.
 pub fn read_record(config: &ekos_compiler_core::EkosConfig, cwd: &Path) -> Option<Value> {
-    std::fs::read_to_string(config.ekos_dir(cwd).join(ESTATE_RECORD))
-        .ok()
+    [ekos::commands::docs_project::RECORD, ESTATE_RECORD]
+        .iter()
+        .find_map(|r| std::fs::read_to_string(config.ekos_dir(cwd).join(r)).ok())
         .and_then(|t| serde_json::from_str(&t).ok())
 }
 
@@ -284,7 +339,11 @@ fn output_dir(ctx: &CommandContext<'_>, s: &DocsSettings) -> PathBuf {
 
 /// Whether the publisher can run: the interpreter and the modules its target needs.
 fn check(python: &str, target: Option<Target>) -> Value {
-    let modules = target.map(Target::modules).unwrap_or(&["yaml"]);
+    check_modules(python, target.map(Target::modules).unwrap_or(&["yaml"]))
+}
+
+/// Whether `python` runs and has `modules`.
+fn check_modules(python: &str, modules: &[&str]) -> Value {
     let code = format!(
         "import importlib.util,sys; m=[x for x in {:?} if importlib.util.find_spec(x) is None]; \
          print(sys.version.split()[0]); print(','.join(m))",
@@ -337,6 +396,102 @@ fn home_page(dir: &Path) -> String {
     body
 }
 
+/// The interpreter that runs lakehouse-docs: the `python` setting when given, else the first of
+/// `python3`, `python3.13`, `python3.12`, `python3.11` that has its modules.
+fn generator_python(s: &DocsSettings) -> Result<String, String> {
+    let candidates: Vec<String> = match &s.python {
+        Some(p) => vec![p.clone()],
+        None => ["python3", "python3.13", "python3.12", "python3.11"]
+            .iter()
+            .map(|p| p.to_string())
+            .collect(),
+    };
+    let mut why = Vec::new();
+    for p in candidates {
+        let r = check_modules(&p, GENERATOR_MODULES);
+        if r["ok"].as_bool() == Some(true) {
+            return Ok(p);
+        }
+        why.push(r["text"].as_str().unwrap_or("").to_string());
+    }
+    Err(format!(
+        "{} (lakehouse-docs needs Python 3.11+ with PyYAML and sqlglot; set `python` in \
+         [extensions.lakehouse.docs])",
+        why.join("; ")
+    ))
+}
+
+/// Run lakehouse-docs on the pipeline repository into `<state>/lakehouse/docs/staging`, for the
+/// composer. `None`, with the reason printed, when there is no pipeline yet or no interpreter for
+/// it: the documentation then covers the source only.
+fn stage_lakehouse_docs(
+    ctx: &CommandContext<'_>,
+    settings: &crate::settings::Settings,
+    s: &DocsSettings,
+    dir: &Path,
+) -> anyhow::Result<Option<PathBuf>> {
+    let pipeline = crate::pipeline_dir(settings, ctx);
+    if !pipeline.join("lakehouse.lock.json").is_file() {
+        println!(
+            "no pipeline repository at {} yet: the documentation covers the source",
+            pipeline.display()
+        );
+        return Ok(None);
+    }
+    let python = match generator_python(s) {
+        Ok(p) => p,
+        Err(why) => {
+            eprintln!(
+                "warning: lakehouse-docs cannot run: {why}. The documentation covers the source."
+            );
+            return Ok(None);
+        }
+    };
+    let package = dir.join("generator").join("lakehouse_docs");
+    std::fs::create_dir_all(&package)?;
+    for (name, text) in GENERATOR {
+        std::fs::write(package.join(name), text)?;
+    }
+    let staging = dir.join("staging");
+    let project = ctx
+        .config
+        .location
+        .as_ref()
+        .map(|l| l.dir())
+        .unwrap_or_else(|| ctx.cwd.to_path_buf());
+    let mut args = vec![
+        "-m".to_string(),
+        "lakehouse_docs".into(),
+        "generate".into(),
+        "--project".into(),
+        project.display().to_string(),
+        "--pipeline".into(),
+        pipeline.display().to_string(),
+        "--out".into(),
+        staging.display().to_string(),
+    ];
+    // `lakehouse_docs collect` writes run evidence beside the pipeline's own docs.
+    let evidence = pipeline.join("docs").join("_evidence");
+    if evidence.is_dir() {
+        args.extend(["--evidence".into(), evidence.display().to_string()]);
+    }
+    let o = std::process::Command::new(&python)
+        .args(&args)
+        .env("PYTHONPATH", dir.join("generator"))
+        .output()?;
+    eprint!("{}", String::from_utf8_lossy(&o.stderr));
+    anyhow::ensure!(
+        o.status.success(),
+        "lakehouse-docs failed ({python}): {}",
+        String::from_utf8_lossy(&o.stderr)
+            .lines()
+            .last()
+            .unwrap_or("")
+    );
+    print!("lakehouse-docs: {}", String::from_utf8_lossy(&o.stdout));
+    Ok(Some(staging))
+}
+
 /// `lakehouse docs show|generate|publish`.
 pub fn cmd(
     ctx: &CommandContext<'_>,
@@ -385,6 +540,9 @@ pub fn cmd(
                     "published": line(&published),
                     "dry_run": line(&dry),
                     "publisher": ready["text"],
+                    "generator": generator_python(&s)
+                        .map(|p| format!("lakehouse-docs runs with {p}"))
+                        .unwrap_or_else(|why| why),
                 },
                 "home": home_page(&out),
             });
@@ -405,7 +563,14 @@ pub fn cmd(
         }
         Some(("generate", _)) => {
             let out = output_dir(ctx, &s);
-            ekos::commands::docs_estate::generate(ctx.config, ctx.cwd, &out)
+            let level =
+                ekos::commands::docs_project::Level::parse(s.profile.as_deref().unwrap_or("auto"))
+                    .map_err(anyhow::Error::msg)?;
+            let includes: Vec<(String, PathBuf)> = stage_lakehouse_docs(ctx, &settings, &s, &dir)?
+                .map(|staged| ("lakehouse-docs".to_string(), staged))
+                .into_iter()
+                .collect();
+            ekos::commands::docs_project::generate(ctx.config, ctx.cwd, &out, level, &includes)
         }
         Some(("publish", m)) => {
             let dry_run = m.get_flag("dry-run");
@@ -576,12 +741,30 @@ mod tests {
     }
 
     #[test]
+    fn the_compiled_in_generator_is_the_whole_lakehouse_docs_package() {
+        let dir =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/lakehouse-docs/lakehouse_docs");
+        let mut on_disk: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| n.ends_with(".py"))
+            .collect();
+        on_disk.sort();
+        let mut compiled: Vec<String> = GENERATOR.iter().map(|(n, _)| n.to_string()).collect();
+        compiled.sort();
+        assert_eq!(compiled, on_disk, "add the new module to GENERATOR");
+    }
+
+    #[test]
     fn the_settings_table_reads_and_refuses_unknown_keys() {
         let s: DocsSettings =
             toml::from_str("target = \"azure-devops\"\norg-url = \"https://dev.azure.com/x\"")
                 .unwrap();
         assert_eq!(s.target, Some(Target::AzureDevops));
         assert!(toml::from_str::<DocsSettings>("token = \"x\"").is_err());
+        let s: DocsSettings = toml::from_str("profile = \"should\"").unwrap();
+        assert_eq!(s.profile.as_deref(), Some("should"));
     }
 
     #[test]

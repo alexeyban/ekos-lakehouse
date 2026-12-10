@@ -213,7 +213,9 @@ class Site:
             ("Source catalog (Trino)", code(p.settings.get("source_catalog"))),
             ("Target catalog (Iceberg)", code(p.settings.get("target_catalog"))),
             ("Evidence collected", p.evidence.collected_at or "not collected"),
-            ("Generated", dt.date.today().isoformat()),
+            # The pipeline commit's date, not today: a rerun on the same commit and evidence is
+            # byte-identical (EKOS RFC 0292).
+            ("Pipeline commit date", p.commits[0].date if p.commits else "not a git repository"),
         ]
         body += "\n## Provenance\n\nEvery page is generated from the deployed plan (`lakehouse.lock.json`), the generated dbt project, mart descriptions, proposals, git history and collected run evidence. Edit only inside the marked manual sections — regeneration keeps them and replaces everything else.\n\n"
         body += table(["", ""], prov)

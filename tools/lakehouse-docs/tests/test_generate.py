@@ -115,6 +115,15 @@ def test_manual_sections_survive_and_reruns_are_noops(pipeline, tmp_path):
     assert res.written == []
 
 
+def test_no_page_carries_the_day_it_was_generated(docs):
+    # EKOS RFC 0292: the composed tree must be byte-identical on a rerun tomorrow, so the home
+    # shows the pipeline commit's date, never the day of the run (the fixture commits today, so
+    # the date itself proves nothing here).
+    home = (docs / "index.md").read_text()
+    assert "| Generated |" not in home
+    assert re.search(r"\| Pipeline commit date \| \d{4}-\d{2}-\d{2} \|", home), home
+
+
 def test_stale_generated_pages_are_removed_and_hand_pages_kept(pipeline, tmp_path):
     out = tmp_path / "d"
     generate(pipeline, out, FIX / "evidence", None)

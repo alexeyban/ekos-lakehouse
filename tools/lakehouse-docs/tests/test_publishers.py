@@ -3,6 +3,7 @@ and a local bare git repository standing in for a GitHub wiki."""
 
 import importlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -320,3 +321,47 @@ def test_github_wiki_flat_pages_sidebar_idempotent_prune(docs, tmp_path, monkeyp
     assert run(gh, args + ["--prune"], monkeypatch) == 0
     assert not any("public.city" in f for f in _ls(remote))
     assert "Home.md" in _ls(remote), "pages the tool did not write are never pruned"
+
+
+# ── EKOS RFC 0292: the composed tree ───────────────────────────────────────────────────────────
+
+COMPOSED = os.environ.get("EKOS_COMPOSED_DOCS")
+
+
+@pytest.mark.skipif(not COMPOSED, reason="set EKOS_COMPOSED_DOCS to a `--layout data-project` tree")
+def test_every_publisher_takes_a_composed_tree_unchanged(tmp_path, monkeypatch, ado_env, confluence_env):
+    # A copy: a publisher must not depend on anything outside the tree it is given.
+    docs = tmp_path / "composed"
+    shutil.copytree(COMPOSED, docs)
+    pages = len(list(docs.rglob("*.md")))
+
+    remote = _bare_wiki(tmp_path)
+    args = ["--docs", str(docs), "--remote", str(remote), "--prefix", "Project"]
+    assert run(gh, args, monkeypatch) == 0
+    assert len([f for f in _ls(remote) if f.startswith("Project")]) == pages
+    commits = len(_log(remote))
+    assert run(gh, args, monkeypatch) == 0
+    assert len(_log(remote)) == commits
+
+    importlib.reload(ado)
+    fake = FakeAzureWiki()
+    fake.pages["/Lakehouse"] = {"content": "", "etag": '"0"'}
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rs:
+        fake.register(rs)
+        a = ["--docs", str(docs), "--root-path", "/Lakehouse/Project"]
+        assert run(ado, a, monkeypatch) == 0
+        assert len([p for p in fake.pages if p.startswith("/Lakehouse/Project")]) >= pages
+        fake.calls.clear()
+        assert run(ado, a, monkeypatch) == 0
+        assert fake.calls == []
+
+    importlib.reload(cf)
+    fc = FakeConfluence()
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rs:
+        fc.register(rs)
+        c = ["--docs", str(docs), "--space", "DATA"]
+        assert run(cf, c, monkeypatch) == 0
+        assert len(fc.pages) >= pages
+        fc.calls.clear()
+        assert run(cf, c, monkeypatch) == 0
+        assert [x for x in fc.calls if not x.startswith("attach")] == []

@@ -417,13 +417,18 @@ The live suite is `EKOS_LH_DUCKDB_LIVE=1 cargo test -p ekos-lakehouse-ext --test
 
 ### Documentation (EKOS RFC 0230)
 
-Step 2 publishes the source-estate documentation EKOS generates from the ledger (EKOS RFC 0214):
+Step 2 publishes the project's documentation as one tree (EKOS RFC 0292, `ekos docs generate --layout data-project`):
+the source estate EKOS generates from the ledger (RFC 0214) under `source/`, and — once the pipeline repository
+exists — lakehouse-docs' pages for the target, lineage, quality, governance and operations, with a `coverage.md`
+that lists every standard deliverable as generated, partial, missing or for a person to write:
 
 ```toml
 [extensions.lakehouse.docs]
 target = "github"            # github | azure-devops | confluence
 repo = "owner/name"          # github: whose wiki; prefix = "…" shares one wiki; sidebar = "keep"
 # azure-devops: org-url, project, wiki, root-path · confluence: space, parent-id, title-prefix
+# profile = "auto"           # auto | must | should | enterprise (EKOS RFC 0292)
+# python = "python3.12"      # runs lakehouse-docs and the publishers
 ```
 
 ```bash
@@ -433,8 +438,12 @@ ekos-lakehouse lakehouse docs publish            # GITHUB_TOKEN / AZDO_PAT / CON
 ekos-lakehouse lakehouse docs show
 ```
 
-The lakehouse-docs publishers are compiled into the binary and run with `python` (default `python3`, needs PyYAML;
-`requests` for Azure DevOps and Confluence, `markdown` for Confluence). Step 2 is done once the latest generation is
+lakehouse-docs and its publishers are compiled into the binary. `generate` runs lakehouse-docs on the pipeline
+repository into `<state>/lakehouse/docs/staging` (Python 3.11+ with PyYAML and sqlglot: `python` when set, else the
+first of `python3`, `python3.13`, `python3.12`, `python3.11` that has them) and composes it with the estate; with no
+pipeline yet, or no such interpreter, it says so and the tree covers the source. Pages the earlier estate-only step
+left in the directory are removed. The publishers need PyYAML, `requests` for Azure DevOps and Confluence, and
+`markdown` for Confluence. Step 2 is done once the latest generation is
 published; the console's **Documentation** page has Generate, Preview publish and Publish.
 
 ### Run logs and the demo book (EKOS RFC 0218)
@@ -442,7 +451,7 @@ published; the console's **Documentation** page has Generate, Preview publish an
 Every `lakehouse` command that changes something writes an EKOS run log (`<state>/runs/`, or the console run's
 events) with its own stage lines — a requirement resolved or approved, an extraction change, a mart merged, a build
 launched, each measure's two totals — and the model calls it made. Step 2 on the bar reads the latest
-`ekos docs generate --layout estate` run.
+`--layout data-project` generation (or, before one, the latest `--layout estate` run).
 
 [`tools/demo-book`](tools/demo-book/README.md) walks the console through the seven steps and renders a book from what
 it saw: per step the screen, the run log behind it and the numbers, with the narration a person wrote kept in manual
