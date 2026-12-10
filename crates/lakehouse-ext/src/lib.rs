@@ -731,6 +731,31 @@ impl EkosExtension for LakehouseExtension {
                                 .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
                         )
                         .subcommand(
+                            clap::Command::new("repo")
+                                .about("Write the pipeline repository `verify` checks: the translation made with a sandbox run's catalog, with the bronze lock, Dagster definitions and silver dbt project of its sources (EKOS RFC 0291)")
+                                .arg(clap::Arg::new("package").required(true).help("The package's name (see `pentaho scan`)"))
+                                .arg(clap::Arg::new("run").long("run").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox runner's output directory"))
+                                .arg(clap::Arg::new("out").long("out").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("A new directory for the repository")),
+                        )
+                        .subcommand(
+                            clap::Command::new("land")
+                                .about("Land a sandbox run's inputs into the lakehouse, each replaced: source tables under their silver models' names, files as pentaho_files tables (EKOS RFC 0291)")
+                                .arg(clap::Arg::new("package").required(true).help("The package's name (see `pentaho scan`)"))
+                                .arg(clap::Arg::new("run").long("run").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox runner's output directory"))
+                                .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").required(true).help("The lakehouse's Trino"))
+                                .arg(clap::Arg::new("catalog").long("catalog").value_name("NAME").default_value("iceberg").help("The catalog dbt writes to"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
+                            clap::Command::new("check-built")
+                                .about("Compare the tables dbt built in the lakehouse with the tables Kettle left in a sandbox run (EKOS RFC 0291); nothing is built")
+                                .arg(clap::Arg::new("package").required(true).help("The package's name (see `pentaho scan`)"))
+                                .arg(clap::Arg::new("run").long("run").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox runner's output directory"))
+                                .arg(clap::Arg::new("trino-url").long("trino-url").value_name("URL").required(true).help("The lakehouse's Trino"))
+                                .arg(clap::Arg::new("catalog").long("catalog").value_name("NAME").default_value("iceberg").help("The catalog dbt writes to"))
+                                .arg(clap::Arg::new("json").long("json").action(clap::ArgAction::SetTrue).help("Machine-readable output")),
+                        )
+                        .subcommand(
                             clap::Command::new("gen-inputs")
                                 .about("Write a package's input files and source table rows from rows generated from its IR (EKOS RFC 0281/0282)")
                                 .arg(clap::Arg::new("package").required(true).help("The package's name"))
@@ -1528,6 +1553,12 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse pentaho verify", Class::External, false),
             // Reads the package (redacted) and writes generated files where it is told.
             ("lakehouse pentaho gen-inputs", Class::Local, false),
+            // EKOS RFC 0291: reads the package and a sandbox run, writes a repository where told.
+            ("lakehouse pentaho repo", Class::Local, false),
+            // EKOS RFC 0291: writes the run's inputs into the lakehouse through its Trino.
+            ("lakehouse pentaho land", Class::External, false),
+            // EKOS RFC 0291: reads the lakehouse through its Trino and a sandbox run.
+            ("lakehouse pentaho check-built", Class::External, false),
             // Reads the package (redacted); prints.
             ("lakehouse pentaho plan-verify", Class::Read, false),
             // EKOS RFC 0268: reads the project's own source files (redacted), nothing else.
@@ -2153,6 +2184,34 @@ impl EkosExtension for LakehouseExtension {
                             mutants: !m.get_flag("no-mutants"),
                         };
                         tokio::task::block_in_place(|| pentaho_verify::verify(&settings, ctx, &o))
+                    }
+                    Some(("repo", m)) => pentaho_verify::repo(
+                        &settings,
+                        ctx,
+                        m.get_one::<String>("package").expect("required"),
+                        &ctx.invoked_from
+                            .join(m.get_one::<std::path::PathBuf>("run").expect("required")),
+                        &ctx.invoked_from
+                            .join(m.get_one::<std::path::PathBuf>("out").expect("required")),
+                    ),
+                    Some((cmd @ ("land" | "check-built"), m)) => {
+                        let o = pentaho_verify::LakehouseOptions {
+                            package: m.get_one::<String>("package").expect("required").clone(),
+                            run: ctx
+                                .invoked_from
+                                .join(m.get_one::<std::path::PathBuf>("run").expect("required")),
+                            trino_url: m.get_one::<String>("trino-url").expect("required").clone(),
+                            catalog: m.get_one::<String>("catalog").expect("default").clone(),
+                            json: m.get_flag("json"),
+                        };
+                        // A blocking Trino client: off the async runtime, as `verify` does.
+                        tokio::task::block_in_place(|| {
+                            if cmd == "land" {
+                                pentaho_verify::land(&settings, ctx, &o)
+                            } else {
+                                pentaho_verify::check_built(&settings, ctx, &o)
+                            }
+                        })
                     }
                     Some(("gen-inputs", m)) => pentaho_verify::gen_inputs(
                         &settings,

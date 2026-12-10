@@ -777,9 +777,30 @@ pub fn compare_built(
         .collect();
     let dumps = last_dumps(rd.out_dir, run)?
         .ok_or_else(|| anyhow::anyhow!("the run has no dumps for {run}"))?;
+    // A target dbt did not build (its build failed, or an upstream one did) is not verified,
+    // with why; the rest are compared (EKOS RFC 0291: a Pentaho package builds only in part).
+    let not_built: BTreeMap<String, String> = h
+        .targets
+        .iter()
+        .filter(|t| t.enabled)
+        .filter_map(|t| {
+            let loc = locations.get(&t.model)?;
+            h.run(&format!("SELECT * FROM {} WHERE false", h.table(loc)))
+                .err()
+                .map(|e| {
+                    (
+                        t.model.clone(),
+                        format!(
+                            "dbt did not build it in the lakehouse ({})",
+                            short_error(&e)
+                        ),
+                    )
+                })
+        })
+        .collect();
     let (checks, control_rows) = h.compare(
         &locations,
-        &BTreeMap::new(),
+        &not_built,
         &dumps,
         &rd.jobs_ran(run),
         &rd.job_errors(run),
@@ -1055,8 +1076,23 @@ pub fn read_reasons(path: &Path) -> anyhow::Result<BTreeMap<String, String>> {
     }
 }
 
+/// The first line of an engine error, without the query id Trino puts in front.
+fn short_error(e: &str) -> String {
+    let line = e.lines().next().unwrap_or_default();
+    let line = line.strip_prefix("Trino query failed: ").unwrap_or(line);
+    line.chars().take(160).collect()
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_engine_error_is_shortened_to_its_first_line() {
+        assert_eq!(
+            super::short_error("Trino query failed: TABLE_NOT_FOUND: no table\nat …"),
+            "TABLE_NOT_FOUND: no table"
+        );
+    }
+
     use super::*;
 
     #[test]

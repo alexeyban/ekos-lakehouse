@@ -96,6 +96,31 @@ What cannot be created is reported, not invented:
 
 `scripts/pentaho-sandbox/ccafs.json` is the worked example.
 
+## Built by dbt on Iceberg (EKOS RFC 0291)
+
+`verify` builds every model itself in Trino's memory catalog. To check the pipeline repository you
+would deploy — dbt building it on Iceberg, through Dagster — use the same sandbox run:
+
+```bash
+ekos-lakehouse lakehouse pentaho repo <package> --run runs/r-1 --out repo        # what verify checks
+ekos-lakehouse lakehouse pentaho land <package> --run runs/r-1 --trino-url http://127.0.0.1:58080
+# Dagster materialises the package's models: dbt build with dbt-trino on Iceberg
+ekos-lakehouse lakehouse pentaho check-built <package> --run runs/r-1 --trino-url http://127.0.0.1:58080
+```
+
+- **`repo`** writes the translation made with the run's catalog (each source column with the legacy
+  database's type, a `SELECT *` source with every column), with the bronze lock, the Dagster
+  definitions and the silver dbt project of its sources.
+- **`land`** puts the run's source tables under their silver models' names and its files into
+  `pentaho_files`, each replaced: the lakehouse then holds what Kettle read.
+- **`check-built`** compares each table dbt built with the run's dump, as `verify` does (equal,
+  differs, order-dependent); a table dbt did not build is "not verified" with the engine's reason. The
+  report is written to `<state>/lakehouse/pentaho/<package>.built.json`.
+
+`scripts/etl-orchestration/ccafs-iceberg.sh <workspace> <package> <run> <work-dir>` runs all four steps
+on the lakehouse stack (`deploy/docker-compose.lakehouse.yml`, and the Dagster image built from
+`deploy/dagster`). On CCAFS it gives, table by table, the result of `verify`.
+
 ## Probes: one step's rows (EKOS RFC 0286)
 
 A step whose rows reach no table — the sample transformations end in a Dummy step — can still be

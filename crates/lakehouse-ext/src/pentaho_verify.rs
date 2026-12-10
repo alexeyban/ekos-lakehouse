@@ -898,30 +898,40 @@ fn coverage(out_dir: &Path, run: &str, transformations: &BTreeSet<String>) -> se
     })
 }
 
-/// `lakehouse pentaho verify <package> --run <dir>`.
-pub fn verify(
+/// What `verify`, `repo`, `land` and `check-built` read from one sandbox run (EKOS RFC 0291): the
+/// run's manifest and plan, the package translated with the run's catalog and probes, and the
+/// nodes and targets, with each plan source a model writes read from the run's table instead.
+pub struct RunSetup {
+    pub out_dir: PathBuf,
+    pub manifest: serde_json::Value,
+    pub plan_doc: serde_json::Value,
+    pub package_dir: PathBuf,
+    pub p: Prepared,
+    pub nodes: Vec<vr::Node>,
+    pub targets: Vec<vr::Target>,
+    pub surrogates: BTreeSet<String>,
+    pub taken_over: Vec<String>,
+}
+
+pub fn run_setup(
     settings: &Settings,
     ctx: &CommandContext<'_>,
-    o: &VerifyOptions,
-) -> anyhow::Result<()> {
-    let out_dir = o.run.join("out");
+    package: &str,
+    run: &Path,
+) -> anyhow::Result<RunSetup> {
+    let out_dir = run.join("out");
     let manifest: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(out_dir.join("manifest.json"))?)?;
     let plan_doc: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(o.run.join("plan.json"))?)?;
+        serde_json::from_str(&std::fs::read_to_string(run.join("plan.json"))?)?;
     // EKOS RFC 0286: the steps the run probed get a probe model each, compared like a target.
     let probes: Vec<ekos_lakehouse_pentaho_dbt::Probe> =
         serde_json::from_value(plan_doc["probes"].clone()).unwrap_or_default();
-    let run_catalog: Option<BTreeMap<String, Vec<(String, String)>>> = std::fs::read_to_string(
-        o.run
-            .join("out")
-            .join("sources")
-            .join("r1")
-            .join("catalog.json"),
-    )
-    .ok()
-    .and_then(|t| serde_json::from_str(&t).ok());
-    let (package_dir, p) = prepare_with(settings, ctx, &o.package, &probes, run_catalog.as_ref())?;
+    let run_catalog: Option<BTreeMap<String, Vec<(String, String)>>> =
+        std::fs::read_to_string(out_dir.join("sources").join("r1").join("catalog.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok());
+    let (package_dir, p) = prepare_with(settings, ctx, package, &probes, run_catalog.as_ref())?;
     let (mut nodes, mut targets, surrogates) = pentaho_nodes(&p.translation);
     // A plan source that a model writes (the run starts after that model's transformation):
     // the model reads the run's table instead, and is not itself compared.
@@ -951,6 +961,58 @@ pub fn verify(
                 .into();
         taken_over.push(key.clone());
     }
+    Ok(RunSetup {
+        out_dir,
+        manifest,
+        plan_doc,
+        package_dir,
+        p,
+        nodes,
+        targets,
+        surrogates,
+        taken_over,
+    })
+}
+
+impl RunSetup {
+    fn data(&self) -> ekos_lakehouse_etl_verify::DataOrigin {
+        match self.plan_doc["data"].as_str() {
+            Some("generated") => ekos_lakehouse_etl_verify::DataOrigin::Generated,
+            Some("sample") => ekos_lakehouse_etl_verify::DataOrigin::Sample,
+            _ => ekos_lakehouse_etl_verify::DataOrigin::Own,
+        }
+    }
+
+    fn lander(&self) -> PentahoLander<'_> {
+        PentahoLander {
+            files: &self.p.files,
+            union: &self.p.union,
+            variables: plan_variables(&self.plan_doc),
+            sources: self.out_dir.join("sources"),
+            dumps: self.out_dir.join("dumps"),
+            package: self.package_dir.clone(),
+            taken_over: self.taken_over.clone(),
+        }
+    }
+}
+
+/// `lakehouse pentaho verify <package> --run <dir>`.
+pub fn verify(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    o: &VerifyOptions,
+) -> anyhow::Result<()> {
+    let su = run_setup(settings, ctx, &o.package, &o.run)?;
+    let RunSetup {
+        out_dir,
+        manifest,
+        plan_doc,
+        p,
+        nodes,
+        targets,
+        surrogates,
+        ..
+    } = &su;
     let client = ekos_lakehouse_trino::Client::new(ekos_lakehouse_trino::Connection {
         base_url: o.trino_url.clone(),
         user: "ekos".into(),
@@ -978,31 +1040,18 @@ pub fn verify(
     let prefix = format!("v{id}_");
     let pkg = ekos_lakehouse_pentaho_dbt::slug(&o.package);
     let reasons = vr::read_reasons(&state_dir(ctx).join(format!("{pkg}.mutation-reasons.json")))?;
-    let data = match plan_doc["data"].as_str() {
-        Some("generated") => ekos_lakehouse_etl_verify::DataOrigin::Generated,
-        Some("sample") => ekos_lakehouse_etl_verify::DataOrigin::Sample,
-        _ => ekos_lakehouse_etl_verify::DataOrigin::Own,
-    };
     let checking = vr::Checking {
         tolerance: &o.tolerance,
         reasons: &reasons,
         mutants: o.mutants,
-        data,
+        data: su.data(),
     };
-    let lander = PentahoLander {
-        files: &p.files,
-        union: &p.union,
-        variables: plan_variables(&plan_doc),
-        sources: out_dir.join("sources"),
-        dumps: out_dir.join("dumps"),
-        package: package_dir,
-        taken_over,
-    };
+    let lander = su.lander();
     let outputs = std::cell::RefCell::new(BTreeMap::new());
     let h = vr::Harness {
-        nodes: &nodes,
-        targets: &targets,
-        surrogates: &surrogates,
+        nodes,
+        targets,
+        surrogates,
         files_source: "pentaho_files",
         plan: &p.union,
         exec: &exec,
@@ -1014,9 +1063,9 @@ pub fn verify(
     };
     let rd = vr::RunDir {
         run: &o.run,
-        out_dir: &out_dir,
-        manifest: &manifest,
-        plan_doc: &plan_doc,
+        out_dir,
+        manifest,
+        plan_doc,
         legacy_dir: &|to: &str| to.to_string(),
         project: &p.translation.report.package,
         scope_one: "one Kettle run from the loaded sources against each model's first build; incremental runs are not compared",
@@ -1026,7 +1075,7 @@ pub fn verify(
     vr::drop_schemas(&client, &created);
     let mut report = result?;
     let transformations: BTreeSet<String> = targets.iter().flat_map(|t| t.jobs.clone()).collect();
-    report["coverage"] = coverage(&out_dir, "r1", &transformations);
+    report["coverage"] = coverage(out_dir, "r1", &transformations);
     report["pdi"] = manifest["pdi"].clone();
     let dir = state_dir(ctx);
     std::fs::create_dir_all(&dir)?;
@@ -1064,6 +1113,201 @@ pub fn verify(
         }
     }
     Ok(())
+}
+
+/// `lakehouse pentaho repo <package> --run <dir> --out <dir>` (EKOS RFC 0291): the pipeline
+/// repository `verify` checks — the translation made with the run's catalog and probes, with the
+/// bronze lock, Dagster definitions and silver dbt project of its sources.
+pub fn repo(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    package: &str,
+    run: &Path,
+    out: &Path,
+) -> anyhow::Result<()> {
+    if out.exists() {
+        anyhow::bail!("{} exists: give a new directory", out.display());
+    }
+    let su = run_setup(settings, ctx, package, run)?;
+    let files = repo_files(&su.p);
+    for (path, text) in &files {
+        let rel = Path::new(path);
+        if rel.is_absolute()
+            || rel
+                .components()
+                .any(|c| matches!(c, std::path::Component::ParentDir))
+        {
+            anyhow::bail!("`{path}` leaves the repository");
+        }
+        let f = out.join(rel);
+        if let Some(parent) = f.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(f, text)?;
+    }
+    let enabled = su.nodes.iter().filter(|n| n.enabled).count();
+    println!(
+        "{}: {} files, {} models enabled of {} (translated with the run's catalog)",
+        out.display(),
+        files.len(),
+        enabled,
+        su.nodes.len()
+    );
+    Ok(())
+}
+
+/// The repository's files: bronze's (the lock, the Dagster definitions), the silver dbt project of
+/// the synthetic sources, then the translation (its orchestration manifest and `dagster/etl.py`).
+fn repo_files(p: &Prepared) -> BTreeMap<String, String> {
+    let mut files = ekos_lakehouse_bronze::render::files(&p.union);
+    let (silver, _) =
+        ekos_lakehouse_silver::files(&p.union, &ekos_lakehouse_silver::SilverSettings::default());
+    files.extend(silver);
+    files.extend(p.translation.files.clone());
+    files
+}
+
+/// Options of `lakehouse pentaho land` and `check-built`.
+pub struct LakehouseOptions {
+    pub package: String,
+    pub run: PathBuf,
+    pub trino_url: String,
+    /// The Iceberg catalog the pipeline's dbt profile writes to.
+    pub catalog: String,
+    pub json: bool,
+}
+
+/// `lakehouse pentaho land` (EKOS RFC 0291): the run's inputs into the lakehouse, each replaced —
+/// the source tables from the run's dump under their silver models' names, the files as
+/// `pentaho_files` tables — with `verify`'s lander.
+pub fn land(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    o: &LakehouseOptions,
+) -> anyhow::Result<()> {
+    let su = run_setup(settings, ctx, &o.package, &o.run)?;
+    in_lakehouse(&su, o, |h, rd| {
+        let mut schemas: BTreeSet<String> =
+            su.p.union
+                .tables
+                .iter()
+                .map(ekos_lakehouse_silver::silver_schema)
+                .collect();
+        schemas.insert("pentaho_files".into());
+        schemas.insert("run_sources".into());
+        for sc in &schemas {
+            h.run(&format!("CREATE SCHEMA IF NOT EXISTS {}", (h.schema)(sc)))
+                .map_err(|e| anyhow::anyhow!("Trino: {e}"))?;
+        }
+        // Run 1's inputs, each table replaced (the lander's `replace` means run 2's inputs).
+        let lander = su.lander();
+        let mut landed = lander.land_files(h, &vr::run_inputs(rd, "r1"), true)?;
+        landed.extend(lander.land_tables(h, "r1", true)?);
+        if o.json {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&json!({ "landed": landed }))?
+            );
+        } else {
+            for l in &landed {
+                println!(
+                    "{}: {}",
+                    l["source"].as_str().unwrap_or_default(),
+                    if l["landed"] == false {
+                        format!("not landed: {}", l["reason"].as_str().unwrap_or_default())
+                    } else {
+                        format!("{} row(s)", l["rows"])
+                    }
+                );
+            }
+        }
+        Ok(())
+    })
+}
+
+/// `lakehouse pentaho check-built` (EKOS RFC 0291): the tables dbt built in the lakehouse compared
+/// with the tables the PDI run left. Nothing is built.
+pub fn check_built(
+    settings: &Settings,
+    ctx: &CommandContext<'_>,
+    o: &LakehouseOptions,
+) -> anyhow::Result<()> {
+    let su = run_setup(settings, ctx, &o.package, &o.run)?;
+    in_lakehouse(&su, o, |h, rd| {
+        let report = vr::compare_built(h, rd, "r1")?;
+        let pkg = ekos_lakehouse_pentaho_dbt::slug(&o.package);
+        let dir = state_dir(ctx);
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(
+            dir.join(format!("{pkg}.built.json")),
+            serde_json::to_string_pretty(&report)? + "\n",
+        )?;
+        if o.json {
+            println!("{}", serde_json::to_string_pretty(&report)?);
+        } else {
+            for m in report["models"].as_array().into_iter().flatten() {
+                println!(
+                    "{:<16} {} → {}",
+                    m["result"].as_str().unwrap_or_default(),
+                    m["model"].as_str().unwrap_or_default(),
+                    m["table"].as_str().unwrap_or_default()
+                );
+            }
+            println!("{}", report["summary"].as_str().unwrap_or_default());
+        }
+        Ok(())
+    })
+}
+
+/// A harness over the lakehouse's catalog (no prefix: the schemas dbt writes) for one run.
+fn in_lakehouse(
+    su: &RunSetup,
+    o: &LakehouseOptions,
+    f: impl FnOnce(&vr::Harness<'_>, &vr::RunDir<'_>) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let client = ekos_lakehouse_trino::Client::new(ekos_lakehouse_trino::Connection {
+        base_url: o.trino_url.clone(),
+        user: "ekos".into(),
+        catalog: None,
+        schema: None,
+    })?;
+    let catalog = o.catalog.clone();
+    let schema = |s: &str| format!("{}.{}", q(&catalog), q(s));
+    let exec = |sql: &str| client.execute(sql).map_err(|e| e.to_string());
+    let reasons = BTreeMap::new();
+    let tolerance = ekos_lakehouse_etl_verify::Tolerance::default();
+    let checking = vr::Checking {
+        tolerance: &tolerance,
+        reasons: &reasons,
+        mutants: false,
+        data: su.data(),
+    };
+    let lander = su.lander();
+    let outputs = std::cell::RefCell::new(BTreeMap::new());
+    let h = vr::Harness {
+        nodes: &su.nodes,
+        targets: &su.targets,
+        surrogates: &su.surrogates,
+        files_source: "pentaho_files",
+        plan: &su.p.union,
+        exec: &exec,
+        schema: &schema,
+        prefix: "",
+        checking: &checking,
+        lander: &lander,
+        outputs: &outputs,
+    };
+    let rd = vr::RunDir {
+        run: &o.run,
+        out_dir: &su.out_dir,
+        manifest: &su.manifest,
+        plan_doc: &su.plan_doc,
+        legacy_dir: &|to: &str| to.to_string(),
+        project: &su.p.translation.report.package,
+        scope_one: "",
+        scope_two: "",
+    };
+    f(&h, &rd)
 }
 
 /// Options of `lakehouse pentaho gen-inputs`.
