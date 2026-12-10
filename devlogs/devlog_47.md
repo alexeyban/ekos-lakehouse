@@ -83,3 +83,18 @@ The translator did not change, so no corpus scoreboard run was needed.
 | `scripts/etl-orchestration/ccafs-iceberg.sh` | new |
 | `docs/pentaho-verify.md` | section "Built by dbt on Iceberg" |
 | `devlogs/devlog_47.md` | this |
+
+---
+
+## Addendum — found recording the CCAFS demo (same day)
+
+The narrated demo (a fresh workspace, a fresh sandbox run, then the Iceberg chain) reproduced every number above.
+It also found two defects, both fixed here:
+
+| Defect | Fix |
+|---|---|
+| `ccafs-iceberg.sh` found its repository through `dirname $0`. Called through a symlink to `scripts/`, that was the caller's directory, so the binary was not found | `readlink -f "$0"` |
+| The evidence pack recorded the lakehouse commit of an earlier build (`2b2d50b` for a binary built at `e99182e`). `build.rs` re-ran only when `.git/HEAD` changed, and a commit on the same branch does not change it | also watch `.git/refs/heads` and `.git/packed-refs` |
+
+Known and not fixed here, in core EKOS: two recovered Kettle source names keep a trailing `;` from the step's SQL
+(`results_dashboard_powb_milestones_info;`), so name-based lineage linking finds no table for them.

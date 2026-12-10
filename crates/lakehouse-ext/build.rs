@@ -35,5 +35,10 @@ fn main() {
     println!("cargo:rustc-env=EKOS_LH_EKOS_REV={ekos_rev}");
     println!("cargo:rustc-env=EKOS_LH_COMMIT={commit}");
     println!("cargo:rerun-if-changed=../../Cargo.lock");
+    // `.git/HEAD` names the branch and does not change when a commit moves it: the branch refs
+    // (a directory, scanned for any change) and `packed-refs` do. Without them a binary built
+    // after a commit kept an earlier build's commit (found recording the CCAFS demo).
     println!("cargo:rerun-if-changed=../../.git/HEAD");
+    println!("cargo:rerun-if-changed=../../.git/refs/heads");
+    println!("cargo:rerun-if-changed=../../.git/packed-refs");
 }
