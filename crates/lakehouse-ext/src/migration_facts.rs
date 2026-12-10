@@ -131,6 +131,9 @@ pub fn sanitized_check(m: &Value) -> Value {
         "excluded",
         "tolerance_applied",
         "mutation",
+        // EKOS RFC 0289: how many keys, and which columns, no stated order decides.
+        "undecided_keys",
+        "order_columns",
     ] {
         if let Some(v) = m.get(k) {
             out.insert(k.into(), v.clone());

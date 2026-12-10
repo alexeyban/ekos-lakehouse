@@ -364,3 +364,185 @@ fn a_sql_server_connection_bound_by_name_is_translated_and_rewritten() {
         t.report.questions
     );
 }
+
+/// EKOS RFC 0289: one type 1 dimension behind `upstream` (steps ending in a step named `last`).
+fn dimension_behind(
+    upstream: &str,
+    hops: &[(&str, &str)],
+) -> ekos_lakehouse_pentaho_dbt::Translation {
+    let mut all: Vec<(&str, &str)> = hops.to_vec();
+    all.push(("last", "dim"));
+    let body = format!(
+        r#"{upstream}
+           <step><name>dim</name><type>DimensionLookup</type><connection>dwh</connection><table>dim_customer</table><update>Y</update>
+             <fields><key><name>customer_id</name><lookup>customer_id</lookup></key><date><name/><from>date_from</from><to>date_to</to></date>
+               <field><name>city</name><lookup>city</lookup><update>Update</update></field>
+               <return><name>customer_tk</name><version>version</version></return></fields></step>"#
+    );
+    let p = read_package(
+        &[SourceFile {
+            path: "etl/dim_customer.ktr".into(),
+            text: ktr("dim_customer", &body, &all),
+        }],
+        &[],
+    );
+    translate(
+        &p,
+        &shop(),
+        &Settings {
+            package: "shop".into(),
+            source_database: Some("shop".into()),
+            ..Default::default()
+        },
+    )
+}
+
+fn arrival_of(
+    t: &ekos_lakehouse_pentaho_dbt::Translation,
+) -> ekos_lakehouse_pentaho_dbt::arrival::ArrivalReport {
+    t.report
+        .models
+        .iter()
+        .find(|m| m.name == "gold__dim_customer")
+        .and_then(|m| m.arrival.clone())
+        .expect("the dimension's arrival")
+}
+
+const RENAMED: &str = r#"<step><name>last</name><type>SelectValues</type><fields><field><name>id</name><rename>customer_id</rename></field><field><name>city</name></field></fields></step>"#;
+
+#[test]
+fn a_repeated_key_with_no_stated_order_keeps_one_row_and_says_why() {
+    let t = dimension_behind(
+        &format!(
+            "<step><name>customers</name><type>TableInput</type><connection>src</connection><sql>SELECT id, city FROM customers</sql></step>{RENAMED}"
+        ),
+        &[("customers", "last")],
+    );
+    let a = arrival_of(&t);
+    assert!(a.order.is_empty());
+    assert!(a.source.contains("states no order"), "{}", a.source);
+    assert_eq!(a.keys, vec!["customer_id"]);
+    assert_eq!(a.columns, vec!["city"]);
+    assert_eq!(a.stage, "pentaho__shop__dim_customer_stage");
+    let snap = &t.files["dbt/snapshots/pentaho/shop/pentaho__shop__dim_customer_snapshot.sql"];
+    assert!(
+        snap.contains("row_number() OVER (PARTITION BY \"customer_id\" ORDER BY \"city\" ASC NULLS FIRST) AS ekos_arrival")
+            && snap.contains("WHERE ekos_arrival = 1"),
+        "{snap}"
+    );
+    let gold = &t.files["dbt/models/gold/pentaho/shop/gold__dim_customer.sql"];
+    assert!(gold.contains("ON c.ekos_key = s.ekos_key"), "{gold}");
+    // Kettle's unknown member comes with the first row, so an empty load has none.
+    assert!(
+        gold.contains(
+            "WHERE EXISTS (SELECT 1 FROM {{ ref('pentaho__shop__dim_customer_stage') }})"
+        ),
+        "{gold}"
+    );
+    // A null key never matches in Kettle: every such row is kept, with a key of its own.
+    assert!(
+        snap.contains("WHERE ekos_arrival = 1 OR \"customer_id\" IS NULL"),
+        "{snap}"
+    );
+    assert!(
+        snap.contains("CASE WHEN \"customer_id\" IS NULL THEN '-' ELSE '+' || CAST(\"customer_id\" AS varchar) END || CASE WHEN \"customer_id\" IS NULL THEN '#' || CAST(ekos_arrival AS varchar) ELSE '' END AS ekos_key"),
+        "{snap}"
+    );
+    assert!(gold.contains("WHERE ekos_arrival = 1"), "{gold}");
+    // The translation disables a model that does not parse as Trino.
+    assert!(
+        t.report.models.iter().all(|m| m.enabled),
+        "{:?}",
+        t.report
+            .models
+            .iter()
+            .map(|m| (&m.name, &m.gaps))
+            .collect::<Vec<_>>()
+    );
+    let stage = &t.files["dbt/models/gold/pentaho/shop/pentaho__shop__dim_customer_stage.sql"];
+    assert!(!stage.contains("ekos_order_"), "{stage}");
+}
+
+#[test]
+fn an_order_by_carried_through_a_rename_decides_the_last_repeat() {
+    let t = dimension_behind(
+        &format!(
+            "<step><name>customers</name><type>TableInput</type><connection>src</connection><sql>SELECT id, city FROM customers ORDER BY id</sql></step>{RENAMED}"
+        ),
+        &[("customers", "last")],
+    );
+    let a = arrival_of(&t);
+    // PostgreSQL sorts nulls last when ascending: reversed, they come first.
+    assert_eq!(a.order, vec!["\"ekos_order_1\" DESC NULLS FIRST"]);
+    assert!(
+        a.source.contains("ORDER BY of the step `customers`"),
+        "{}",
+        a.source
+    );
+    let stage = &t.files["dbt/models/gold/pentaho/shop/pentaho__shop__dim_customer_stage.sql"];
+    assert!(
+        stage.contains("\"customer_id\" AS \"ekos_order_1\""),
+        "{stage}"
+    );
+    let snap = &t.files["dbt/snapshots/pentaho/shop/pentaho__shop__dim_customer_snapshot.sql"];
+    assert!(
+        snap.contains("ORDER BY \"ekos_order_1\" DESC NULLS FIRST, \"city\" ASC NULLS FIRST"),
+        "{snap}"
+    );
+}
+
+#[test]
+fn a_sort_rows_step_decides_the_last_repeat_and_copies_undo_it() {
+    let sort = |copies: u32| {
+        format!(
+            r#"<step><name>customers</name><type>TableInput</type><connection>src</connection><sql>SELECT id AS customer_id, city FROM customers</sql></step>
+               <step><name>last</name><type>SortRows</type><copies>{copies}</copies><fields><field><name>city</name><ascending>N</ascending><case_sensitive>Y</case_sensitive></field></fields></step>"#
+        )
+    };
+    let a = arrival_of(&dimension_behind(&sort(1), &[("customers", "last")]));
+    // Descending with Kettle's nulls smallest: nulls arrive last, so reversed they come first.
+    assert_eq!(a.order, vec!["\"ekos_order_1\" ASC NULLS FIRST"]);
+    assert!(a.source.contains("Sort rows step `last`"), "{}", a.source);
+    let b = arrival_of(&dimension_behind(&sort(2), &[("customers", "last")]));
+    assert!(b.order.is_empty());
+    assert!(b.source.contains("runs in 2 copies"), "{}", b.source);
+}
+
+#[test]
+fn a_join_before_the_dimension_loses_the_order() {
+    let t = dimension_behind(
+        r#"<step><name>a</name><type>TableInput</type><connection>src</connection><sql>SELECT id AS customer_id FROM customers ORDER BY id</sql></step>
+           <step><name>b</name><type>TableInput</type><connection>src</connection><sql>SELECT id AS cid, city FROM customers ORDER BY id</sql></step>
+           <step><name>last</name><type>MergeJoin</type><join_type>INNER</join_type><step1>a</step1><step2>b</step2><keys_1><key>customer_id</key></keys_1><keys_2><key>cid</key></keys_2></step>"#,
+        &[("a", "last"), ("b", "last")],
+    );
+    let a = arrival_of(&t);
+    assert!(a.order.is_empty());
+    assert!(
+        a.source.contains("does not keep the order of its input"),
+        "{}",
+        a.source
+    );
+}
+
+#[test]
+fn only_a_dimension_records_an_arrival() {
+    let p = read_package(&package(), &[]);
+    let t = translate(
+        &p,
+        &shop(),
+        &Settings {
+            package: "shop etl".into(),
+            source_database: Some("shop".into()),
+            ..Default::default()
+        },
+    );
+    for m in &t.report.models {
+        assert_eq!(
+            m.arrival.is_some(),
+            m.name == "gold__dim_customer",
+            "{}",
+            m.name
+        );
+    }
+}

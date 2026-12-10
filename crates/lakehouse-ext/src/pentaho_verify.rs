@@ -264,6 +264,7 @@ pub fn pentaho_nodes(
                 // EKOS RFC 0286: a random column is left out, as a clock column is.
                 clock: random_columns(t, m),
                 sql,
+                arrival: m.arrival.clone(),
             }
         })
         .collect();
@@ -2007,6 +2008,7 @@ mod tests {
                 target: Some("dim".into()),
                 steps: vec![],
                 gaps: vec![],
+                arrival: None,
             });
         let (nodes, targets, surrogates) = pentaho_nodes(&t);
         assert_eq!(nodes.len(), 2);

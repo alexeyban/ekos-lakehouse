@@ -61,6 +61,9 @@ impl Report {
             count("not_verified"),
             self.control.word()
         );
+        if count("order_dependent") > 0 {
+            s.push_str(&format!("; {} order-dependent", count("order_dependent")));
+        }
         if let Some(sc) = &self.mutation_score {
             s.push_str("; ");
             s.push_str(&sc.summary());

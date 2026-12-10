@@ -16,7 +16,7 @@ pub mod report;
 
 pub use compare::{
     Basis, ColumnDiff, ColumnReport, CompareOptions, Comparison, Control, ModelCheck, Outcome, Row,
-    Tolerance, columns_to_compare, compare, compare_with, normalize,
+    Tolerance, Undecided, columns_to_compare, compare, compare_with, normalize,
 };
 pub use files::{
     FileSpec, date_only_columns, format_java_date, java_date, mask_matches, parse_file,

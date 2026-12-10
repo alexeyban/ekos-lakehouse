@@ -210,6 +210,21 @@ fn proof_status(results: &[&Value], second: &[&Value], control_ok: bool) -> (&'s
             "the planted-difference control did not pass".into(),
         );
     }
+    // EKOS RFC 0289: equal except where the data repeats a key and the transformation states no
+    // order that says which repeat Kettle kept: never proof.
+    let order_dependent = results
+        .iter()
+        .chain(second)
+        .filter(|r| s(&r["result"]) == "order_dependent")
+        .count();
+    if order_dependent > 0 {
+        return (
+            "not-proven",
+            format!(
+                "{order_dependent} table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
+            ),
+        );
+    }
     if unverified > 0 {
         return (
             "not-proven",
@@ -1019,6 +1034,7 @@ pub fn render_html(d: &Value) -> String {
                 let cls = match res {
                     "equal" => "proven",
                     "differs" => "not-migrated",
+                    // EKOS RFC 0289: order-dependent and not compared are both "not proven".
                     _ => "migrated-not-proven",
                 };
                 let rows_txt = if m["legacy_rows"].is_null() && m["rows"].is_null() {
@@ -1029,6 +1045,19 @@ pub fn render_html(d: &Value) -> String {
                     format!("{} / {}", m["legacy_rows"], m["dbt_rows"])
                 };
                 let mut detail = txt(&m["reason"]);
+                if res == "order_dependent" {
+                    detail = format!(
+                        "equal except for {} key(s) repeated in one load with no stated order; columns: {}",
+                        m["undecided_keys"],
+                        m["order_columns"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(txt)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    );
+                }
                 if res == "differs" {
                     detail = format!(
                         "only legacy {}, only dbt {}; columns: {}{}",
@@ -1302,6 +1331,21 @@ mod tests {
         let d = build(&[translation(), run("equal", true)], &input()).unwrap();
         assert_eq!(d["summary"]["proven"], 2);
         assert_eq!(d["inventory"]["third_party"][0]["type"], "tRESTClient");
+    }
+
+    /// EKOS RFC 0289: equal up to the arrival order of repeated keys is never proof.
+    #[test]
+    fn an_order_dependent_table_is_not_proof() {
+        let d = build(&[translation(), run("order_dependent", true)], &input()).unwrap();
+        assert_eq!(d["summary"]["proven"], 1);
+        let jb = d["verdicts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| s(&v["job"]) == "jB")
+            .unwrap();
+        assert_eq!(s(&jb["status"]), "migrated-not-proven");
+        assert!(s(&jb["why"]).contains("no stated order"), "{jb}");
     }
 
     #[test]

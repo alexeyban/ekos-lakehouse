@@ -10,7 +10,7 @@ the planted-difference control passed — see [the evidence pack guide](../evide
 |---|---|---|---|
 | [ovirt-dwh](ovirt-dwh/evidence.html) | [oVirt DWH](https://github.com/oVirt/ovirt-dwh) at `8c1478f`, Talend on PostgreSQL | Apache 2.0 | 0 of 16 jobs, each with why |
 | [pentaho-samples](pentaho-samples/evidence.html) | Kettle's samples in [pentaho-kettle](https://github.com/pentaho/pentaho-kettle) at `a53f75e`, Pentaho on files | Business Source License 1.1 | 11 of 127 transformations, through probes |
-| [ccafs-cgiar](ccafs-cgiar/evidence.html) | [CCAFS cgiar_result_dashboard](https://github.com/CCAFS/cgiar_result_dashboard) at `b723aae`, Pentaho on MySQL, 214 transformations | GPL 3 | 22 of 214 transformations |
+| [ccafs-cgiar](ccafs-cgiar/evidence.html) | [CCAFS cgiar_result_dashboard](https://github.com/CCAFS/cgiar_result_dashboard) at `b723aae`, Pentaho on MySQL, 214 transformations | GPL 3 | 23 of 214 transformations |
 
 The packs show no source text (they were written without `--with-source-text`): component and step names, the
 SQL EKOS generated, notes, counts and hashes.
@@ -58,7 +58,15 @@ rows for them, and ran all 194 transformations of the eleven cubes in a sandbox 
   - most call a stored function of MARLO's own database (`is_QA_ready`, `is_policy_excluded`,
     `clean_html_tags`, …), whose body is not in the repository;
   - the rest read what those did not write.
-- **Compared:** 22 tables are equal to the legacy run, and 18 differ.
-- **The differences:** 17 of them are one translator defect, found by this run. A Kettle dimension whose
-  fields are «Update» (overwritten in place) keeps one row per key, while the dbt snapshot it became versions
-  every row a repeated key brings. A follow-up in EKOS's TODO.
+- **Compared:** 23 tables are equal to the legacy run, 15 are order-dependent, and 2 differ.
+- **Order-dependent (EKOS RFC 0289):** a Kettle dimension whose fields are «Update» keeps one row per key, the
+  last repeat's, in the order rows arrive. These transformations read `select * from stg_…`, which states no
+  order, and the generated data repeats keys with different values. So which value Kettle kept is not
+  decided by the transformation. Each such table is equal everywhere else, and its repeated keys hold one of
+  the values a repeat had. The pack never counts it as proven.
+- **The 2 differences:**
+  - `dim_tags` is a type 2 dimension that gets several versions of one key in one load. A dbt snapshot sees
+    one state per build.
+  - `stg_trainees_2018_fact` is not yet explained.
+- **Found by this run, now fixed:** the first translation versioned every repeat of a key (146 rows where
+  Kettle wrote 3), gave a row with a null key no values, and added Kettle's unknown member to an empty load.

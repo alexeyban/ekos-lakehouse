@@ -34,9 +34,30 @@ ekos-lakehouse lakehouse pentaho verify <package> --run runs/r-1 --trino-url htt
   known traps such as `''` versus null). `drop_constraints` lets a generated trap reach the output
   instead of rolling a batch back; the constraints it drops are listed.
 - **The report** (`<state>/lakehouse/pentaho/<pkg>.verification.json`) gives per gold model
-  `equal`, `differs` (with the columns that differ and samples of each side) or `not verified`
-  with the reason; the comparer's control; the mutation score (wrong versions of each equal model
-  the data must tell apart); and the steps no row reached (Kettle's step metrics).
+  `equal`, `differs` (with the columns that differ and samples of each side), `order_dependent`
+  (below) or `not verified` with the reason; the comparer's control; the mutation score (wrong
+  versions of each equal model the data must tell apart); and the steps no row reached (Kettle's
+  step metrics).
+
+### A key repeated in one load (EKOS RFC 0289)
+
+Kettle's Dimension lookup/update reads rows in the order they arrive. A type 1 field («Update»,
+«Punch through») is overwritten by each repeat of its key, so the dimension keeps the **last**
+repeat's values. The translation does the same:
+- **One row per key.** It keeps one row per key, the last in the order the transformation states:
+  a Sort rows step, or the `ORDER BY` of the source query, carried through steps that keep the
+  order. A join, an aggregate, a union or a step run in several copies loses the order.
+- **No stated order.** The translation's report (`arrival` on the model) says why, and the model
+  picks a row by its values.
+- **Null keys.** A key that is null never matches in Kettle (its lookup uses `=`), so each such row
+  is a dimension row of its own, here too.
+- **Kettle's unknown member** (technical key 0) comes with the first row: an empty load writes none.
+
+`verify` then looks at the stage table: a key is **undecided** when the rows that could be last
+disagree on a type 1 column. If the tables are equal once an undecided key's value is accepted as
+any of its repeats' values, the result is `order_dependent`, never `equal`. A value no repeat had
+is still a difference. A type 2 field that changes between repeats in one load gets one version
+here, where Kettle writes one per change: that stays a difference.
 
 ## MySQL, and a project with no schema (EKOS RFC 0288)
 

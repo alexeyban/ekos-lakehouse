@@ -142,6 +142,7 @@ fn a_tolerance_is_explicit_counted_and_still_strict_at_a_boundary() {
         &CompareOptions {
             key: vec![],
             tolerance: tol.clone(),
+            ..Default::default()
         },
     )
     .unwrap();
@@ -157,6 +158,7 @@ fn a_tolerance_is_explicit_counted_and_still_strict_at_a_boundary() {
         &CompareOptions {
             key: vec![],
             tolerance: tol,
+            ..Default::default()
         },
     )
     .unwrap();
@@ -215,4 +217,70 @@ fn a_report_carries_its_control_tolerance_and_data() {
     assert_eq!(v["data"], "own");
     assert_eq!(v["tolerance_in_words"], "exact (after normalisation)");
     assert!(v.get("mutation_score").is_none());
+}
+
+/// EKOS RFC 0289: a key whose repeats the data does not order.
+fn undecided() -> ekos_lakehouse_etl_verify::Undecided {
+    let mut candidates = std::collections::BTreeMap::new();
+    candidates.insert(
+        vec![Some("0".to_string())],
+        vec![
+            vec![Some("A1".to_string())],
+            vec![Some("Ünïcødé ✓".to_string())],
+        ],
+    );
+    ekos_lakehouse_etl_verify::Undecided {
+        key: s(&["id"]),
+        columns: s(&["definition"]),
+        candidates,
+    }
+}
+
+#[test]
+fn an_undecided_key_holding_a_candidate_is_order_dependent_never_equal() {
+    let h = s(&["id", "definition"]);
+    let legacy = rows(&[&[Some("0"), Some("Ünïcødé ✓")], &[Some("1"), Some("x")]]);
+    let dbt = rows(&[&[Some("0"), Some("A1")], &[Some("1"), Some("x")]]);
+    let options = CompareOptions {
+        key: s(&["id"]),
+        undecided: Some(undecided()),
+        ..Default::default()
+    };
+    let c = compare_with(&h, (&h, &legacy), (&h, &dbt), &options).unwrap();
+    assert_eq!(
+        c.outcome,
+        Outcome::OrderDependent {
+            rows: 2,
+            undecided_keys: 1,
+            order_columns: s(&["definition"])
+        }
+    );
+    // Without the undecided keys the same rows differ.
+    let plain = compare_with(
+        &h,
+        (&h, &legacy),
+        (&h, &dbt),
+        &CompareOptions {
+            key: s(&["id"]),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(matches!(plain.outcome, Outcome::Differs { .. }));
+}
+
+#[test]
+fn a_value_no_repeat_had_still_differs_and_no_undecided_key_stays_equal() {
+    let h = s(&["id", "definition"]);
+    let options = CompareOptions {
+        undecided: Some(undecided()),
+        ..Default::default()
+    };
+    let legacy = rows(&[&[Some("0"), Some("Ünïcødé ✓")]]);
+    let wrong = rows(&[&[Some("0"), Some("B2")]]);
+    let c = compare_with(&h, (&h, &legacy), (&h, &wrong), &options).unwrap();
+    assert!(matches!(c.outcome, Outcome::Differs { .. }), "{c:?}");
+    let other = rows(&[&[Some("1"), Some("x")]]);
+    let c = compare_with(&h, (&h, &other), (&h, &other), &options).unwrap();
+    assert_eq!(c.outcome, Outcome::Equal { rows: 1 });
 }

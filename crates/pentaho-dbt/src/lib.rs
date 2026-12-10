@@ -1,6 +1,7 @@
 //! Pentaho packages into silver and gold dbt-trino models (RFC 0204). Pure: the package, the
 //! deployed plan and the settings in; files and a per-step report out.
 
+pub mod arrival;
 pub mod catalog;
 pub mod draft;
 pub mod proposal;
@@ -101,6 +102,9 @@ pub struct ModelReport {
     pub steps: Vec<String>,
     /// Why the model is disabled.
     pub gaps: Vec<String>,
+    /// A dimension's arrival order (EKOS RFC 0289): which repeat of a key its type 1 columns keep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arrival: Option<arrival::ArrivalReport>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1004,6 +1008,7 @@ fn translate_one(
                 target: None,
                 steps: chain.iter().map(|i| ir.node(*i).step.clone()).collect(),
                 gaps,
+                arrival: None,
             },
             files: vec![(path, sql)],
             location: ("silver_pentaho".into(), alias),
@@ -1088,6 +1093,7 @@ fn translate_one(
                     target: None,
                     steps: vec![n.step.clone()],
                     gaps: if enabled { vec![] } else { gaps },
+                    arrival: None,
                 },
                 files: vec![(path, sql)],
                 location: (String::new(), name),
@@ -1120,11 +1126,28 @@ fn translate_one(
                 columns.push(c.clone());
             }
         }
-        let final_select = columns
+        // EKOS RFC 0289: a dimension keeps each key's last repeat; the order fields that say
+        // which is last go to the stage as `ekos_order_<n>`.
+        let arrival = (sink.mode == SinkMode::Dimension).then(|| {
+            arrival::arrival(ir, input, &|step| {
+                step_for(package, t, step).map_or(Some(1), |s| s.copies.trim().parse().ok())
+            })
+        });
+        let mut final_select = columns
             .iter()
             .map(|(s, c)| format!("{} AS {}", q(s), q(c)))
             .collect::<Vec<_>>()
             .join(", ");
+        if let Some(arrival::Arrival::Ordered { keys, .. }) = &arrival {
+            for (i, k) in keys.iter().enumerate() {
+                final_select.push_str(&format!(
+                    ", {} AS {}",
+                    q(&k.field),
+                    q(&arrival::order_column(i + 1))
+                ));
+            }
+        }
+        let mut arrival_report = None;
         let model_ids: Vec<NodeId> = if ids.is_empty() { vec![] } else { ids.clone() };
         let gold_path = format!("dbt/models/gold/pentaho/{pkg}/{name}.sql");
         let yml_path = format!("dbt/models/gold/pentaho/{pkg}/_{name}.yml");
@@ -1244,13 +1267,69 @@ fn translate_one(
                 } else {
                     type2.clone()
                 };
-                let ekos_key = key_cols
+                // Kettle looks a key up with `=`, so a null key never matches: each row with one
+                // is a dimension row of its own (EKOS RFC 0289), numbered by its arrival.
+                let any_null = key_cols
                     .iter()
-                    .map(|k| format!("coalesce(CAST({} AS varchar), '')", q(k)))
+                    .map(|k| format!("{} IS NULL", q(k)))
                     .collect::<Vec<_>>()
-                    .join(" || '|' || ");
+                    .join(" OR ");
+                // Each part says whether it is null, so no two keys meet.
+                let ekos_key = format!(
+                    "{} || CASE WHEN {any_null} THEN '#' || CAST(ekos_arrival AS varchar) ELSE '' END",
+                    key_cols
+                        .iter()
+                        .map(|k| format!(
+                            "CASE WHEN {0} IS NULL THEN '-' ELSE '+' || CAST({0} AS varchar) END",
+                            q(k)
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(" || '|' || ")
+                );
+                // EKOS RFC 0289: Kettle keeps one row per key, the last repeat's; the snapshot
+                // and the type 1 values read the stage through that one filter.
+                let (order, source) = match arrival.as_ref().expect("a dimension") {
+                    arrival::Arrival::Ordered { keys, source } => {
+                        (arrival::last_first(keys), source.clone())
+                    }
+                    arrival::Arrival::Unordered { why } => (vec![], why.clone()),
+                };
+                if order.is_empty() {
+                    notes.push(format!("a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated ({source}), so the model picks one by its values and the verification reports such keys as order-dependent"));
+                } else {
+                    notes.push(format!("a key repeated in one load keeps its last repeat, in the order stated by {source}"));
+                }
+                if !type2.is_empty() {
+                    notes.push("a type 2 field that changes between repeats of a key in one load gets one version here; Kettle writes one per change".into());
+                }
+                // Ties broken by the values, so every build picks the same row.
+                let tie: Vec<String> = if type1.is_empty() && type2.is_empty() {
+                    key_cols.clone()
+                } else {
+                    type1.iter().chain(&type2).cloned().collect()
+                }
+                .iter()
+                .map(|c| format!("{} ASC NULLS FIRST", q(c)))
+                .collect();
+                let partition = key_cols.iter().map(|k| q(k)).collect::<Vec<_>>().join(", ");
+                let last_rows = format!(
+                    "(SELECT {ekos_key} AS ekos_key, a.* FROM (SELECT x.*, row_number() OVER (PARTITION BY {partition} ORDER BY {}) AS ekos_arrival FROM {{{{ ref('{stage}') }}}} AS x) AS a WHERE ekos_arrival = 1 OR {any_null})",
+                    order
+                        .iter()
+                        .chain(&tie)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
+                arrival_report = Some(arrival::ArrivalReport {
+                    stage: stage.clone(),
+                    keys: key_cols.iter().map(|k| k.to_lowercase()).collect(),
+                    order,
+                    source,
+                    columns: type1.iter().map(|c| c.to_lowercase()).collect(),
+                });
                 let snap_sql = format!(
-                    "{HEADER}\n{{% snapshot {snap} %}}\n{{{{ config(target_schema='snapshots_pentaho', unique_key='ekos_key', strategy='check', check_cols=[{}]) }}}}\nSELECT {ekos_key} AS ekos_key, * FROM {{{{ ref('{stage}') }}}}\n{{% endsnapshot %}}\n",
+                    "{HEADER}\n{{% snapshot {snap} %}}\n{{{{ config(target_schema='snapshots_pentaho', unique_key='ekos_key', strategy='check', check_cols=[{}]) }}}}\nSELECT * FROM {last_rows} AS l\n{{% endsnapshot %}}\n",
                     // Lower case, as Trino stores names (see talend-dbt: EKOS RFC 0285).
                     check
                         .iter()
@@ -1259,11 +1338,7 @@ fn translate_one(
                         .join(", ")
                 );
                 files_out.push((format!("dbt/snapshots/pentaho/{pkg}/{snap}.sql"), snap_sql));
-                let part = key_cols
-                    .iter()
-                    .map(|k| format!("s.{}", q(k)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
+                let part = "s.ekos_key";
                 let mut sel = vec![format!("s.dbt_scd_id AS {}", q(&scd.technical_key))];
                 if let Some(v) = &scd.version {
                     sel.push(format!(
@@ -1294,11 +1369,7 @@ fn translate_one(
                 sel.extend(key_cols.iter().map(|k| format!("s.{}", q(k))));
                 sel.extend(type2.iter().map(|c| format!("s.{}", q(c))));
                 sel.extend(type1.iter().map(|c| format!("c.{0} AS {0}", q(c))));
-                let on = key_cols
-                    .iter()
-                    .map(|k| format!("c.{0} = s.{0}", q(k)))
-                    .collect::<Vec<_>>()
-                    .join(" AND ");
+                let on = "c.ekos_key = s.ekos_key";
                 notes.push("dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added".into());
                 // Kettle's unknown member: the row it inserts into an empty dimension.
                 let mut zero = vec![format!("'0' AS {}", q(&scd.technical_key))];
@@ -1315,13 +1386,17 @@ fn translate_one(
                         .chain(&type1)
                         .map(|c| format!("NULL AS {}", q(c))),
                 );
-                let zero_row = format!("\nUNION ALL\nSELECT {}", zero.join(", "));
+                // Kettle adds it when the first row reaches the step: an empty load adds none.
+                let zero_row = format!(
+                    "\nUNION ALL\nSELECT {} WHERE EXISTS (SELECT 1 FROM {{{{ ref('{stage}') }}}})",
+                    zero.join(", ")
+                );
                 tests.push(format!(
                     "    columns:\n      - name: {}\n        tests: [unique, not_null]",
                     scd.technical_key
                 ));
                 format!(
-                    "{HEADER}\n{{{{ config(materialized='table', schema='gold', alias='{target}') }}}}\n\nSELECT {}\nFROM {{{{ ref('{snap}') }}}} AS s\nLEFT JOIN {{{{ ref('{stage}') }}}} AS c ON {on}{zero_row}\n",
+                    "{HEADER}\n{{{{ config(materialized='table', schema='gold', alias='{target}') }}}}\n\nSELECT {}\nFROM {{{{ ref('{snap}') }}}} AS s\nLEFT JOIN {last_rows} AS c ON {on}{zero_row}\n",
                     sel.join(",\n       ")
                 )
             }
@@ -1364,6 +1439,7 @@ fn translate_one(
                     .chain([n.step.clone()])
                     .collect(),
                 gaps: if enabled { vec![] } else { gaps },
+                arrival: if enabled { arrival_report } else { None },
             },
             files: files_out,
             location: ("gold".into(), target.clone()),
@@ -1447,6 +1523,7 @@ fn translate_one(
                     st
                 },
                 gaps,
+                arrival: None,
             },
             files: vec![(path, sql)],
             location: ("probes".into(), probe.name.clone()),
@@ -1588,6 +1665,7 @@ mod tests {
             target: None,
             steps: vec![],
             gaps: vec![],
+            arrival: None,
         }
     }
 

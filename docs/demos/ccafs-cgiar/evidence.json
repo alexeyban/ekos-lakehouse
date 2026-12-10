@@ -2,7 +2,7 @@
   "brand": "EKOS",
   "engine": "pentaho",
   "facts_read": 4,
-  "facts_sha256": "2ee9566c3a266ce789334421a8434acf23d10b1b41f26e92fdbca306a5343de1",
+  "facts_sha256": "2fba7bac479fb9446d9235e86f8db6cc562d69f0cbd6da9383b40b9ea5ddf8ed",
   "findings": [],
   "guarantees": {
     "results_given": false,
@@ -11,8 +11,8 @@
   "inventory": {
     "components_by_type": [
       {
-        "count": 37,
-        "translated": 37,
+        "count": 75,
+        "translated": 75,
         "type": "(model)"
       },
       {
@@ -3540,6 +3540,22 @@
       ],
       "name": "dim_altmetrics_info",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_altmetrics_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Altmetrics/ETL_Process/Dimensions/dim_altmetrics_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Altmetrics/ETL_Process/Dimensions/dim_altmetrics_info.ktr:dim_altmetrics_info (model gold__dim_altmetrics_info)",
+      "models": [
+        "gold__dim_altmetrics_info"
+      ],
+      "name": "dim_altmetrics_info",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -4014,6 +4030,22 @@
       ],
       "name": "dim_contrib_crp",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_contrib_crp`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Innovation_cube/ETL_Process/Dimensions/dim_contrib_crp.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Innovation_cube/ETL_Process/Dimensions/dim_contrib_crp.ktr:dim_contrib_crp (model gold__dim_contrib_crp)",
+      "models": [
+        "gold__dim_contrib_crp"
+      ],
+      "name": "dim_contrib_crp",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -4086,6 +4118,22 @@
       ],
       "name": "dim_deliverables_info",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_deliverables_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Innovation_cube/ETL_Process/Dimensions/dim_deliverables_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Innovation_cube/ETL_Process/Dimensions/dim_deliverables_info.ktr:dim_deliverables_info (model gold__dim_deliverables_info)",
+      "models": [
+        "gold__dim_deliverables_info"
+      ],
+      "name": "dim_deliverables_info",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -4124,6 +4172,22 @@
       "sql": "SELECT * FROM n0_stg_deliverables_info",
       "type": "DimensionLookup",
       "unit": "Innovation_cube/ETL_Process/Dimensions/dim_deliverables_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Innovation_cube/ETL_Process/Dimensions/dim_innovation_stg.ktr:dim_innovation_stg (model gold__dim_innovation_stg)",
+      "models": [
+        "gold__dim_innovation_stg"
+      ],
+      "name": "dim_innovation_stg",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `Table input`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Innovation_cube/ETL_Process/Dimensions/dim_innovation_stg.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -5762,6 +5826,22 @@
       ],
       "name": "status lookup",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_general_statuses`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Melia_cube/ETL_Process/Dimensions/dim_general_statuses.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Melia_cube/ETL_Process/Dimensions/dim_general_statuses.ktr:status lookup (model gold__dim_general_statuses)",
+      "models": [
+        "gold__dim_general_statuses"
+      ],
+      "name": "status lookup",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -5810,6 +5890,22 @@
       ],
       "name": "melia info lookup",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_melia_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Melia_cube/ETL_Process/Dimensions/dim_melia_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Melia_cube/ETL_Process/Dimensions/dim_melia_info.ktr:melia info lookup (model gold__dim_melia_info)",
+      "models": [
+        "gold__dim_melia_info"
+      ],
+      "name": "melia info lookup",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -5848,6 +5944,22 @@
       "sql": "SELECT * FROM n0_stg_melia_info",
       "type": "DimensionLookup",
       "unit": "Melia_cube/ETL_Process/Dimensions/dim_melia_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Melia_cube/ETL_Process/Dimensions/dim_study_types.ktr:study type lookup (model gold__dim_study_types)",
+      "models": [
+        "gold__dim_study_types"
+      ],
+      "name": "study type lookup",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_study_types`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Melia_cube/ETL_Process/Dimensions/dim_study_types.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -6386,6 +6498,22 @@
       ],
       "name": "dim_cross_cutting_levels",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_cross_cutting_levels`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_cross_cutting_levels.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_cross_cutting_levels.ktr:dim_cross_cutting_levels (model gold__dim_cross_cutting_levels)",
+      "models": [
+        "gold__dim_cross_cutting_levels"
+      ],
+      "name": "dim_cross_cutting_levels",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -6424,6 +6552,22 @@
       "sql": "SELECT * FROM n0_stg_cross_cutting_levels",
       "type": "DimensionLookup",
       "unit": "Milestones_status/ETL_process/Dimensions/dim_cross_cutting_levels.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_crps.ktr:dim_crps (model gold__dim_crps)",
+      "models": [
+        "gold__dim_crps"
+      ],
+      "name": "dim_crps",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_crps`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_crps.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -6482,6 +6626,22 @@
       ],
       "name": "dim_flagships",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `Table input`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_flagships.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_flagships.ktr:dim_flagships (model gold__dim_flagships)",
+      "models": [
+        "gold__dim_flagships"
+      ],
+      "name": "dim_flagships",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -6520,6 +6680,22 @@
       "sql": "SELECT * FROM n0_table_input",
       "type": "DimensionLookup",
       "unit": "Milestones_status/ETL_process/Dimensions/dim_flagships.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_milestone_status_info.ktr:dim_milestone_status_info (model gold__dim_milestone_status_info)",
+      "models": [
+        "gold__dim_milestone_status_info"
+      ],
+      "name": "dim_milestone_status_info",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_milestone_status_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_milestone_status_info.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -6602,6 +6778,22 @@
       ],
       "name": "dim_milestone_statuses",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_milestone_statuses`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_milestone_statuses.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_milestone_statuses.ktr:dim_milestone_statuses (model gold__dim_milestone_statuses)",
+      "models": [
+        "gold__dim_milestone_statuses"
+      ],
+      "name": "dim_milestone_statuses",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -6640,6 +6832,22 @@
       "sql": "SELECT * FROM n0_stg_milestone_statuses",
       "type": "DimensionLookup",
       "unit": "Milestones_status/ETL_process/Dimensions/dim_milestone_statuses.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_milestones.ktr:dim_milestones (model gold__dim_milestones)",
+      "models": [
+        "gold__dim_milestones"
+      ],
+      "name": "dim_milestones",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_milestones`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_milestones.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -6716,6 +6924,22 @@
       "sql": null,
       "type": "DimensionLookup",
       "unit": "Milestones_status/ETL_process/Dimensions/dim_phases.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Milestones_status/ETL_process/Dimensions/dim_sdg.ktr:dim_sdg (model gold__dim_sdg)",
+      "models": [
+        "gold__dim_sdg"
+      ],
+      "name": "dim_sdg",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_sdg`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Milestones_status/ETL_process/Dimensions/dim_sdg.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -8004,6 +8228,22 @@
       ],
       "name": "dim_ext_partners",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `Table input`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_ext_partners.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_ext_partners.ktr:dim_ext_partners (model gold__dim_ext_partners)",
+      "models": [
+        "gold__dim_ext_partners"
+      ],
+      "name": "dim_ext_partners",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -8042,6 +8282,22 @@
       "sql": "SELECT * FROM n0_table_input",
       "type": "DimensionLookup",
       "unit": "OICS_Cube/ETL_process/Dimensions/dim_ext_partners.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_geo_scopes.ktr:dim_geo_scopes (model gold__dim_geo_scopes)",
+      "models": [
+        "gold__dim_geo_scopes"
+      ],
+      "name": "dim_geo_scopes",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_geo_scopes`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_geo_scopes.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -8124,6 +8380,22 @@
       ],
       "name": "dim_oics_metadata",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `dim_oics_metadata (inputs)` (Append) does not keep the order of its input), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_oics_metadata.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_oics_metadata.ktr:dim_oics_metadata (model gold__dim_oics_metadata)",
+      "models": [
+        "gold__dim_oics_metadata"
+      ],
+      "name": "dim_oics_metadata",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -8189,6 +8461,22 @@
       ],
       "name": "dim_policy_investment_types",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_policy_investment_types`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_policy_investment_types.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_policy_investment_types.ktr:dim_policy_investment_types (model gold__dim_policy_investment_types)",
+      "models": [
+        "gold__dim_policy_investment_types"
+      ],
+      "name": "dim_policy_investment_types",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -8227,6 +8515,22 @@
       "sql": "SELECT * FROM n0_stg_policy_investment_types",
       "type": "DimensionLookup",
       "unit": "OICS_Cube/ETL_process/Dimensions/dim_policy_investment_types.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_smo_org_types.ktr:dim_smo_org_types (model gold__dim_smo_org_types)",
+      "models": [
+        "gold__dim_smo_org_types"
+      ],
+      "name": "dim_smo_org_types",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_ind_org_types`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_smo_org_types.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -8285,6 +8589,22 @@
       ],
       "name": "dim_srf_targets",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_srf_targets`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_srf_targets.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_srf_targets.ktr:dim_srf_targets (model gold__dim_srf_targets)",
+      "models": [
+        "gold__dim_srf_targets"
+      ],
+      "name": "dim_srf_targets",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -8323,6 +8643,22 @@
       "sql": "SELECT * FROM n0_stg_srf_targets",
       "type": "DimensionLookup",
       "unit": "OICS_Cube/ETL_process/Dimensions/dim_srf_targets.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_stage_processes.ktr:dim_stage_processes (model gold__dim_stage_processes)",
+      "models": [
+        "gold__dim_stage_processes"
+      ],
+      "name": "dim_stage_processes",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_rep_ind_stg_proc`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_stage_processes.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -8381,6 +8717,22 @@
       ],
       "name": "dim_stg_maturities",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_rep_ind_stg_studies`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_stg_maturities.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_stg_maturities.ktr:dim_stg_maturities (model gold__dim_stg_maturities)",
+      "models": [
+        "gold__dim_stg_maturities"
+      ],
+      "name": "dim_stg_maturities",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -8419,6 +8771,38 @@
       "sql": "SELECT * FROM n0_stg_rep_ind_stg_studies",
       "type": "DimensionLookup",
       "unit": "OICS_Cube/ETL_process/Dimensions/dim_stg_maturities.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_tags.ktr:dim_tags (model gold__dim_tags)",
+      "models": [
+        "gold__dim_tags"
+      ],
+      "name": "dim_tags",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_tags`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_tags.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "OICS_Cube/ETL_process/Dimensions/dim_tags.ktr:dim_tags (model gold__dim_tags)",
+      "models": [
+        "gold__dim_tags"
+      ],
+      "name": "dim_tags",
+      "notes": [
+        "a type 2 field that changes between repeats of a key in one load gets one version here; Kettle writes one per change"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "OICS_Cube/ETL_process/Dimensions/dim_tags.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -10853,6 +11237,22 @@
       ],
       "name": "dim_capdev_levels",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_capdev_levels`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "POWB/milestones/ETL_Process/Dimensions/dim_capdev_levels.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "POWB/milestones/ETL_Process/Dimensions/dim_capdev_levels.ktr:dim_capdev_levels (model gold__dim_capdev_levels)",
+      "models": [
+        "gold__dim_capdev_levels"
+      ],
+      "name": "dim_capdev_levels",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -10901,6 +11301,22 @@
       ],
       "name": "dim_climate_levels",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_climate_levels`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "POWB/milestones/ETL_Process/Dimensions/dim_climate_levels.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "POWB/milestones/ETL_Process/Dimensions/dim_climate_levels.ktr:dim_climate_levels (model gold__dim_climate_levels)",
+      "models": [
+        "gold__dim_climate_levels"
+      ],
+      "name": "dim_climate_levels",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -10939,6 +11355,22 @@
       "sql": "SELECT * FROM n0_stg_climate_levels",
       "type": "DimensionLookup",
       "unit": "POWB/milestones/ETL_Process/Dimensions/dim_climate_levels.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "POWB/milestones/ETL_Process/Dimensions/dim_gender_levels.ktr:dim_gender_levels (model gold__dim_gender_levels)",
+      "models": [
+        "gold__dim_gender_levels"
+      ],
+      "name": "dim_gender_levels",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_gender_levels`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "POWB/milestones/ETL_Process/Dimensions/dim_gender_levels.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -11045,6 +11477,22 @@
       ],
       "name": "dim_powb_milestones",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_powb_milestones`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "POWB/milestones/ETL_Process/Dimensions/dim_powb_milestones.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "POWB/milestones/ETL_Process/Dimensions/dim_powb_milestones.ktr:dim_powb_milestones (model gold__dim_powb_milestones)",
+      "models": [
+        "gold__dim_powb_milestones"
+      ],
+      "name": "dim_powb_milestones",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -11083,6 +11531,22 @@
       "sql": "SELECT * FROM n0_stg_powb_milestones",
       "type": "DimensionLookup",
       "unit": "POWB/milestones/ETL_Process/Dimensions/dim_powb_milestones.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "POWB/milestones/ETL_Process/Dimensions/dim_powb_outcomes.ktr:dim_powb_outcomes (model gold__dim_powb_outcomes)",
+      "models": [
+        "gold__dim_powb_outcomes"
+      ],
+      "name": "dim_powb_outcomes",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_powb_outcomes`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "POWB/milestones/ETL_Process/Dimensions/dim_powb_outcomes.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -11155,6 +11619,22 @@
       "sql": null,
       "type": "DimensionLookup",
       "unit": "POWB/milestones/ETL_Process/Dimensions/dim_risk_levels.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "POWB/milestones/ETL_Process/Dimensions/dim_youth_levels.ktr:dim_youth_levels (model gold__dim_youth_levels)",
+      "models": [
+        "gold__dim_youth_levels"
+      ],
+      "name": "dim_youth_levels",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_youth_levels`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "POWB/milestones/ETL_Process/Dimensions/dim_youth_levels.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -12130,6 +12610,22 @@
       ],
       "name": "dim_parnerships_2018_info",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_parnerships_2018_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Partnership_cube/ETL_Process/Dimensions/dim_parnerships_2018_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Partnership_cube/ETL_Process/Dimensions/dim_parnerships_2018_info.ktr:dim_parnerships_2018_info (model gold__dim_parnerships_2018_info)",
+      "models": [
+        "gold__dim_parnerships_2018_info"
+      ],
+      "name": "dim_parnerships_2018_info",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -12178,6 +12674,22 @@
       ],
       "name": "dim_partnerships_info",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_partnerships_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Partnership_cube/ETL_Process/Dimensions/dim_partnerships_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Partnership_cube/ETL_Process/Dimensions/dim_partnerships_info.ktr:dim_partnerships_info (model gold__dim_partnerships_info)",
+      "models": [
+        "gold__dim_partnerships_info"
+      ],
+      "name": "dim_partnerships_info",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -12216,6 +12728,22 @@
       "sql": "SELECT * FROM n0_stg_partnerships_info",
       "type": "DimensionLookup",
       "unit": "Partnership_cube/ETL_Process/Dimensions/dim_partnerships_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "Partnership_cube/ETL_Process/Dimensions/dim_partnerships_main_areas.ktr:dim_partnerships_main_areas (model gold__dim_partnerships_main_areas)",
+      "models": [
+        "gold__dim_partnerships_main_areas"
+      ],
+      "name": "dim_partnerships_main_areas",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_partnerships_main_areas`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "Partnership_cube/ETL_Process/Dimensions/dim_partnerships_main_areas.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -15008,6 +15536,22 @@
       ],
       "name": "dim_srf_cases_info",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_srf_cases_info`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "srf_targets_cube/ETL_Process/Dimensions/dim_srf_cases_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "srf_targets_cube/ETL_Process/Dimensions/dim_srf_cases_info.ktr:dim_srf_cases_info (model gold__dim_srf_cases_info)",
+      "models": [
+        "gold__dim_srf_cases_info"
+      ],
+      "name": "dim_srf_cases_info",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -15046,6 +15590,22 @@
       "sql": "SELECT * FROM n0_stg_srf_cases_info",
       "type": "DimensionLookup",
       "unit": "srf_targets_cube/ETL_Process/Dimensions/dim_srf_cases_info.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "srf_targets_cube/ETL_Process/Dimensions/dim_srf_cases_links.ktr:dim_srf_cases_links (model gold__dim_srf_cases_links)",
+      "models": [
+        "gold__dim_srf_cases_links"
+      ],
+      "name": "dim_srf_cases_links",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_srf_cases_links`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "srf_targets_cube/ETL_Process/Dimensions/dim_srf_cases_links.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -15498,6 +16058,22 @@
       ],
       "name": "dim_gender",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_gender`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "train_part_cube/ETL_Process/Dimensions/dim_gender.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "train_part_cube/ETL_Process/Dimensions/dim_gender.ktr:dim_gender (model gold__dim_gender)",
+      "models": [
+        "gold__dim_gender"
+      ],
+      "name": "dim_gender",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -15546,6 +16122,22 @@
       ],
       "name": "dim_participants_user_types",
       "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_participants_user_types`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "train_part_cube/ETL_Process/Dimensions/dim_participants_user_types.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "train_part_cube/ETL_Process/Dimensions/dim_participants_user_types.ktr:dim_participants_user_types (model gold__dim_participants_user_types)",
+      "models": [
+        "gold__dim_participants_user_types"
+      ],
+      "name": "dim_participants_user_types",
+      "notes": [
         "dimension: a dbt snapshot keeps the type 2 history; the technical key is dbt_scd_id (a hash), type 1 columns carry the latest value; Kettle's unknown-member row (technical key 0, version 1, every other column null) is added"
       ],
       "original": null,
@@ -15584,6 +16176,22 @@
       "sql": "SELECT * FROM n0_stg_participants_user_types",
       "type": "DimensionLookup",
       "unit": "train_part_cube/ETL_Process/Dimensions/dim_participants_user_types.ktr"
+    },
+    {
+      "fidelity": "rewritten",
+      "gap": null,
+      "id": "train_part_cube/ETL_Process/Dimensions/dim_training_terms.ktr:dim_training_terms (model gold__dim_training_terms)",
+      "models": [
+        "gold__dim_training_terms"
+      ],
+      "name": "dim_training_terms",
+      "notes": [
+        "a key repeated in one load keeps one row, as Kettle does; which repeat is last is not stated (the step `stg_training_terms`: its query states no order), so the model picks one by its values and the verification reports such keys as order-dependent"
+      ],
+      "original": null,
+      "sql": null,
+      "type": "(model)",
+      "unit": "train_part_cube/ETL_Process/Dimensions/dim_training_terms.ktr"
     },
     {
       "fidelity": "rewritten",
@@ -21641,11 +22249,11 @@
       "decisive": false,
       "id": "c0e4b3ab-b50d-55ed-81bc-a17483987e9c",
       "mutation_score": {
-        "killed": 8,
-        "models": 2,
+        "killed": 0,
+        "models": 0,
         "models_not_run": 18,
-        "scored": 10,
-        "unexplained": 2
+        "scored": 0,
+        "unexplained": 0
       },
       "results": [
         {
@@ -21759,8 +22367,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -21786,8 +22394,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_capdev_levels",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_capdev_levels"
         },
@@ -21814,8 +22422,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -21841,10 +22449,18 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_climate_levels",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_climate_levels"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__dim_contrib_crp",
+          "reason": "reads `pentaho__cgiar__dim_contrib_crp_snapshot`, which did not build",
+          "result": "not_verified",
+          "table": "dim_contrib_crp"
         },
         {
           "columns": [
@@ -21864,8 +22480,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -21896,8 +22512,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_cross_cutting_levels",
-          "only_dbt_count": 83,
-          "only_legacy_count": 3,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_cross_cutting_levels"
         },
@@ -21964,8 +22580,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -21991,8 +22607,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_gender_levels",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_gender_levels"
         },
@@ -22019,8 +22635,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22046,10 +22662,26 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_general_statuses",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_general_statuses"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__dim_geo_scopes",
+          "reason": "reads `pentaho__cgiar__dim_geo_scopes_snapshot`, which did not build",
+          "result": "not_verified",
+          "table": "dim_geo_scopes"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__dim_innovation_stg",
+          "reason": "reads `pentaho__cgiar__dim_innovation_stg_snapshot`, which did not build",
+          "result": "not_verified",
+          "table": "dim_innovation_stg"
         },
         {
           "columns": [],
@@ -22147,6 +22779,14 @@
           "table": "dim_parnerships_2018_info"
         },
         {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__dim_participants_user_types",
+          "reason": "reads `pentaho__cgiar__dim_participants_user_types_snapshot`, which did not build",
+          "result": "not_verified",
+          "table": "dim_participants_user_types"
+        },
+        {
           "columns": [
             "id",
             "date_from",
@@ -22168,8 +22808,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 24,
-              "only_legacy": null
+              "only_dbt": 29,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22190,8 +22830,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_partnerships_info",
-          "only_dbt_count": 26,
-          "only_legacy_count": 2,
+          "only_dbt_count": 29,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_partnerships_info"
         },
@@ -22217,8 +22857,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 24,
-              "only_legacy": null
+              "only_dbt": 29,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22239,8 +22879,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_partnerships_main_areas",
-          "only_dbt_count": 26,
-          "only_legacy_count": 2,
+          "only_dbt_count": 29,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_partnerships_main_areas"
         },
@@ -22262,8 +22902,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22294,8 +22934,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_policy_investment_types",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_policy_investment_types"
         },
@@ -22308,57 +22948,25 @@
             "id",
             "title"
           ],
+          "dbt_rows": 13,
+          "differs_in": [
+            {
+              "column": "date_to",
+              "only_dbt": 12,
+              "only_legacy": 12
+            }
+          ],
           "excluded": [
             [
               "pk_id_powb_milestone",
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
+          "legacy_rows": 13,
           "model": "gold__dim_powb_milestones",
-          "mutation": {
-            "killed": 4,
-            "mutants": [
-              {
-                "after": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) <> 1",
-                "before": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) = 1",
-                "id": "gold__dim_powb_milestones:cmp:0:b287b893",
-                "operator": "cmp",
-                "status": "killed"
-              },
-              {
-                "after": "(removed)",
-                "before": "c.\"id\" = s.\"id\"",
-                "id": "gold__dim_powb_milestones:drop_pred:0:e36eb04d",
-                "operator": "drop_pred",
-                "status": "killed"
-              },
-              {
-                "after": "JOIN \"memory\".\"gold\".\"dim_powb_milestones_stage\" AS c",
-                "before": "LEFT JOIN \"memory\".\"gold\".\"dim_powb_milestones_stage\" AS c",
-                "id": "gold__dim_powb_milestones:join:0:6c1ec865",
-                "operator": "join",
-                "status": "survived"
-              },
-              {
-                "after": "2",
-                "before": "1",
-                "id": "gold__dim_powb_milestones:const:0:6295a1c6",
-                "operator": "const",
-                "status": "killed"
-              },
-              {
-                "after": "CAST(s.dbt_valid_to AS TIMESTAMP(6))",
-                "before": "coalesce(CAST(s.dbt_valid_to AS TIMESTAMP(6)), TIMESTAMP '2200-01-01 00:00:00.000000')",
-                "id": "gold__dim_powb_milestones:null:0:270e4ea9",
-                "operator": "null",
-                "status": "killed"
-              }
-            ],
-            "scored": 5,
-            "unexplained": 1
-          },
-          "result": "equal",
-          "rows": 13,
+          "only_dbt_count": 12,
+          "only_legacy_count": 12,
+          "result": "differs",
           "table": "dim_powb_milestones"
         },
         {
@@ -22369,57 +22977,25 @@
             "version",
             "crp_program_outcome_description"
           ],
+          "dbt_rows": 13,
+          "differs_in": [
+            {
+              "column": "date_to",
+              "only_dbt": 12,
+              "only_legacy": 12
+            }
+          ],
           "excluded": [
             [
               "pk_id_powb_outcome",
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
+          "legacy_rows": 13,
           "model": "gold__dim_powb_outcomes",
-          "mutation": {
-            "killed": 4,
-            "mutants": [
-              {
-                "after": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) <> 1",
-                "before": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) = 1",
-                "id": "gold__dim_powb_outcomes:cmp:0:d9ae1842",
-                "operator": "cmp",
-                "status": "killed"
-              },
-              {
-                "after": "(removed)",
-                "before": "c.\"id\" = s.\"id\"",
-                "id": "gold__dim_powb_outcomes:drop_pred:0:c2221d53",
-                "operator": "drop_pred",
-                "status": "killed"
-              },
-              {
-                "after": "JOIN \"memory\".\"gold\".\"dim_powb_outcomes_stage\" AS c",
-                "before": "LEFT JOIN \"memory\".\"gold\".\"dim_powb_outcomes_stage\" AS c",
-                "id": "gold__dim_powb_outcomes:join:0:6a822f26",
-                "operator": "join",
-                "status": "survived"
-              },
-              {
-                "after": "2",
-                "before": "1",
-                "id": "gold__dim_powb_outcomes:const:0:e01cc785",
-                "operator": "const",
-                "status": "killed"
-              },
-              {
-                "after": "CAST(s.dbt_valid_to AS TIMESTAMP(6))",
-                "before": "coalesce(CAST(s.dbt_valid_to AS TIMESTAMP(6)), TIMESTAMP '2200-01-01 00:00:00.000000')",
-                "id": "gold__dim_powb_outcomes:null:0:39d8d72c",
-                "operator": "null",
-                "status": "killed"
-              }
-            ],
-            "scored": 5,
-            "unexplained": 1
-          },
-          "result": "equal",
-          "rows": 13,
+          "only_dbt_count": 12,
+          "only_legacy_count": 12,
+          "result": "differs",
           "table": "dim_powb_outcomes"
         },
         {
@@ -22448,8 +23024,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22480,8 +23056,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_smo_org_types",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_smo_org_types"
         },
@@ -22516,8 +23092,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22543,8 +23119,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_srf_cases_links",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_srf_cases_links"
         },
@@ -22572,8 +23148,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 320,
-              "only_legacy": null
+              "only_dbt": 324,
+              "only_legacy": 4
             },
             {
               "column": "version",
@@ -22627,8 +23203,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22659,10 +23235,18 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_stage_processes",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_stage_processes"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__dim_stg_maturities",
+          "reason": "reads `pentaho__cgiar__dim_stg_maturities_snapshot`, which did not build",
+          "result": "not_verified",
+          "table": "dim_stg_maturities"
         },
         {
           "columns": [
@@ -22686,8 +23270,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 24,
-              "only_legacy": null
+              "only_dbt": 29,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22708,8 +23292,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_study_types",
-          "only_dbt_count": 26,
-          "only_legacy_count": 2,
+          "only_dbt_count": 29,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_study_types"
         },
@@ -22730,8 +23314,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 24,
-              "only_legacy": 3
+              "only_dbt": 29,
+              "only_legacy": 8
             },
             {
               "column": "version",
@@ -22757,10 +23341,18 @@
           ],
           "legacy_rows": 9,
           "model": "gold__dim_tags",
-          "only_dbt_count": 26,
-          "only_legacy_count": 5,
+          "only_dbt_count": 29,
+          "only_legacy_count": 8,
           "result": "differs",
           "table": "dim_tags"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__dim_training_terms",
+          "reason": "reads `pentaho__cgiar__dim_training_terms_snapshot`, which did not build",
+          "result": "not_verified",
+          "table": "dim_training_terms"
         },
         {
           "columns": [
@@ -22785,8 +23377,8 @@
             },
             {
               "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
+              "only_dbt": 85,
+              "only_legacy": 5
             },
             {
               "column": "version",
@@ -22812,8 +23404,8 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_youth_levels",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
+          "only_dbt_count": 85,
+          "only_legacy_count": 5,
           "result": "differs",
           "table": "dim_youth_levels"
         },
@@ -23150,6 +23742,14 @@
           "table": "stg_climate_levels"
         },
         {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__stg_contrib_crp",
+          "reason": "reads `pentaho__cgiar__stg_contrib_crp__contrib_crp`, which did not build",
+          "result": "not_verified",
+          "table": "stg_contrib_crp"
+        },
+        {
           "columns": [
             "definition",
             "id",
@@ -23270,10 +23870,26 @@
         {
           "columns": [],
           "excluded": [],
+          "model": "gold__stg_geo_scopes",
+          "reason": "reads `pentaho__cgiar__stg_geo_scopes__geo_scopes`, which did not build",
+          "result": "not_verified",
+          "table": "stg_geo_scopes"
+        },
+        {
+          "columns": [],
+          "excluded": [],
           "model": "gold__stg_innovation_fact",
           "reason": "disabled: Select values: depends on `Sort rows`, which is not translated",
           "result": "not_verified",
           "table": "stg_innovation_fact"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__stg_innovation_stg",
+          "reason": "reads `pentaho__cgiar__stg_innovation_stg__inovation_stage`, which did not build",
+          "result": "not_verified",
+          "table": "stg_innovation_stg"
         },
         {
           "columns": [],
@@ -23386,6 +24002,14 @@
         {
           "columns": [],
           "excluded": [],
+          "model": "gold__stg_participants_user_types",
+          "reason": "reads `pentaho__cgiar__stg_participants_user_types__user_types`, which did not build",
+          "result": "not_verified",
+          "table": "stg_participants_user_types"
+        },
+        {
+          "columns": [],
+          "excluded": [],
           "model": "gold__stg_partners_innovation_br",
           "reason": "disabled: Select values: depends on `Sort rows`, which is not translated",
           "result": "not_verified",
@@ -23459,6 +24083,14 @@
           "result": "equal",
           "rows": 9,
           "table": "stg_partnerships_main_areas"
+        },
+        {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__stg_phases",
+          "reason": "reads `pentaho__cgiar__stg_phases__phases`, which did not build",
+          "result": "not_verified",
+          "table": "stg_phases"
         },
         {
           "columns": [],
@@ -23707,6 +24339,14 @@
           "table": "stg_stage_processes"
         },
         {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__stg_stg_maturities",
+          "reason": "reads `pentaho__cgiar__stg_stg_maturities__rep_ind_stage_studies`, which did not build",
+          "result": "not_verified",
+          "table": "stg_stg_maturities"
+        },
+        {
           "columns": [
             "id",
             "name"
@@ -23757,6 +24397,14 @@
           "table": "stg_trainees_fact"
         },
         {
+          "columns": [],
+          "excluded": [],
+          "model": "gold__stg_training_terms",
+          "reason": "reads `pentaho__cgiar__stg_training_terms__training_terms`, which did not build",
+          "result": "not_verified",
+          "table": "stg_training_terms"
+        },
+        {
           "columns": [
             "definition",
             "id",
@@ -23779,7 +24427,7 @@
       "run_day": "20261209",
       "scope": "one Kettle run from the loaded sources against each model's first build; incremental runs are not compared",
       "second_run": null,
-      "summary": "21 equal, 16 differ, 101 not verified; 123 models built, 57 failed to build; comparer control: passed; mutants: 8/10 killed, 2 surviving without a reason: the data is too weak there, 18 models not checked",
+      "summary": "19 equal, 18 differ, 114 not verified; 123 models built, 89 failed to build; comparer control: passed; mutants: 0/0 killed, 18 models not checked",
       "tolerance": "exact (after normalisation)"
     },
     {
@@ -25374,45 +26022,8 @@
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "powb_name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "powb_name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "powb_name",
+            "definition"
           ],
           "excluded": [
             [
@@ -25420,54 +26031,15 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_capdev_levels",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_capdev_levels"
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "powb_name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "powb_name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "powb_name",
+            "definition"
           ],
           "excluded": [
             [
@@ -25475,11 +26047,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_climate_levels",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_climate_levels"
         },
         {
@@ -25492,45 +26062,8 @@
         },
         {
           "columns": [
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "id",
-            "powb_name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "powb_name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "powb_name",
+            "definition"
           ],
           "excluded": [
             [
@@ -25538,72 +26071,18 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_cross_cutting_levels",
-          "only_dbt_count": 145,
-          "only_legacy_count": 2,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_cross_cutting_levels"
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
-            "acronym",
-            "global_unit_type",
             "global_unit_type_id",
+            "name",
+            "acronym",
             "is_active",
-            "name"
-          ],
-          "dbt_rows": 257,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "acronym",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "global_unit_type",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "global_unit_type_id",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "is_active",
-              "only_dbt": 252,
-              "only_legacy": null
-            },
-            {
-              "column": "name",
-              "only_dbt": 252,
-              "only_legacy": null
-            }
+            "global_unit_type"
           ],
           "excluded": [
             [
@@ -25611,11 +26090,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 5,
           "model": "gold__dim_crps",
-          "only_dbt_count": 256,
-          "only_legacy_count": 4,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 5,
           "table": "dim_crps"
         },
         {
@@ -25652,45 +26129,8 @@
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "powb_name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "powb_name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "powb_name",
+            "definition"
           ],
           "excluded": [
             [
@@ -25698,54 +26138,15 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_gender_levels",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_gender_levels"
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
-            "iati_equivalence",
-            "name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "iati_equivalence",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "name",
+            "iati_equivalence"
           ],
           "excluded": [
             [
@@ -25753,11 +26154,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_general_statuses",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_general_statuses"
         },
         {
@@ -25801,50 +26200,15 @@
             "id",
             "name"
           ],
-          "dbt_rows": 1,
-          "differs_in": [
-            {
-              "column": "date_from",
-              "only_dbt": 1,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 1,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 1,
-              "only_legacy": null
-            },
-            {
-              "column": "iati_equivalence",
-              "only_dbt": 1,
-              "only_legacy": null
-            },
-            {
-              "column": "id",
-              "only_dbt": 1,
-              "only_legacy": null
-            },
-            {
-              "column": "name",
-              "only_dbt": 1,
-              "only_legacy": null
-            }
-          ],
           "excluded": [
             [
               "pk_id_milestone_statuses",
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 0,
           "model": "gold__dim_milestone_statuses",
-          "only_dbt_count": 1,
-          "only_legacy_count": 0,
-          "result": "differs",
+          "result": "equal",
+          "rows": 0,
           "table": "dim_milestone_statuses"
         },
         {
@@ -25881,39 +26245,7 @@
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
             "main_area"
-          ],
-          "dbt_rows": 66,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 63,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 63,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 63,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 63,
-              "only_legacy": null
-            },
-            {
-              "column": "main_area",
-              "only_dbt": 63,
-              "only_legacy": null
-            }
           ],
           "excluded": [
             [
@@ -25921,48 +26253,14 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_partnerships_info",
-          "only_dbt_count": 64,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_partnerships_info"
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
             "name"
-          ],
-          "dbt_rows": 30,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 24,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 25,
-              "only_legacy": 1
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 24,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 25,
-              "only_legacy": 1
-            },
-            {
-              "column": "name",
-              "only_dbt": 24,
-              "only_legacy": null
-            }
           ],
           "excluded": [
             [
@@ -25970,54 +26268,15 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 6,
           "model": "gold__dim_partnerships_main_areas",
-          "only_dbt_count": 26,
-          "only_legacy_count": 2,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 6,
           "table": "dim_partnerships_main_areas"
         },
         {
           "columns": [
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "id",
-            "name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "name",
+            "definition"
           ],
           "excluded": [
             [
@@ -26025,11 +26284,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_policy_investment_types",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_policy_investment_types"
         },
         {
@@ -26052,37 +26309,37 @@
             "killed": 4,
             "mutants": [
               {
-                "after": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) <> 1",
-                "before": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) = 1",
-                "id": "gold__dim_powb_milestones:cmp:0:5df89ebb",
+                "after": "row_number() OVER (PARTITION BY s.ekos_key ORDER BY s.dbt_valid_from) <> 1",
+                "before": "row_number() OVER (PARTITION BY s.ekos_key ORDER BY s.dbt_valid_from) = 1",
+                "id": "gold__dim_powb_milestones:cmp:0:9391b8bf",
                 "operator": "cmp",
                 "status": "killed"
               },
               {
                 "after": "(removed)",
-                "before": "c.\"id\" = s.\"id\"",
-                "id": "gold__dim_powb_milestones:drop_pred:0:e107add2",
+                "before": "c.ekos_key = s.ekos_key",
+                "id": "gold__dim_powb_milestones:drop_pred:0:40032b00",
                 "operator": "drop_pred",
                 "status": "killed"
               },
               {
-                "after": "JOIN \"memory\".\"gold\".\"dim_powb_milestones_stage\" AS c",
-                "before": "LEFT JOIN \"memory\".\"gold\".\"dim_powb_milestones_stage\" AS c",
-                "id": "gold__dim_powb_milestones:join:0:9e366742",
+                "after": "JOIN (SELECT CASE WHEN \"id\" IS NULL THEN '-' ELSE '+' || CAST(\"id\" AS VARCHAR) END || CASE WHEN \"id\" IS NULL THEN '#' || CAST(ekos_arrival AS VARCHAR) ELSE '' END AS ekos_key, a.* FROM (SELECT x.*, row_number() OVER (PARTITION BY \"id\" ORDER BY \"pk\" ASC NULLS FIRST, \"title\" ASC NULLS FIRST) AS ekos_arrival FROM \"memory\".\"gold\".\"dim_powb_milestones_stage\" AS x) AS a WHERE ekos_arrival = 1 OR \"id\" IS NULL) AS c",
+                "before": "LEFT JOIN (SELECT CASE WHEN \"id\" IS NULL THEN '-' ELSE '+' || CAST(\"id\" AS VARCHAR) END || CASE WHEN \"id\" IS NULL THEN '#' || CAST(ekos_arrival AS VARCHAR) ELSE '' END AS ekos_key, a.* FROM (SELECT x.*, row_number() OVER (PARTITION BY \"id\" ORDER BY \"pk\" ASC NULLS FIRST, \"title\" ASC NULLS FIRST) AS ekos_arrival FROM \"memory\".\"gold\".\"dim_powb_milestones_stage\" AS x) AS a WHERE ekos_arrival = 1 OR \"id\" IS NULL) AS c",
+                "id": "gold__dim_powb_milestones:join:0:b0671836",
                 "operator": "join",
                 "status": "survived"
               },
               {
                 "after": "2",
                 "before": "1",
-                "id": "gold__dim_powb_milestones:const:0:4a65bfb8",
+                "id": "gold__dim_powb_milestones:const:0:7e682eb0",
                 "operator": "const",
                 "status": "killed"
               },
               {
                 "after": "CAST(s.dbt_valid_to AS TIMESTAMP(6))",
                 "before": "coalesce(CAST(s.dbt_valid_to AS TIMESTAMP(6)), TIMESTAMP '2199-12-31 23:59:59.999000')",
-                "id": "gold__dim_powb_milestones:null:0:270e4ea9",
+                "id": "gold__dim_powb_milestones:null:0:3188139a",
                 "operator": "null",
                 "status": "killed"
               }
@@ -26113,37 +26370,37 @@
             "killed": 4,
             "mutants": [
               {
-                "after": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) <> 1",
-                "before": "row_number() OVER (PARTITION BY s.\"id\" ORDER BY s.dbt_valid_from) = 1",
-                "id": "gold__dim_powb_outcomes:cmp:0:8817836a",
+                "after": "row_number() OVER (PARTITION BY s.ekos_key ORDER BY s.dbt_valid_from) <> 1",
+                "before": "row_number() OVER (PARTITION BY s.ekos_key ORDER BY s.dbt_valid_from) = 1",
+                "id": "gold__dim_powb_outcomes:cmp:0:8f771fc9",
                 "operator": "cmp",
                 "status": "killed"
               },
               {
                 "after": "(removed)",
-                "before": "c.\"id\" = s.\"id\"",
-                "id": "gold__dim_powb_outcomes:drop_pred:0:c0eb8f69",
+                "before": "c.ekos_key = s.ekos_key",
+                "id": "gold__dim_powb_outcomes:drop_pred:0:86203c67",
                 "operator": "drop_pred",
                 "status": "killed"
               },
               {
-                "after": "JOIN \"memory\".\"gold\".\"dim_powb_outcomes_stage\" AS c",
-                "before": "LEFT JOIN \"memory\".\"gold\".\"dim_powb_outcomes_stage\" AS c",
-                "id": "gold__dim_powb_outcomes:join:0:957c219d",
+                "after": "JOIN (SELECT CASE WHEN \"id\" IS NULL THEN '-' ELSE '+' || CAST(\"id\" AS VARCHAR) END || CASE WHEN \"id\" IS NULL THEN '#' || CAST(ekos_arrival AS VARCHAR) ELSE '' END AS ekos_key, a.* FROM (SELECT x.*, row_number() OVER (PARTITION BY \"id\" ORDER BY \"crp_program_outcome_description\" ASC NULLS FIRST) AS ekos_arrival FROM \"memory\".\"gold\".\"dim_powb_outcomes_stage\" AS x) AS a WHERE ekos_arrival = 1 OR \"id\" IS NULL) AS c",
+                "before": "LEFT JOIN (SELECT CASE WHEN \"id\" IS NULL THEN '-' ELSE '+' || CAST(\"id\" AS VARCHAR) END || CASE WHEN \"id\" IS NULL THEN '#' || CAST(ekos_arrival AS VARCHAR) ELSE '' END AS ekos_key, a.* FROM (SELECT x.*, row_number() OVER (PARTITION BY \"id\" ORDER BY \"crp_program_outcome_description\" ASC NULLS FIRST) AS ekos_arrival FROM \"memory\".\"gold\".\"dim_powb_outcomes_stage\" AS x) AS a WHERE ekos_arrival = 1 OR \"id\" IS NULL) AS c",
+                "id": "gold__dim_powb_outcomes:join:0:742e8538",
                 "operator": "join",
                 "status": "survived"
               },
               {
                 "after": "2",
                 "before": "1",
-                "id": "gold__dim_powb_outcomes:const:0:5874c2dc",
+                "id": "gold__dim_powb_outcomes:const:0:b72d0dbe",
                 "operator": "const",
                 "status": "killed"
               },
               {
                 "after": "CAST(s.dbt_valid_to AS TIMESTAMP(6))",
                 "before": "coalesce(CAST(s.dbt_valid_to AS TIMESTAMP(6)), TIMESTAMP '2199-12-31 23:59:59.999000')",
-                "id": "gold__dim_powb_outcomes:null:0:39d8d72c",
+                "id": "gold__dim_powb_outcomes:null:0:4383ff35",
                 "operator": "null",
                 "status": "killed"
               }
@@ -26165,45 +26422,8 @@
         },
         {
           "columns": [
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "id",
-            "name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "name",
+            "definition"
           ],
           "excluded": [
             [
@@ -26211,11 +26431,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_smo_org_types",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_smo_org_types"
         },
         {
@@ -26228,45 +26446,8 @@
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
             "link",
             "link_name"
-          ],
-          "dbt_rows": 86,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 80,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 81,
-              "only_legacy": 1
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 80,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 81,
-              "only_legacy": 1
-            },
-            {
-              "column": "link",
-              "only_dbt": 80,
-              "only_legacy": null
-            },
-            {
-              "column": "link_name",
-              "only_dbt": 80,
-              "only_legacy": null
-            }
           ],
           "excluded": [
             [
@@ -26274,60 +26455,16 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 6,
           "model": "gold__dim_srf_cases_links",
-          "only_dbt_count": 82,
-          "only_legacy_count": 2,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 6,
           "table": "dim_srf_cases_links"
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
+            "title",
             "slo_id",
-            "slo_title",
-            "title"
-          ],
-          "dbt_rows": 325,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 320,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 320,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 320,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 320,
-              "only_legacy": null
-            },
-            {
-              "column": "slo_id",
-              "only_dbt": 320,
-              "only_legacy": null
-            },
-            {
-              "column": "slo_title",
-              "only_dbt": 320,
-              "only_legacy": null
-            },
-            {
-              "column": "title",
-              "only_dbt": 320,
-              "only_legacy": null
-            }
+            "slo_title"
           ],
           "excluded": [
             [
@@ -26335,54 +26472,15 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 5,
           "model": "gold__dim_srf_targets",
-          "only_dbt_count": 324,
-          "only_legacy_count": 4,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 5,
           "table": "dim_srf_targets"
         },
         {
           "columns": [
-            "date_from",
-            "date_to",
-            "version",
-            "description",
-            "id",
-            "name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "description",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "name",
+            "description"
           ],
           "excluded": [
             [
@@ -26390,11 +26488,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_stage_processes",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_stage_processes"
         },
         {
@@ -26407,39 +26503,7 @@
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
             "name"
-          ],
-          "dbt_rows": 30,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 24,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 25,
-              "only_legacy": 1
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 24,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 25,
-              "only_legacy": 1
-            },
-            {
-              "column": "name",
-              "only_dbt": 24,
-              "only_legacy": null
-            }
           ],
           "excluded": [
             [
@@ -26447,11 +26511,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 6,
           "model": "gold__dim_study_types",
-          "only_dbt_count": 26,
-          "only_legacy_count": 2,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 6,
           "table": "dim_study_types"
         },
         {
@@ -26462,32 +26524,32 @@
             "id",
             "name"
           ],
-          "dbt_rows": 66,
+          "dbt_rows": 3,
           "differs_in": [
             {
               "column": "date_from",
-              "only_dbt": 63,
+              "only_dbt": null,
               "only_legacy": 3
             },
             {
               "column": "date_to",
-              "only_dbt": 63,
+              "only_dbt": null,
               "only_legacy": 3
             },
             {
               "column": "version",
-              "only_dbt": 60,
-              "only_legacy": null
+              "only_dbt": null,
+              "only_legacy": 3
             },
             {
               "column": "id",
-              "only_dbt": 60,
-              "only_legacy": null
+              "only_dbt": null,
+              "only_legacy": 3
             },
             {
               "column": "name",
-              "only_dbt": 60,
-              "only_legacy": null
+              "only_dbt": null,
+              "only_legacy": 3
             }
           ],
           "excluded": [
@@ -26498,7 +26560,7 @@
           ],
           "legacy_rows": 6,
           "model": "gold__dim_tags",
-          "only_dbt_count": 64,
+          "only_dbt_count": 1,
           "only_legacy_count": 4,
           "result": "differs",
           "table": "dim_tags"
@@ -26513,45 +26575,8 @@
         },
         {
           "columns": [
-            "id",
-            "date_from",
-            "date_to",
-            "version",
-            "definition",
-            "powb_name"
-          ],
-          "dbt_rows": 146,
-          "differs_in": [
-            {
-              "column": "id",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_from",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "date_to",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "version",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "definition",
-              "only_dbt": 143,
-              "only_legacy": null
-            },
-            {
-              "column": "powb_name",
-              "only_dbt": 143,
-              "only_legacy": null
-            }
+            "powb_name",
+            "definition"
           ],
           "excluded": [
             [
@@ -26559,11 +26584,9 @@
               "a key the database assigns (SERIAL); dbt's version id stands for it"
             ]
           ],
-          "legacy_rows": 3,
           "model": "gold__dim_youth_levels",
-          "only_dbt_count": 144,
-          "only_legacy_count": 1,
-          "result": "differs",
+          "result": "order_dependent",
+          "rows": 3,
           "table": "dim_youth_levels"
         },
         {
@@ -27633,7 +27656,7 @@
       "run_day": "20261209",
       "scope": "one Kettle run from the loaded sources against each model's first build; incremental runs are not compared",
       "second_run": null,
-      "summary": "22 equal, 18 differ, 111 not verified; 132 models built, 80 failed to build; comparer control: passed; mutants: 8/10 killed, 2 surviving without a reason: the data is too weak there, 19 models not checked",
+      "summary": "23 equal, 2 differ, 111 not verified; 132 models built, 80 failed to build; comparer control: passed; 15 order-dependent; mutants: 8/10 killed, 2 surviving without a reason: the data is too weak there, 19 models not checked",
       "tolerance": "exact (after normalisation)"
     }
   ],
@@ -29729,27 +29752,27 @@
         {
           "model": "gold__dim_capdev_levels",
           "rows": 86,
-          "sha256": "1af694b5ed5a2a27acdf4c5ef6fb4736925a7f5221719e284bfa6262a9758717"
+          "sha256": "8ed1d0d44cd34212f700e31f9ef542de2bad5128a982ed1a5ee4bd88b0f9b063"
         },
         {
           "model": "gold__dim_climate_levels",
           "rows": 86,
-          "sha256": "20b6b554ac940971d4079d5e1b5f265f3f0658c39c84defa07290c4a33f96ba2"
+          "sha256": "2df10198663be50d3e957ec774cca361f75f19de6466711eb7764a6a67384bba"
         },
         {
           "model": "gold__dim_cross_cutting_levels",
           "rows": 86,
-          "sha256": "7f246cc039919799410bd7afd2bb25818bf3fde992e4d6a96ff546136dc2e213"
+          "sha256": "b8f2fac1f970e804c75964bf37f088d4a2dbe2a5af5598be7f6bffbdd75edcfd"
         },
         {
           "model": "gold__dim_gender_levels",
           "rows": 86,
-          "sha256": "ed089a3b201064632a0580d431abee1d4626dd07d25c799290af10eda10b65f5"
+          "sha256": "5ee55928c2092378d9ed4bfcffd9d2494184d6b80379f3e0e834451361f63d1a"
         },
         {
           "model": "gold__dim_general_statuses",
           "rows": 86,
-          "sha256": "abe7e1b9c33ac83e9cc9cca662dd3842d95c135168083a6ee0ee24a6afa1d224"
+          "sha256": "996cfce33d0115e9430cb960a68ddc8a39517c983cddb69186069cef132f9d0c"
         },
         {
           "model": "gold__dim_milestone_statuses",
@@ -29759,62 +29782,62 @@
         {
           "model": "gold__dim_partnerships_info",
           "rows": 30,
-          "sha256": "0b89a5c15362f6e77c7b51ff9615bf427b25c4ffcfbda58ada32afaafc6185cf"
+          "sha256": "00893e0d72fea0078c4c0f726d9db5aaba2a86344ef0f598d5cbab877bab2d6f"
         },
         {
           "model": "gold__dim_partnerships_main_areas",
           "rows": 30,
-          "sha256": "10dcf53143fef23de5fc8b28185f27418fa5530b09d71ad1ffab5fff8f009d33"
+          "sha256": "66516dae29c8197e5524a775d25ac17d29750d02c9447f3d9f0744f64981691f"
         },
         {
           "model": "gold__dim_policy_investment_types",
           "rows": 86,
-          "sha256": "07694cd8df70ccab57dd6ea2616bb4f570ee718a80678213f91d4c740e6bf2a7"
+          "sha256": "780c0a20f80547dbfb72a8ccd10383abe222e51126196a200914a58c3a48d026"
         },
         {
           "model": "gold__dim_powb_milestones",
           "rows": 13,
-          "sha256": "896ae361f51c8cfd4a55d6054d18f0bd72e9d6f12a6a35b091df7ff122863eb6"
+          "sha256": "255a6512a68447ea6d98e817c2d682dd7c13d6ba2c6bcb8e5d9b9894aefbc461"
         },
         {
           "model": "gold__dim_powb_outcomes",
           "rows": 13,
-          "sha256": "a3ac9d944d8a73ec40852086d79e55ced0b1905a73dac1ad5e673daba3130658"
+          "sha256": "e56d1fe1de110f7f213c0ad73291651fa640dbbc9731364e0367a2398014abda"
         },
         {
           "model": "gold__dim_smo_org_types",
           "rows": 86,
-          "sha256": "40e066f12e7e9282a27c0c9c170902479650bc94eff18e16d2f99a4d775e87be"
+          "sha256": "636aefaab66996bfff6680b91736243fd72f6a3330cd3f2447e826ea275bfec2"
         },
         {
           "model": "gold__dim_srf_cases_links",
           "rows": 86,
-          "sha256": "e94931c368bfc3e2730b135beea9f5f8d80c6645e1dd0c7c3274af0ec6382e9b"
+          "sha256": "63d6baae2cfda4d173f715692a5ad8c2c8635834620cc44081e09ffde34540cb"
         },
         {
           "model": "gold__dim_srf_targets",
           "rows": 325,
-          "sha256": "bd53f50a4cb82cbac7784afbb54038c9ada1cf9f07f8921a82551b28ceffd88f"
+          "sha256": "5164ff02066cb4f85414ee346a4b78dd7740b344896b779bd49b1faf02ac4790"
         },
         {
           "model": "gold__dim_stage_processes",
           "rows": 86,
-          "sha256": "c71c990bdeb8f3da401bb394e4564d2002fb16a23b53b200b19bcf7c01fb1b62"
+          "sha256": "8bcfb91ddb430daa27cab79719544388156a23ceacb87325d7fb0b42cc7dade2"
         },
         {
           "model": "gold__dim_study_types",
           "rows": 30,
-          "sha256": "e76aed8263469cc42c8813ba1bfe7f09d67a4c049fe48b906257349cc151f1a7"
+          "sha256": "13c8aae5f924a9ac9a4bc4524715d3a436209ef503e56224f2df98718127c89a"
         },
         {
           "model": "gold__dim_tags",
           "rows": 30,
-          "sha256": "aa74bbb28f6a451338dad0ed3cf67225698f7d71b23c85c1b38a1d9c9687601e"
+          "sha256": "46de8b6b7cbd45f9c70dacbd24268c2d7f22bdfaa713213d8f3a76570462c0d4"
         },
         {
           "model": "gold__dim_youth_levels",
           "rows": 86,
-          "sha256": "038b44d1463729e1ecca165423df072abca50e10099f38a00fcc71e987930772"
+          "sha256": "2b0914dc9cc8afc92cfa733e8bd3814da275311b1a1d12b95209f6868b9affec"
         },
         {
           "model": "gold__stg_capdev_levels",
@@ -31716,7 +31739,7 @@
         "ekos_lakehouse_commit": "a9c13b96911b23a3f3d7211b9f6ee06964f92cc2",
         "ekos_rev": "a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
       },
-      "translation": "69860de0a917"
+      "translation": "f4aff855ecac"
     },
     {
       "commands": [
@@ -31726,53 +31749,53 @@
       "dbt_outputs": [
         {
           "model": "gold__dim_capdev_levels",
-          "rows": 146,
-          "sha256": "b184f833e97acde0558efdbec039160c78293975467b2fa0f6f6ecc6fd491bb0"
+          "rows": 3,
+          "sha256": "2207dcae60b1dadeb0fc942ac5b2fa489e14350c5a3e032c820e6c332b85a1d8"
         },
         {
           "model": "gold__dim_climate_levels",
-          "rows": 146,
-          "sha256": "804c1f92bd808c479f182345f20b2c98d164d495cc205b23578246699b26b5ce"
+          "rows": 3,
+          "sha256": "2207dcae60b1dadeb0fc942ac5b2fa489e14350c5a3e032c820e6c332b85a1d8"
         },
         {
           "model": "gold__dim_cross_cutting_levels",
-          "rows": 146,
-          "sha256": "896aa107c3386c09ac7d055bc07abf12f3ffcc8846c83ec83dd55746909cd5b1"
+          "rows": 3,
+          "sha256": "a55c8ebe150ef38d431bc229c8db5901329b69e34561b53da1d6ea1fa24506d1"
         },
         {
           "model": "gold__dim_crps",
-          "rows": 257,
-          "sha256": "b32a19ae9a0d7a15b0c2ce41f0a198480806670b6379153f92967d8776873ded"
+          "rows": 5,
+          "sha256": "42d89c3439a5dc46883b345253253adde5eaeab157a8cf8600bfbf033d3f6d34"
         },
         {
           "model": "gold__dim_gender_levels",
-          "rows": 146,
-          "sha256": "3618f0d0cbcf9afad42d2d3d19c9151b0f736dc8a03416fd835b9ba2f166838f"
+          "rows": 3,
+          "sha256": "2207dcae60b1dadeb0fc942ac5b2fa489e14350c5a3e032c820e6c332b85a1d8"
         },
         {
           "model": "gold__dim_general_statuses",
-          "rows": 146,
-          "sha256": "4f2360dae794f62e58bd20c3a7a5c2f604f94bd4e1adbe5a862a8e7d237aa5d3"
+          "rows": 3,
+          "sha256": "2207dcae60b1dadeb0fc942ac5b2fa489e14350c5a3e032c820e6c332b85a1d8"
         },
         {
           "model": "gold__dim_milestone_statuses",
-          "rows": 1,
-          "sha256": "c41268653507e3c1da8fdf9de8e776d733ce16807ef0f2159598634d220b8b23"
+          "rows": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         {
           "model": "gold__dim_partnerships_info",
-          "rows": 66,
-          "sha256": "b0ffd7b9f82ab931b29e33ce31007d787e311f3777185c42fd03c93bed97158f"
+          "rows": 3,
+          "sha256": "ee27f32bd3a766fac65fc7df87525dda39e2ab9dd47d7d825c0e830d39f53b93"
         },
         {
           "model": "gold__dim_partnerships_main_areas",
-          "rows": 30,
-          "sha256": "e9a131b9d35fe5c8fa84c561ff3a6d97c26ecfe118e2d004d8de7524b9450e33"
+          "rows": 6,
+          "sha256": "ed979e1433ac5b16a3b492e0cac80857da3e46a4b4ac2a0308ee0a61476069b7"
         },
         {
           "model": "gold__dim_policy_investment_types",
-          "rows": 146,
-          "sha256": "7cac93f87ede85998c609c5a5f4c704365f0f9892b8e26a06e83f076b08771ba"
+          "rows": 3,
+          "sha256": "a55c8ebe150ef38d431bc229c8db5901329b69e34561b53da1d6ea1fa24506d1"
         },
         {
           "model": "gold__dim_powb_milestones",
@@ -31786,38 +31809,38 @@
         },
         {
           "model": "gold__dim_smo_org_types",
-          "rows": 146,
-          "sha256": "333b80ab69b119a4a520447e4e001f3bbc2de2678e955ff3ade015a164c190f5"
+          "rows": 3,
+          "sha256": "a55c8ebe150ef38d431bc229c8db5901329b69e34561b53da1d6ea1fa24506d1"
         },
         {
           "model": "gold__dim_srf_cases_links",
-          "rows": 86,
-          "sha256": "433092db34c40b918f0c15df96bb6e360e230e9de41dea38efa2377d589405da"
+          "rows": 6,
+          "sha256": "02d4dcb1af0ebe18f6149d163e9f260ec365b5ef05aac3d20b4422d662cf1fc5"
         },
         {
           "model": "gold__dim_srf_targets",
-          "rows": 325,
-          "sha256": "bc5eccd7cbf4a57598e61c6a87aa95003911a137811d7d76176792dfc0e2827f"
+          "rows": 5,
+          "sha256": "7957f74faecaa5ce4c3005f8031a74511274dd29cf34cc2f2c89c0d2691abe6d"
         },
         {
           "model": "gold__dim_stage_processes",
-          "rows": 146,
-          "sha256": "d3e1eb5c698002fd81e1ec6d515193f3659a5f52219658fd20049954833d3fd8"
+          "rows": 3,
+          "sha256": "a55c8ebe150ef38d431bc229c8db5901329b69e34561b53da1d6ea1fa24506d1"
         },
         {
           "model": "gold__dim_study_types",
-          "rows": 30,
-          "sha256": "da062e0a0622aba79a3ff303e4c64583f265b7080eb675a9bcb8f21f36283439"
+          "rows": 6,
+          "sha256": "ed979e1433ac5b16a3b492e0cac80857da3e46a4b4ac2a0308ee0a61476069b7"
         },
         {
           "model": "gold__dim_tags",
-          "rows": 66,
-          "sha256": "8f7c5ae4fd0f98ac4b976a864ce9aaef34b81207d3a2401be771af59d994b418"
+          "rows": 3,
+          "sha256": "1e22199d127960e3fd531d2410231fb35b29fbcd5f3da5614a3ea043b0c82cc7"
         },
         {
           "model": "gold__dim_youth_levels",
-          "rows": 146,
-          "sha256": "d87a409748a37fb748e5d6cec90ab3cc8cc612fbc86e1be4f885dcca9c10c3fe"
+          "rows": 3,
+          "sha256": "2207dcae60b1dadeb0fc942ac5b2fa489e14350c5a3e032c820e6c332b85a1d8"
         },
         {
           "model": "gold__stg_capdev_levels",
@@ -33729,15 +33752,15 @@
         "ekos_lakehouse_commit": "a9c13b96911b23a3f3d7211b9f6ee06964f92cc2",
         "ekos_rev": "a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
       },
-      "translation": "ba77827eb6ac"
+      "translation": "959282e246cd"
     }
   ],
   "summary": {
     "answered": 0,
     "jobs": 214,
     "not_migrated": 130,
-    "proven": 22,
-    "proven_share": 10.3,
+    "proven": 23,
+    "proven_share": 10.7,
     "questions": 3,
     "verification_runs": 3
   },
@@ -33747,7 +33770,7 @@
     "ekos_lakehouse_commit": "a9c13b96911b23a3f3d7211b9f6ee06964f92cc2",
     "ekos_rev": "a9afc0366e0e2d557e962e3e3f736d2111ecb54c"
   },
-  "translation": "ba77827eb6ac",
+  "translation": "959282e246cd",
   "verdicts": [
     {
       "answered": 0,
@@ -34165,7 +34188,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34187,7 +34210,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34275,7 +34298,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34286,7 +34309,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34329,8 +34352,8 @@
       "models": 2,
       "questions": 0,
       "sign_offs": [],
-      "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "status": "proven",
+      "why": "1 table(s) equal on every run"
     },
     {
       "answered": 0,
@@ -34682,7 +34705,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34693,7 +34716,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34704,7 +34727,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -34715,7 +34738,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35122,7 +35145,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35133,7 +35156,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35144,7 +35167,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35210,7 +35233,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35364,7 +35387,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35375,7 +35398,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,
@@ -35870,7 +35893,7 @@
       "questions": 0,
       "sign_offs": [],
       "status": "migrated-not-proven",
-      "why": "1 comparison(s) differ — back to review"
+      "why": "1 table(s) equal except for keys the data repeats in one load with no stated order: which repeat the legacy step kept is not decided"
     },
     {
       "answered": 0,

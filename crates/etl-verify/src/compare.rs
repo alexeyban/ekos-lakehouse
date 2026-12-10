@@ -195,6 +195,14 @@ pub enum Outcome {
     NotVerified {
         reason: String,
     },
+    /// EKOS RFC 0289: equal, except that for `undecided_keys` keys the legacy step kept whichever repeat
+    /// arrived last and the transformation states no order that says which: `columns` matched one
+    /// of the values a repeat had, on both sides. Never counted as equal.
+    OrderDependent {
+        rows: usize,
+        undecided_keys: usize,
+        order_columns: Vec<String>,
+    },
 }
 
 /// How a per-column report was made.
@@ -289,12 +297,13 @@ impl ModelCheck {
         }
     }
 
-    /// `equal`, `differs` or `not_verified`.
+    /// `equal`, `differs`, `not_verified` or `order_dependent`.
     pub fn result(&self) -> &'static str {
         match self.outcome {
             Outcome::Equal { .. } => "equal",
             Outcome::Differs { .. } => "differs",
             Outcome::NotVerified { .. } => "not_verified",
+            Outcome::OrderDependent { .. } => "order_dependent",
         }
     }
 }
@@ -305,6 +314,64 @@ pub struct CompareOptions {
     /// The model's key, by name, for a by-key column report; empty for by-column.
     pub key: Vec<String>,
     pub tolerance: Tolerance,
+    /// EKOS RFC 0289: keys whose last repeat the data does not decide.
+    pub undecided: Option<Undecided>,
+}
+
+/// Keys of a dimension whose repeats, ranked first by the stated order (every repeat when there
+/// is none), disagree on the type 1 columns: either value is what the legacy step could keep.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Undecided {
+    /// The business key's columns, by name.
+    pub key: Vec<String>,
+    /// The type 1 columns, by name.
+    pub columns: Vec<String>,
+    /// Per key (its values in `key`'s order), the type 1 tuples it could keep. Only keys with
+    /// more than one.
+    pub candidates: BTreeMap<Row, Vec<Row>>,
+}
+
+/// What stands in for an undecided key's value on both sides.
+const ORDER_DEPENDENT: &str = "\u{27e8}order-dependent\u{27e9}";
+
+/// Replaces, in each row whose key is undecided, the type 1 values by one marker when they are one
+/// of the key's candidates (normalised as the rows were). Returns the keys masked. A value that is
+/// not a candidate is kept, so it still shows as a difference.
+fn mask_undecided(
+    columns: &[String],
+    rows: &mut [Row],
+    u: &Undecided,
+    tolerance: &Tolerance,
+) -> BTreeSet<Row> {
+    let pos = |names: &[String]| -> Option<Vec<usize>> {
+        names
+            .iter()
+            .map(|n| columns.iter().position(|c| c.eq_ignore_ascii_case(n)))
+            .collect()
+    };
+    let (Some(ki), Some(ci)) = (pos(&u.key), pos(&u.columns)) else {
+        return BTreeSet::new();
+    };
+    let norm = |r: &Row| -> Row { r.iter().map(|v| tolerance.apply(v.as_deref()).0).collect() };
+    let candidates: BTreeMap<Row, BTreeSet<Row>> = u
+        .candidates
+        .iter()
+        .map(|(k, ts)| (norm(k), ts.iter().map(norm).collect()))
+        .collect();
+    let mut masked = BTreeSet::new();
+    for r in rows.iter_mut() {
+        let k = key_of(r, &ki);
+        let Some(ts) = candidates.get(&k) else {
+            continue;
+        };
+        if ts.contains(&key_of(r, &ci)) {
+            for i in &ci {
+                r[*i] = Some(ORDER_DEPENDENT.to_string());
+            }
+            masked.insert(k);
+        }
+    }
+    masked
 }
 
 /// A comparison's outcome and how many values the tolerance changed.
@@ -361,7 +428,12 @@ pub fn compare_with(
             })
             .collect()
     };
-    let (lrows, drows) = (project(legacy.1, &li), project(dbt.1, &di));
+    let (mut lrows, mut drows) = (project(legacy.1, &li), project(dbt.1, &di));
+    let mut undecided: BTreeSet<Row> = BTreeSet::new();
+    if let Some(u) = &options.undecided {
+        undecided.extend(mask_undecided(columns, &mut lrows, u, &options.tolerance));
+        undecided.extend(mask_undecided(columns, &mut drows, u, &options.tolerance));
+    }
     let bag = |rows: &[Row]| {
         let mut m: Bag = BTreeMap::new();
         for r in rows {
@@ -372,7 +444,17 @@ pub fn compare_with(
     let (l, d) = (bag(&lrows), bag(&drows));
     let (only_legacy, only_legacy_count) = minus(&l, &d);
     let (only_dbt, only_dbt_count) = minus(&d, &l);
-    let outcome = if only_legacy_count == 0 && only_dbt_count == 0 {
+    let outcome = if only_legacy_count == 0 && only_dbt_count == 0 && !undecided.is_empty() {
+        Outcome::OrderDependent {
+            rows: legacy.1.len(),
+            undecided_keys: undecided.len(),
+            order_columns: options
+                .undecided
+                .as_ref()
+                .map(|u| u.columns.clone())
+                .unwrap_or_default(),
+        }
+    } else if only_legacy_count == 0 && only_dbt_count == 0 {
         Outcome::Equal {
             rows: legacy.1.len(),
         }

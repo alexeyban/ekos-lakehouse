@@ -487,7 +487,8 @@ pub fn check(
     }
     for m in ms {
         let status = match run(&m.sql) {
-            Ok(Outcome::Equal { .. }) => Status::Survived,
+            // Equal up to arrival order (EKOS RFC 0289) did not catch the mutant either.
+            Ok(Outcome::Equal { .. } | Outcome::OrderDependent { .. }) => Status::Survived,
             Ok(Outcome::Differs { .. }) => Status::Killed,
             Ok(Outcome::NotVerified { reason }) => Status::NotRun { why: reason },
             Err(e) => Status::NotRun { why: e },

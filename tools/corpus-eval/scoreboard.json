@@ -8,13 +8,13 @@
     },
     "pentaho_pg": {
       "projects": 13,
-      "translated": 5712,
-      "of": 8979
+      "translated": 5772,
+      "of": 9039
     },
     "pentaho": {
       "projects": 13,
-      "translated": 5950,
-      "of": 9155
+      "translated": 6033,
+      "of": 9238
     },
     "dbt_parse": {
       "pentaho": {
@@ -45,9 +45,9 @@
       "fidelity": {
         "exact": 411,
         "gap": 1749,
-        "rewritten": 389
+        "rewritten": 390
       },
-      "translated": 800,
+      "translated": 801,
       "root_cause": 589,
       "root_cause_types": [
         [
@@ -193,9 +193,9 @@
       "fidelity": {
         "exact": 189,
         "gap": 561,
-        "rewritten": 125
+        "rewritten": 152
       },
-      "translated": 314,
+      "translated": 341,
       "root_cause": 159,
       "root_cause_types": [
         [
@@ -430,9 +430,9 @@
       "fidelity": {
         "exact": 374,
         "gap": 722,
-        "rewritten": 384
+        "rewritten": 405
       },
-      "translated": 758,
+      "translated": 779,
       "root_cause": 212,
       "root_cause_types": [
         [
@@ -723,9 +723,9 @@
       "fidelity": {
         "exact": 16,
         "gap": 59,
-        "rewritten": 5
+        "rewritten": 7
       },
-      "translated": 21,
+      "translated": 23,
       "root_cause": 18,
       "root_cause_types": [
         [
@@ -789,9 +789,9 @@
       "fidelity": {
         "exact": 33,
         "gap": 194,
-        "rewritten": 53
+        "rewritten": 54
       },
-      "translated": 86,
+      "translated": 87,
       "root_cause": 32,
       "root_cause_types": [
         [
@@ -1334,9 +1334,9 @@
       "fidelity": {
         "exact": 25,
         "gap": 3,
-        "rewritten": 21
+        "rewritten": 29
       },
-      "translated": 46,
+      "translated": 54,
       "root_cause": 1,
       "root_cause_types": [
         [
@@ -1662,9 +1662,9 @@
       "fidelity": {
         "exact": 325,
         "gap": 1843,
-        "rewritten": 386
+        "rewritten": 396
       },
-      "translated": 711,
+      "translated": 721,
       "root_cause": 609,
       "root_cause_types": [
         [
@@ -1810,9 +1810,9 @@
       "fidelity": {
         "exact": 168,
         "gap": 438,
-        "rewritten": 274
+        "rewritten": 306
       },
-      "translated": 442,
+      "translated": 474,
       "root_cause": 118,
       "root_cause_types": [
         [
@@ -2035,9 +2035,9 @@
       "fidelity": {
         "exact": 361,
         "gap": 471,
-        "rewritten": 657
+        "rewritten": 687
       },
-      "translated": 1018,
+      "translated": 1048,
       "root_cause": 136,
       "root_cause_types": [
         [
@@ -2324,9 +2324,9 @@
       "fidelity": {
         "exact": 15,
         "gap": 59,
-        "rewritten": 6
+        "rewritten": 8
       },
-      "translated": 21,
+      "translated": 23,
       "root_cause": 18,
       "root_cause_types": [
         [
@@ -2394,9 +2394,9 @@
       "fidelity": {
         "exact": 33,
         "gap": 194,
-        "rewritten": 53
+        "rewritten": 54
       },
-      "translated": 86,
+      "translated": 87,
       "root_cause": 32,
       "root_cause_types": [
         [
@@ -2939,9 +2939,9 @@
       "fidelity": {
         "exact": 25,
         "gap": 3,
-        "rewritten": 21
+        "rewritten": 29
       },
-      "translated": 46,
+      "translated": 54,
       "root_cause": 1,
       "root_cause_types": [
         [

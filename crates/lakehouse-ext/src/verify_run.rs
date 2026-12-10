@@ -65,6 +65,8 @@ pub struct Target {
     pub clock: Vec<String>,
     /// The model's file text (for its `unique_key` and the mutation check).
     pub sql: String,
+    /// EKOS RFC 0289: a Kettle dimension's arrival order, for its undecided keys.
+    pub arrival: Option<ekos_lakehouse_pentaho_dbt::arrival::ArrivalReport>,
 }
 
 /// How one engine lands its inputs.
@@ -349,6 +351,55 @@ impl Harness<'_> {
         (built, failed)
     }
 
+    /// EKOS RFC 0289: the keys of a dimension whose last repeat its stage does not decide: the
+    /// type 1 tuples ranked first by the stated order (every tuple when there is none), for the
+    /// keys with more than one.
+    fn undecided(
+        &self,
+        a: &ekos_lakehouse_pentaho_dbt::arrival::ArrivalReport,
+        stage: &str,
+    ) -> Result<ekos_lakehouse_etl_verify::Undecided, String> {
+        let mut out = ekos_lakehouse_etl_verify::Undecided {
+            key: a.keys.clone(),
+            columns: a.columns.clone(),
+            candidates: BTreeMap::new(),
+        };
+        if a.columns.is_empty() || a.keys.is_empty() {
+            return Ok(out);
+        }
+        let cols = a
+            .keys
+            .iter()
+            .chain(&a.columns)
+            .map(|c| q(c))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let inner = if a.order.is_empty() {
+            format!("SELECT {cols} FROM {stage}")
+        } else {
+            let keys = a.keys.iter().map(|c| q(c)).collect::<Vec<_>>().join(", ");
+            format!(
+                "SELECT {cols} FROM (SELECT {cols}, rank() OVER (PARTITION BY {keys} ORDER BY {}) AS ekos_rank FROM {stage}) AS r WHERE ekos_rank = 1",
+                a.order.join(", ")
+            )
+        };
+        let (_, rows) = self.read_back(&format!("(SELECT DISTINCT * FROM ({inner}) AS i) AS d"))?;
+        let n = a.keys.len();
+        let mut by_key: BTreeMap<Vec<Option<String>>, Vec<Vec<Option<String>>>> = BTreeMap::new();
+        // A null key is never collapsed (Kettle never matches it): not undecided.
+        for r in rows
+            .into_iter()
+            .filter(|r| r[..n].iter().all(Option::is_some))
+        {
+            by_key
+                .entry(r[..n].to_vec())
+                .or_default()
+                .push(r[n..].to_vec());
+        }
+        out.candidates = by_key.into_iter().filter(|(_, t)| t.len() > 1).collect();
+        Ok(out)
+    }
+
     /// Reads a built table back as text.
     fn read_back(&self, table: &str) -> Result<Table, String> {
         let r = self.run(&format!("SELECT * FROM {table}"))?;
@@ -436,9 +487,21 @@ impl Harness<'_> {
                 };
                 out.insert(key, (drows.len(), rows_sha256(&cols, &dh, &drows)));
             }
+            let undecided = match m
+                .arrival
+                .as_ref()
+                .and_then(|a| Some((a, locations.get(&a.stage)?)))
+            {
+                Some((a, loc)) => Some(
+                    self.undecided(a, &self.table(loc))
+                        .map_err(|e| anyhow::anyhow!("Trino: {e}"))?,
+                ),
+                None => None,
+            };
             let options = v::CompareOptions {
                 key: config_list(&m.sql, "unique_key"),
                 tolerance: self.checking.tolerance.clone(),
+                undecided,
             };
             let (outcome, tolerance_applied) =
                 match v::compare_with(&cols, (&th, &trows), (&dh, &drows), &options) {
@@ -529,12 +592,16 @@ fn checks_summary(
     failed: usize,
 ) -> String {
     let count = |r: &str| checks.iter().filter(|c| c.result() == r).count();
-    format!(
+    let mut s = format!(
         "{} equal, {} differ, {} not verified; {built} models built, {failed} failed to build",
         count("equal"),
         count("differs"),
         count("not_verified")
-    )
+    );
+    if count("order_dependent") > 0 {
+        s.push_str(&format!("; {} order-dependent", count("order_dependent")));
+    }
+    s
 }
 
 /// What the run directory says: its plan, the runner's manifest, where its files are.
@@ -729,13 +796,16 @@ pub fn compare_built(
         h.checking.data,
     );
     let count = |r: &str| report.models.iter().filter(|c| c.result() == r).count();
-    let summary = format!(
+    let mut summary = format!(
         "{} equal, {} differ, {} not verified (tables dbt built); comparer control: {}",
         count("equal"),
         count("differs"),
         count("not_verified"),
         report.control.word()
     );
+    if count("order_dependent") > 0 {
+        summary.push_str(&format!("; {} order-dependent", count("order_dependent")));
+    }
     Ok(json!({
         "project": rd.project,
         "run": rd.run.display().to_string(),

@@ -47,8 +47,10 @@ A job is **proven by execution** only when all of these hold:
 - on every run (first load and incremental);
 - with the planted-difference control passed.
 
-A probe (`plan-verify --probe`) counts as a compared table. Anything else is «migrated, not proven», with the
-reason. A job with no enabled model is «not migrated», with its gaps. The first page gives the share of jobs
+A probe (`plan-verify --probe`) counts as a compared table. An `order_dependent` table (EKOS RFC 0289: equal
+except for keys repeated in one load with no stated order, see [pentaho-verify.md](pentaho-verify.md)) is not
+equal: its job is «migrated, not proven», and the pack says which keys and columns. Anything else is
+«migrated, not proven», with the reason. A job with no enabled model is «not migrated», with its gaps. The first page gives the share of jobs
 proven.
 
 ## Answers and sign-off

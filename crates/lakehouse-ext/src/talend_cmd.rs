@@ -696,6 +696,7 @@ fn talend_nodes(
             jobs: m.job.split(", ").map(str::to_string).collect(),
             clock: m.clock.clone(),
             sql: t.files.get(&m.path).cloned().unwrap_or_default(),
+            arrival: None,
         })
         .collect();
     let surrogates = t
