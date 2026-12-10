@@ -390,6 +390,9 @@ fn runner_commands(engine: &str, project: &str, plan: &Path) -> Vec<String> {
             format!(
                 "ekos-lakehouse lakehouse migrate run talend {project} --run runs/r-1 --trino-url http://127.0.0.1:58110"
             ),
+            format!(
+                "or, with `\"data\": \"generated\"` in the plan: ekos-lakehouse lakehouse migrate run talend {project} --sandbox <ekos-lakehouse>/scripts --trino-url http://127.0.0.1:58110"
+            ),
         ]
     } else {
         vec![
@@ -803,9 +806,76 @@ pub fn run(
     }
 }
 
+/// A Talend project root with generated inputs for run `n` (EKOS RFC 0290): the sandbox databases'
+/// catalog (`run.py --catalog`), then `talend gen-inputs --plan --root` into `root-<n>`. Returns
+/// that root and its plan.
+fn generated_talend_root(
+    ctx: &CommandContext<'_>,
+    p: &str,
+    dir: &Path,
+    n: usize,
+    runner: &Path,
+    root: &Path,
+    plan_path: &Path,
+) -> anyhow::Result<(PathBuf, PathBuf)> {
+    let catalog = dir.join(format!("catalog-{n}.json"));
+    let args = [
+        "-I".to_string(),
+        runner.display().to_string(),
+        "--catalog".into(),
+        root.display().to_string(),
+        plan_path.display().to_string(),
+        catalog.display().to_string(),
+    ];
+    eprintln!("migrate: python3 {}", args.join(" "));
+    let out = std::process::Command::new("python3")
+        .args(&args)
+        .current_dir(dir)
+        .output()?;
+    let err = last_lines(&out.stderr);
+    record(ctx, p, "sandbox-catalog", out.status.success(), &err);
+    if !out.status.success() {
+        anyhow::bail!("the sandbox catalog failed:\n{err}");
+    }
+    let generated = dir.join(format!("root-{n}"));
+    let (ok, _, err) = child(
+        ctx,
+        &[
+            "lakehouse".into(),
+            "talend".into(),
+            "gen-inputs".into(),
+            p.into(),
+            "--plan".into(),
+            plan_path.display().to_string(),
+            "--root".into(),
+            root.display().to_string(),
+            "--out".into(),
+            generated.display().to_string(),
+            "--catalog".into(),
+            catalog.display().to_string(),
+            "--json".into(),
+        ],
+    )?;
+    record(ctx, p, "gen-inputs", ok, &err);
+    if !ok {
+        anyhow::bail!("gen-inputs failed:\n{err}");
+    }
+    let plan = generated.join("plan.json");
+    Ok((generated, plan))
+}
+
+/// The last six lines of a child's stderr.
+fn last_lines(stderr: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stderr);
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(6)..].join("\n")
+}
+
 /// Starts the sandbox runner for a plan with nothing left to fill in (EKOS RFC 0288 Part B):
 /// - Pentaho with generated data and no setup SQL: `gen-inputs --create` first, its `sql` and
 ///   `load` written into the plan (recorded there with why);
+/// - Talend with generated data: the databases' catalog, then `gen-inputs --plan --root` into a
+///   new project root that the runner runs (EKOS RFC 0290);
 /// - otherwise the plan's own data (`--data` for Pentaho, the plan's inputs for Talend).
 ///
 /// Returns the run directory, or None when the plan still needs a person.
@@ -827,10 +897,12 @@ fn start_sandbox(
     }
     let mut plan: Value = serde_json::from_str(&text)?;
     let root = if e == "talend" {
+        // The plan's paths (setup scripts, the generated Java) are relative to the observed
+        // directory that holds the project, as for `plan-verify` (oVirt: the repository).
         crate::talend_cmd::projects(ctx)
             .into_iter()
             .find(|x| x.name == p)
-            .map(|x| x.path)
+            .map(|x| crate::talend_plan::base_of(ctx, &x.path))
     } else {
         crate::pentaho_cmd::packages(settings, ctx)
             .into_iter()
@@ -895,12 +967,14 @@ fn start_sandbox(
             run.display().to_string(),
         ]);
     } else {
+        let runner = scripts.join("talend-sandbox").join("run.py");
+        let (root, plan_path) = if plan["data"] == "generated" {
+            generated_talend_root(ctx, p, dir, n, &runner, &root, &plan_path)?
+        } else {
+            (root, plan_path)
+        };
         args.extend([
-            scripts
-                .join("talend-sandbox")
-                .join("run.py")
-                .display()
-                .to_string(),
+            runner.display().to_string(),
             root.display().to_string(),
             plan_path.display().to_string(),
             run.display().to_string(),
@@ -911,15 +985,7 @@ fn start_sandbox(
         .args(&args)
         .current_dir(dir)
         .output()?;
-    let err = String::from_utf8_lossy(&out.stderr)
-        .lines()
-        .rev()
-        .take(6)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-        .collect::<Vec<_>>()
-        .join("\n");
+    let err = last_lines(&out.stderr);
     let said = String::from_utf8_lossy(&out.stdout)
         .lines()
         .last()

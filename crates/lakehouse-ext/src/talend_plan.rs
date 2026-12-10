@@ -161,8 +161,9 @@ pub fn inventory(project: &Project, dir: &Path, root: &Path) -> Vec<(Job, BuildK
     out
 }
 
-/// The observed directory that holds `dir` (oVirt's generated Java sits beside its project).
-fn base_of(ctx: &CommandContext<'_>, dir: &Path) -> PathBuf {
+/// The observed directory that holds `dir` (oVirt's generated Java sits beside its project): the
+/// root a sandbox plan's paths are relative to.
+pub(crate) fn base_of(ctx: &CommandContext<'_>, dir: &Path) -> PathBuf {
     ctx.config
         .observe_bases(ctx.cwd)
         .into_iter()
@@ -490,6 +491,10 @@ pub fn proposed_plan(project: &Project) -> serde_json::Value {
             .collect::<Vec<_>>(),
         "inputs_named": inputs.iter().map(parse).collect::<Vec<_>>(),
         "context_defaults": context,
+        "data": null,
+        "data_about": "`generated` to run on rows generated from the jobs' IR (EKOS RFC 0281/0290): `migrate run --sandbox` then sets up the databases, generates the inputs and tables, and runs",
+        "create_in": null,
+        "create_in_about": "with generated data: the database a relation the jobs read and no setup script defines is created in",
         "database": null,
         "sql": [],
         "schemas": [],

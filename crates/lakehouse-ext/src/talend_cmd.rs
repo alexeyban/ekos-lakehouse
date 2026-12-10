@@ -1464,8 +1464,14 @@ pub struct GenInputsOptions {
     /// The sandbox databases' relations and column types (`run.py --catalog`): every table the
     /// jobs read and do not write gets rows (EKOS RFC 0284).
     pub catalog: Option<PathBuf>,
-    /// The database a relation no catalog database holds is created in (with its DDL).
+    /// The database a relation no catalog database holds is created in (with its DDL). With
+    /// `plan`, the plan's `create_in` when not given.
     pub create_in: Option<String>,
+    /// A sandbox plan and its project root (EKOS RFC 0290): `out` becomes a project root for
+    /// `run.py`, the root's entries linked into it, the plan's inputs generated, and
+    /// `out/plan.json` the plan rewritten for that root. Replaces `like`.
+    pub plan: Option<PathBuf>,
+    pub root: Option<PathBuf>,
     /// Where the generated files go, in the same layout.
     pub out: PathBuf,
     pub max_rows: usize,
@@ -1480,6 +1486,167 @@ pub struct GenInputsOptions {
 /// `generated.json` beside the files: the sources written, the rows and why each exists, what was left
 /// out, and the IR facts no row could be built for.
 pub fn gen_inputs(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Result<()> {
+    match (&o.plan, &o.root) {
+        (Some(plan), Some(root)) => gen_root(ctx, o, plan, root),
+        (None, None) => gen_files(ctx, o),
+        _ => anyhow::bail!("--plan and --root go together"),
+    }
+}
+
+/// `gen-inputs --plan --root` (EKOS RFC 0290): what `gen-inputs.sh` did, once, in Rust.
+fn gen_root(
+    ctx: &CommandContext<'_>,
+    o: &GenInputsOptions,
+    plan_path: &Path,
+    root: &Path,
+) -> anyhow::Result<()> {
+    if o.out.exists() {
+        anyhow::bail!("{} exists: give a new directory", o.out.display());
+    }
+    let plan: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(plan_path)?)
+        .map_err(|e| anyhow::anyhow!("{}: {e}", plan_path.display()))?;
+    let like = o.out.with_extension("like");
+    if like.exists() {
+        anyhow::bail!("{} exists: remove it or give another --out", like.display());
+    }
+    std::fs::create_dir_all(&o.out)?;
+    std::fs::create_dir_all(&like)?;
+    let inputs = plan_inputs(&plan);
+    let mut entries: Vec<PathBuf> = std::fs::read_dir(root)?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    entries.sort();
+    for entry in &entries {
+        let name = entry.file_name().unwrap_or_default();
+        let to = if inputs.contains(name.to_string_lossy().as_ref()) {
+            like.join(name)
+        } else {
+            o.out.join(name)
+        };
+        link(entry, &to)?;
+    }
+    let mut generated = run_one(&plan);
+    let result = gen_files(
+        ctx,
+        &GenInputsOptions {
+            project: o.project.clone(),
+            like: Some(like.clone()),
+            catalog: o.catalog.clone(),
+            create_in: o
+                .create_in
+                .clone()
+                .or_else(|| plan["create_in"].as_str().map(str::to_string)),
+            plan: None,
+            root: None,
+            out: o.out.clone(),
+            max_rows: o.max_rows,
+            locale: o.locale.clone(),
+            json: o.json,
+        },
+    );
+    // Only links: removing them leaves what they point to.
+    std::fs::remove_dir_all(&like)?;
+    result?;
+    let plan_dir = plan_path.parent().unwrap_or(Path::new("."));
+    finish_plan(&mut generated, &o.out, plan_dir)?;
+    std::fs::write(
+        o.out.join("plan.json"),
+        serde_json::to_string_pretty(&generated)? + "\n",
+    )?;
+    if !o.json {
+        println!(
+            "project root: {} (plan: {}); next: run.py {} {} <run-dir>",
+            o.out.display(),
+            o.out.join("plan.json").display(),
+            o.out.display(),
+            o.out.join("plan.json").display()
+        );
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+fn link(from: &Path, to: &Path) -> anyhow::Result<()> {
+    std::os::unix::fs::symlink(from, to)
+        .map_err(|e| anyhow::anyhow!("cannot link {}: {e}", to.display()))
+}
+
+#[cfg(not(unix))]
+fn link(_: &Path, _: &Path) -> anyhow::Result<()> {
+    anyhow::bail!(
+        "gen-inputs --root links the project's files: it needs Unix (the sandbox runs on Linux)"
+    )
+}
+
+/// The root entries a plan's inputs come from: the first component of each `inputs[].from`.
+fn plan_inputs(plan: &serde_json::Value) -> std::collections::BTreeSet<String> {
+    plan["inputs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|i| i["from"].as_str())
+        .filter_map(|f| Path::new(f).components().next())
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect()
+}
+
+/// The plan for a generated root: run 1 only (run 2's edits name lines of the original files),
+/// marked `"data": "generated"`.
+fn run_one(plan: &serde_json::Value) -> serde_json::Value {
+    let mut one = plan.clone();
+    let first = plan["runs"]
+        .as_array()
+        .and_then(|r| r.first().cloned())
+        .unwrap_or_else(|| json!({"name": "r1"}));
+    one["runs"] = json!([first]);
+    one["data"] = json!("generated");
+    one["data_why"] = json!(
+        "inputs written by `lakehouse talend gen-inputs` from the jobs' IR (EKOS RFC 0281); run 1 only"
+    );
+    one
+}
+
+/// Each database of a generated root's plan: `@plan/` scripts copied beside it, the generated
+/// `create.sql` before the database's own scripts (which may seed what it creates), `load` set
+/// when rows were written for it.
+fn finish_plan(plan: &mut serde_json::Value, out: &Path, plan_dir: &Path) -> anyhow::Result<()> {
+    // `get_mut`, not indexing: `plan["databases"]` would add a null to a plan without one.
+    let Some(dbs) = plan
+        .get_mut("databases")
+        .and_then(serde_json::Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    for d in dbs {
+        let name = d["name"].as_str().unwrap_or_default().to_string();
+        if let Some(sql) = d["sql"].as_array_mut() {
+            for f in sql.iter_mut() {
+                let Some(rest) = f.as_str().and_then(|t| t.strip_prefix("@plan/")) else {
+                    continue;
+                };
+                let rest = rest.to_string();
+                std::fs::create_dir_all(out.join("ekos-plan"))?;
+                std::fs::copy(plan_dir.join(&rest), out.join("ekos-plan").join(&rest))
+                    .map_err(|e| anyhow::anyhow!("@plan/{rest}: {e}"))?;
+                *f = json!(format!("ekos-plan/{rest}"));
+            }
+        }
+        let here = out.join("tables").join(&name);
+        if !here.is_dir() {
+            continue;
+        }
+        if here.join("create.sql").is_file() {
+            let mut sql = vec![json!(format!("tables/{name}/create.sql"))];
+            sql.extend(d["sql"].as_array().cloned().unwrap_or_default());
+            d["sql"] = json!(sql);
+        }
+        d["load"] = json!(format!("tables/{name}"));
+    }
+    Ok(())
+}
+
+fn gen_files(ctx: &CommandContext<'_>, o: &GenInputsOptions) -> anyhow::Result<()> {
     use ekos_lakehouse_etl_verify as v;
     let all = projects(ctx);
     let Some(dir) = all.iter().find(|p| p.name == o.project) else {
@@ -2136,6 +2303,60 @@ fn write_tables(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_generated_root_plan_keeps_run_one_and_says_generated() {
+        let plan = json!({"runs": [{"name": "r1"}, {"name": "r2", "edits": []}], "data": null});
+        let one = run_one(&plan);
+        assert_eq!(one["runs"], json!([{"name": "r1"}]));
+        assert_eq!(one["data"], "generated");
+        assert!(one["data_why"].as_str().unwrap().contains("run 1 only"));
+        assert_eq!(run_one(&json!({}))["runs"], json!([{"name": "r1"}]));
+    }
+
+    #[test]
+    fn the_inputs_are_the_first_component_of_each_from() {
+        let plan = json!({"inputs": [{"from": "in/a.csv", "to": "x"}, {"from": "in/b.csv"}, {"from": "data"}]});
+        let got: Vec<String> = plan_inputs(&plan).into_iter().collect();
+        assert_eq!(got, vec!["data".to_string(), "in".to_string()]);
+    }
+
+    #[test]
+    fn finishing_a_plan_copies_plan_scripts_and_puts_create_first() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (out, plan_dir) = (tmp.path().join("out"), tmp.path().join("plan"));
+        std::fs::create_dir_all(out.join("tables/engine")).unwrap();
+        std::fs::create_dir_all(out.join("tables/history")).unwrap();
+        std::fs::create_dir_all(&plan_dir).unwrap();
+        std::fs::write(out.join("tables/engine/create.sql"), "--").unwrap();
+        std::fs::write(plan_dir.join("seed.sql"), "INSERT 1").unwrap();
+        let mut plan = json!({"databases": [
+            {"name": "engine", "sql": ["@plan/seed.sql"]},
+            {"name": "history", "sql": ["a.sql"]},
+            {"name": "empty", "sql": ["@plan/seed.sql"]},
+        ]});
+        finish_plan(&mut plan, &out, &plan_dir).unwrap();
+        let d = &plan["databases"];
+        assert_eq!(
+            d[0]["sql"],
+            json!(["tables/engine/create.sql", "ekos-plan/seed.sql"])
+        );
+        assert_eq!(d[0]["load"], "tables/engine");
+        // Rows but nothing created: its own scripts only.
+        assert_eq!(d[1]["sql"], json!(["a.sql"]));
+        assert_eq!(d[1]["load"], "tables/history");
+        // No rows: the script is still copied, nothing is loaded.
+        assert_eq!(d[2]["sql"], json!(["ekos-plan/seed.sql"]));
+        assert!(d[2].get("load").is_none());
+        assert_eq!(
+            std::fs::read_to_string(out.join("ekos-plan/seed.sql")).unwrap(),
+            "INSERT 1"
+        );
+        // A plan with one database (fixture B) gains no `databases` key.
+        let mut single = json!({"database": "vente_db", "sql": ["a.sql"]});
+        finish_plan(&mut single, &out, &plan_dir).unwrap();
+        assert_eq!(single, json!({"database": "vente_db", "sql": ["a.sql"]}));
+    }
 
     #[test]
     fn talend_paths_are_the_translations_own() {

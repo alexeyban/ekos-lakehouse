@@ -634,7 +634,9 @@ impl EkosExtension for LakehouseExtension {
                             clap::Command::new("gen-inputs")
                                 .about("Write a project's input files again from rows generated from its jobs' IR: every filter's boundary, every join's hit and miss, the traps of each type (EKOS RFC 0281)")
                                 .arg(clap::Arg::new("talend-project").value_name("PROJECT").required(true).help("The Talend project's name"))
-                                .arg(clap::Arg::new("like").long("like").value_name("DIR").required_unless_present("catalog").value_parser(clap::value_parser!(std::path::PathBuf)).help("The inputs as the sandbox plan names them: each file a job reads is generated again under the same name, other files are copied"))
+                                .arg(clap::Arg::new("plan").long("plan").value_name("FILE").requires("root").conflicts_with("like").value_parser(clap::value_parser!(std::path::PathBuf)).help("A sandbox plan (EKOS RFC 0290): <out> becomes a project root for run.py — the root's entries linked in, the plan's inputs generated, <out>/plan.json rewritten for it (run 1, `data: generated`, created tables and loads); --create-in defaults to the plan's `create_in`"))
+                                .arg(clap::Arg::new("root").long("root").value_name("DIR").requires("plan").value_parser(clap::value_parser!(std::path::PathBuf)).help("The project root the plan is for (with --plan)"))
+                                .arg(clap::Arg::new("like").long("like").value_name("DIR").required_unless_present_any(["catalog", "plan"]).value_parser(clap::value_parser!(std::path::PathBuf)).help("The inputs as the sandbox plan names them: each file a job reads is generated again under the same name, other files are copied"))
                                 .arg(clap::Arg::new("catalog").long("catalog").value_name("FILE").value_parser(clap::value_parser!(std::path::PathBuf)).help("The sandbox databases' relations (scripts/talend-sandbox/run.py --catalog): every table the jobs read and do not write gets rows in <out>/tables/<database>/ (EKOS RFC 0284)"))
                                 .arg(clap::Arg::new("create-in").long("create-in").value_name("DATABASE").requires("catalog").help("The sandbox database a relation no catalog database holds is created in, by <out>/tables/<database>/create.sql"))
                                 .arg(clap::Arg::new("out").long("out").value_name("DIR").required(true).value_parser(clap::value_parser!(std::path::PathBuf)).help("Where the files go, in the same layout, with generated.json"))
@@ -1989,6 +1991,12 @@ impl EkosExtension for LakehouseExtension {
                                 .get_one::<std::path::PathBuf>("catalog")
                                 .map(|c| ctx.invoked_from.join(c)),
                             create_in: m.get_one::<String>("create-in").cloned(),
+                            plan: m
+                                .get_one::<std::path::PathBuf>("plan")
+                                .map(|p| ctx.invoked_from.join(p)),
+                            root: m
+                                .get_one::<std::path::PathBuf>("root")
+                                .map(|r| ctx.invoked_from.join(r)),
                             out: ctx
                                 .invoked_from
                                 .join(m.get_one::<std::path::PathBuf>("out").expect("required")),

@@ -21,11 +21,12 @@ With a throwaway Trino (`docker run -d -p 127.0.0.1:58110:8080 trinodb/trino:483
 
 ```bash
 # a workspace whose ekos.toml observes the project
+# oVirt: no engine data in the repository; the workflow generates it and starts the sandbox (EKOS RFC 0290)
 ekos-lakehouse lakehouse migrate run talend tos_project            # compiles, writes the sandbox plan
-# the jobs built by the Studio's code generator and rows from gen-inputs: docs/talend-verify.md §2–3;
-# the plan used: scripts/talend-sandbox/ovirt.json
-python3 -I scripts/talend-sandbox/run.py <built project root> scripts/talend-sandbox/ovirt.json runs/r-1
-ekos-lakehouse lakehouse migrate run talend tos_project --run runs/r-1 --trino-url http://127.0.0.1:58110
+cp scripts/talend-sandbox/ovirt.json <state>/lakehouse/migrate/tos_project/plan.json   # the plan used,
+cp scripts/talend-sandbox/ovirt-*.sql <state>/lakehouse/migrate/tos_project/           # with its seeds
+EKOS_TALEND_STUDIO=<Talend Open Studio 8.0.1> \
+ekos-lakehouse lakehouse migrate run talend tos_project --sandbox scripts --trino-url http://127.0.0.1:58110
 
 ekos-lakehouse lakehouse migrate run pentaho pentaho-kettle
 python3 -I scripts/pentaho-sandbox/run.py <samples dir> scripts/pentaho-sandbox/samples-probes.json <data dir> runs/p-1   # docs/pentaho-verify.md

@@ -23,6 +23,10 @@
   ],
   "libs_why": "the PostgreSQL driver, also from the OS in dwh-classpath.sh; the Studio has none",
   "timezone": "UTC",
+  "data": "generated",
+  "data_why": "the repository ships no engine data: rows are generated from the jobs' IR (EKOS RFC 0281); `migrate run --sandbox` sets up the databases, writes them and runs (EKOS RFC 0290)",
+  "create_in": "engine",
+  "create_in_why": "the engine's views live in ovirt-engine, not in this repository: the relations the jobs read there are created as tables in `engine`, with the columns the jobs read and write (EKOS RFC 0284 Decision 2)",
   "databases": [
     {
       "name": "ovirt_engine_history",

@@ -68,9 +68,15 @@ ekos-lakehouse lakehouse talend verify <project> --run runs/r-1 --trino-url http
 - **Windows paths:** a job that reads `C:/PROJET/in` finds its input: on Linux that path is
   relative, so the runner puts the input at that text under the job's working directory.
 - **Database sources** (`gen-inputs --catalog`): `run.py --catalog` sets up the databases and lists
-  every relation; `gen-inputs.sh … --catalog <catalog> --create-in <db>` writes rows for every table
-  the jobs read and do not write, and creates in `<db>` each relation no setup script defines, with
-  the columns the jobs' queries read and write.
+  every relation; `gen-inputs.sh … --catalog <catalog> --create-in <db>` (a call of
+  `talend gen-inputs --plan --root`) writes rows for every table the jobs read and do not write, and
+  creates in `<db>` each relation no setup script defines, with the columns the jobs' queries read
+  and write. The plan's `create_in` names that database when `--create-in` is not given.
+- **All of it in one command** (EKOS RFC 0290): with `"data": "generated"` (and `create_in` if some
+  relation has no setup script) in the plan `migrate run` wrote, `ekos-lakehouse lakehouse migrate run
+  talend <project> --sandbox <ekos-lakehouse>/scripts --trino-url <url>` lists the catalog, writes a
+  new root with generated inputs beside the plan (`root-<n>`), runs it and verifies the run. Paths in
+  the plan are relative to the observed directory that holds the project.
 - **A daemon's pass** (`closing_sleep`): a job whose post-job sleeps until the next period is
   stopped once the JVM's thread dump shows its main thread sleeping in the named component.
 - **Your own data:** put your files where the plan's `inputs` say, or load your tables in the setup
