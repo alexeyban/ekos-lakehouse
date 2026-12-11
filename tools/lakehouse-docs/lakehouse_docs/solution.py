@@ -144,6 +144,8 @@ def deployment(site: Site) -> Deployment:
     """The deployment files the pipeline repository holds, plus those `deployment` names."""
     root = site.p.root
     found: list[Path] = []
+    # A file outside the pipeline repository is shown as `deployment` names it.
+    named: dict[Path, str] = {}
     for p in sorted(root.rglob("*")):
         rel = p.relative_to(root)
         if any(part in SKIP_DIRS for part in rel.parts) or len(rel.parts) > 4 or not p.is_file():
@@ -155,13 +157,14 @@ def deployment(site: Site) -> Deployment:
         p = Path(extra) if Path(extra).is_absolute() else root / extra
         if p.exists():
             found.append(p.resolve())
+            named.setdefault(p.resolve(), extra)
         else:
             d.unread.append(f"{extra} (not found)")
     for p in found:
         try:
             shown = str(p.relative_to(root))
         except ValueError:
-            shown = str(Path(*p.parts[-3:]))
+            shown = named.get(p, str(Path(*p.parts[-3:])))
         if shown in d.files:
             continue
         d.files.append(shown)

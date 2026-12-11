@@ -58,6 +58,18 @@ def test_a_deployment_named_in_the_config_is_read(pipeline, tmp_path):
     assert "missing.yml (not found)" in page
 
 
+def test_a_deployment_file_outside_the_repository_is_shown_as_named(pipeline, tmp_path):
+    sibling = pipeline.parent / "stack-beside"
+    sibling.mkdir(exist_ok=True)
+    (sibling / "docker-compose.yml").write_text("services:\n  superset:\n    image: apache/superset:5.0.0\n")
+    cfg = tmp_path / "docs.toml"
+    cfg.write_text('deployment = ["../stack-beside/docker-compose.yml"]\n' + (FIX / "lakehouse-docs.toml").read_text())
+    out = tmp_path / "dn"
+    generate(pipeline, out, FIX / "evidence", cfg)
+    page = (out / "architecture/containers.md").read_text()
+    assert "| `superset` | `../stack-beside/docker-compose.yml` |" in page, page
+
+
 def test_secret_values_never_reach_a_page(docs):
     for f in docs.rglob("*.md"):
         assert "fixture-only" not in f.read_text(), f
