@@ -59,6 +59,10 @@ pub const GENERATOR: &[(&str, &str)] = &[
         include_str!("../../../tools/lakehouse-docs/lakehouse_docs/generate.py"),
     ),
     (
+        "governance.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/governance.py"),
+    ),
+    (
         "ids.py",
         include_str!("../../../tools/lakehouse-docs/lakehouse_docs/ids.py"),
     ),

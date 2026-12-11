@@ -15,6 +15,11 @@ class Person:
     role: str
     name: str
     contact: str = ""
+    # EKOS RFC 0296: what the person covers (a functional area or a dataset glob; empty = everything)
+    # and their RACI letter(s), e.g. "A" or "R,C". Without `raci`, a "Data owner" is Accountable and a
+    # "Technical owner" Responsible; any other role is listed but given no letter.
+    scope: str = ""
+    raci: str = ""
 
 
 @dataclass
@@ -40,6 +45,9 @@ class DocsConfig:
     er_max_tables: int = 40          # above this, the overview ER shows keys only
     lineage_max_nodes: int = 120     # above this, the table-level flowchart is split per schema
     language: str = "en"
+    # EKOS RFC 0296: `default-class` (Public | Internal | Confidential | Restricted, default Internal)
+    # and `classification` overrides: "<schema.table.column>" = { class = "...", reason = "..." }.
+    governance: dict[str, Any] = field(default_factory=dict)
 
 
 def load(path: Path | None) -> DocsConfig:

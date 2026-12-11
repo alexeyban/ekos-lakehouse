@@ -16,7 +16,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from . import models, specs
+from . import governance, models, specs
 from .config import DocsConfig
 from .ids import Ids
 from .lineage import Lineage, Node, table_edges
@@ -132,7 +132,6 @@ class Site:
         self.business()
         self.glossary()
         self.architecture()
-        self.decisions()
         self.source_overview()
         self.source_er()
         for t in self.p.tables:
@@ -149,7 +148,7 @@ class Site:
         if self.p.other_models:
             self.other_models()
         self.lineage_overview()
-        specs.build(self)
+        processing = specs.build(self)
         self.quality_overview()
         self.reconciliation()
         self.data_tests()
@@ -159,6 +158,7 @@ class Site:
         self.data_dictionary()
         models.build(self)
         self.pii()
+        governance.build(self, processing)
         self.operations_overview()
         self.runbook()
         self.sla()
@@ -200,13 +200,13 @@ class Site:
             (specs.RULES, "Business rules", "rules with business meaning, where implemented and checked"),
             (specs.REQS, "Requirements and constraints", "stated requirements and the constraints the systems enforce"),
             ("architecture/index.md", "Architecture", "components, data flow, layers, conventions"),
-            ("architecture/decisions.md", "Architecture decisions", "platform and per-table decisions with their evidence"),
+            ("architecture/decisions/index.md", "Architecture decisions", "one record per decision, the risk and technical-debt registers"),
             ("source/index.md", "Source", "tables, keys, relations, ER diagram"),
             ("target/index.md", "Target", "bronze, silver and gold — tables, relations, ER diagrams"),
             ("lineage/index.md", "Lineage", "system, table and column level, source to gold"),
             (specs.TR_INDEX, "Transformation specifications", "one per model and snapshot, logic step by step"),
-            ("quality/index.md", "Data quality & reconciliation", "checks, tests, code quality, health"),
-            ("governance/index.md", "Governance", "data dictionary, PII and masking"),
+            ("quality/index.md", "Data quality & reconciliation", "DQ rules, checks, tests, code quality, health"),
+            ("governance/index.md", "Governance", "data dictionary, classification, ownership, PII, metadata"),
             ("operations/index.md", "Operations", "runbook, SLAs, schema changes, change log"),
         ]
         body = f"{esc(cfg.purpose) or ''}\n\n" if cfg.purpose else ""
@@ -379,37 +379,6 @@ class Site:
         body += "\n## Security\n\nCredentials never appear in configuration or the pipeline repository: settings name environment variables (for example `source-password-env`, `EKOS_LH_PII_KEY`). Agents read through MCP tools that refuse merge, approve, rerun and production writes. See [PII and security](" + rel_link(here, "governance/pii-and-security.md") + ").\n\n"
         body += "## Notes\n\n" + manual("architecture-notes", "_Integration points, network zones, capacity, cost and anything a new engineer must know._")
         self.add(here, "Architecture description", 20, body)
-
-    def decisions(self) -> None:
-        p, here = self.p, "architecture/decisions.md"
-        adrs = [
-            ("Load engine: Trino connectors", "EKOS must stay out of the data path.", "Trino `postgresql` → `iceberg` connectors move rows; EKOS only generates SQL.", "Large tables load through one connection unless key-range splitting applies."),
-            ("Change capture: watermark + key-set diff", "No Kafka/Debezium in a self-serve install.", "Incremental only where a BEFORE UPDATE trigger proves the watermark; deletes by key-set diff.", "Updates without a proven watermark need full loads; reconciliation catches divergence."),
-            ("Transforms: dbt-trino", "Readable, testable code that EKOS can compile back for lineage.", "Silver generated deterministically; gold drafted from descriptions.", "Hand edits are detected as drift and kept, not overwritten."),
-            ("Orchestrator: Dagster (generated project)", "Asset model matches medallion layers.", "Dagster project generated outside the core.", "Replaceable later (e.g. Airflow)."),
-            ("Catalog: Polaris (Iceberg REST)", "Open REST catalog.", "Bronze, silver and gold are Iceberg tables in Polaris.", "Pin versions; REST catalogs evolve fast."),
-            ("Gold authorship: draft, check, approve", "Business meaning is never inferred unconfirmed.", "A model drafts gold SQL under an anti-invention check; stakeholder + data engineer approve by merge.", "Vague descriptions come back as questions."),
-        ]
-        body = "Decisions this data product rests on. Platform decisions come from RFC 0190; per-table decisions are recorded by the generator with their evidence.\n\n## Platform decisions\n\n"
-        for i, (title, ctx, dec, cons) in enumerate(adrs, 1):
-            body += f"### ADR-{i:03d} — {title}\n\n- **Status:** accepted\n- **Context:** {ctx}\n- **Decision:** {dec}\n- **Consequences:** {cons}\n\n"
-        body += "## Per-table load decisions\n\n" + table(
-            ["Table", "Mode", "Watermark", "Deletes", "Evidence", "Notes"],
-            [
-                (self.link(here, self.source_page(t), t.qualified), t.mode, code(t.watermark), "key-set diff" if t.keyset_deletes else "—",
-                 "; ".join(t.mode_evidence), "; ".join(t.mode_notes))
-                for t in p.tables
-            ],
-        )
-        silver_masked = self._masked()
-        if silver_masked:
-            body += "\n## Masking decisions\n\nApproved in `[extensions.lakehouse.pii]`; candidates from the name classifier are reported, never applied without approval.\n\n"
-            body += table(["Column", "Method"], [(code(k), v) for k, v in sorted(silver_masked.items())])
-        if p.refused:
-            body += "\n## Refused tables\n\nA table with any column that has no faithful Iceberg landing is refused whole — bronze never drops a column.\n\n"
-            body += table(["Table", "Reasons"], [(r.qualified, "; ".join(r.reasons)) for r in p.refused])
-        body += "\n## Project decisions\n\n" + manual("adr-project", "_Add decisions specific to this project (ADR-1xx): context, decision, consequences, date, approver._")
-        self.add(here, "Architecture decisions", 21, body)
 
     def _masked(self) -> dict[str, str]:
         """``schema.table.column`` → ``hmac`` | ``null``, read from the silver SQL's lineage."""
@@ -870,6 +839,7 @@ class Site:
             c = Counter(h.get("state") for h in e.status)
             rows.append((self.link(here, "quality/health.md", "Pipeline health"), ", ".join(f"{k}: {v}" for k, v in sorted(c.items())), "✅" if set(c) <= {"healthy"} else "⚠️", ""))
         body += table(["Area", "Result", "", "Notes"], rows)
+        body += "\nEvery rule with its id, dimension, threshold and severity: " + self.link(here, "quality/data-quality-rules.md", "Data quality rules") + ".\n"
         body += "\n## What is checked, and how\n\n" + table(["Check", "Layer", "How"], [
             ("Reconciliation", "source → bronze", "row counts, then bucketed canonical checksums (V1–V3), with a planted one-row control that must be detected"),
             ("Key uniqueness / not-null / relationships / accepted values", "silver", "dbt tests generated from source constraints, each naming its evidence"),
@@ -957,6 +927,9 @@ class Site:
         body = table(["Page", "Covers"], [
             (self.link(here, "governance/data-dictionary.md", "Data dictionary"), "every silver and gold column: meaning, type, source, PII"),
             (self.link(here, "governance/pii-and-security.md", "PII and security"), "classified columns, masking, where personal data flows, credentials"),
+            (self.link(here, "governance/data-classification.md", "Data classification"), "Public, Internal, Confidential or Restricted per column, table and source"),
+            (self.link(here, "governance/data-ownership.md", "Data ownership"), "RACI per functional area and dataset"),
+            (self.link(here, "governance/metadata.md", "Metadata management"), "where each kind of metadata is kept; ISO/IEC 11179 fields"),
         ])
         body += "\n## Policies\n\n" + manual("governance-policies", "_Classification scheme, retention, access approval process, applicable regulation (e.g. GDPR / ZZPL)._")
         self.add(here, "Governance", 70, body)
@@ -965,6 +938,7 @@ class Site:
         p, here = self.p, "governance/data-dictionary.md"
         masked = self._masked()
         target = models.Target(self)
+        classes = governance.Classification(self)
         body = "Business-facing columns: silver (conformed entities) and gold (marts). Descriptions come from source comments and mart definitions; allowed values from `accepted_values` tests and the source's enum labels; the transformation is the column's lineage step by step. No value is read from a table.\n\n"
         for m in sorted(p.gold, key=lambda x: x.name) + sorted(p.silver, key=lambda x: x.name):
             keys = target.keys(m)
@@ -986,8 +960,8 @@ class Site:
                 rows.append((code(c.name), code(c.data_type or (sc.iceberg_type if sc else "")), target.logical_type(m, c.name, keys),
                              c.description or (sc.comment if sc and sc.comment else ""),
                              "required" if sc and sc.not_null else "", allowed, ", ".join(srcs), "<br>".join(steps) or "pass-through",
-                             ", ".join(sorted(set(pii)))))
-            body += table(["Column", "Type", "Logical type", "Description", "Nullability", "Allowed values", "Source", "Transformation", "PII"], rows) + "\n"
+                             ", ".join(sorted(set(pii))), classes.model_column(m, c.name)))
+            body += table(["Column", "Type", "Logical type", "Description", "Nullability", "Allowed values", "Source", "Transformation", "PII", "Class"], rows) + "\n"
         self.add(here, "Data dictionary", 71, body)
 
     def pii(self) -> None:

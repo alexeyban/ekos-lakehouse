@@ -18,6 +18,15 @@ role = "Technical owner"
 name = "Data platform team"
 contact = "#data-platform"
 
+# Data ownership (RACI, EKOS RFC 0296): `scope` limits a person to a source schema or a dataset glob,
+# `raci` gives their letters. Without `raci`, a "Data owner" is Accountable, a "Technical owner"
+# Responsible.
+# [[owners]]
+# role = "Data steward"
+# name = "Finance analyst"
+# scope = "*payment*"
+# raci = "C,I"
+
 [[consumers]]
 name = "Retention dashboard"
 uses = "gold.rentals_by_customer_month"
@@ -39,3 +48,13 @@ notes = "local only"
 # Generation switches
 er-max-tables = 40       # above this, the overview ER diagram shows keys only
 lineage-max-nodes = 120  # above this, the lineage flowchart groups by schema
+
+# Governance (EKOS RFC 0296). Classification: Public | Internal | Confidential | Restricted.
+# [governance]
+# default-class = "Internal"
+# [governance.classification."public.film.title"]
+# class = "Confidential"
+# reason = "unreleased titles"
+# [governance.severity]          # a data-quality rule's severity, by id
+# "DQ-007" = "Low"
+

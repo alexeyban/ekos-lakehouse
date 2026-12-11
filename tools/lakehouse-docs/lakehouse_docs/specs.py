@@ -799,7 +799,7 @@ def system_lineage(site: Site) -> str:
     return body
 
 
-def build(site: Site) -> None:
+def build(site: Site) -> Processing:
     pr = Processing(site)
     pr.collect()
     stm(pr)
@@ -810,3 +810,4 @@ def build(site: Site) -> None:
     error_handling(pr)
     site.warnings += [f"requirements: {w}" for w in pr.req_warnings]
     site.partial_specs = [x.tr for x in pr.specs if x.logic.partial]
+    return pr

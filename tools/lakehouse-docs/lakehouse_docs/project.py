@@ -115,6 +115,8 @@ class Test:
     args: dict[str, Any] = field(default_factory=dict)
     severity: str = "error"   # config.severity: a `warn` test does not stop the build
     description: str = ""     # the test's own description, when it has one
+    warn_if: str = ""         # config.warn_if / error_if: dbt's failing-row thresholds (EKOS RFC 0296)
+    error_if: str = ""
 
     def describe(self) -> str:
         if self.name == "relationships":
@@ -372,8 +374,9 @@ def _tests(entries: list[Any] | None, column: str | None) -> list[Test]:
         cfg = body.get("config") or {}
         severity = str(cfg.get("severity") or body.get("severity") or "error").lower()
         out.append(Test(name, column, meta.get("ekos_rule"), meta.get("evidence"),
-                        {k: v for k, v in args.items() if k not in ("severity", "description")},
-                        severity, str(body.get("description") or cfg.get("description") or "").strip()))
+                        {k: v for k, v in args.items() if k not in ("severity", "description", "warn_if", "error_if")},
+                        severity, str(body.get("description") or cfg.get("description") or "").strip(),
+                        str(cfg.get("warn_if") or body.get("warn_if") or ""), str(cfg.get("error_if") or body.get("error_if") or "")))
     return out
 
 

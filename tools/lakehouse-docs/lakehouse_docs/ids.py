@@ -1,6 +1,6 @@
 """EKOS RFC 0294: stable ids for transformations, business rules, requirements and constraints.
 
-``TR-nnn``, ``BR-nnn``, ``REQ-nnn`` and ``CON-nnn`` are assigned once and kept in
+``TR-nnn``, ``BR-nnn``, ``REQ-nnn`` and ``CON-nnn`` (and, RFC 0296, ``DQ-nnn`` and ``ADR-nnn``) are assigned once and kept in
 ``<docs>/_ekos/ids.json``. A new subject gets the next free number; a subject that disappears keeps
 its number in the file, so the number is never given to anything else. Subjects first seen in the
 same run are numbered in sorted order, so a fresh run is deterministic.
@@ -12,7 +12,7 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
-KINDS = ("TR", "BR", "REQ", "CON")
+KINDS = ("TR", "BR", "REQ", "CON", "DQ", "ADR")  # DQ and ADR: EKOS RFC 0296
 FILE = Path("_ekos") / "ids.json"
 
 
