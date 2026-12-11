@@ -149,9 +149,9 @@ def test_plan_settings_reach_the_pages(docs):
     home = (docs / "index.md").read_text()
     assert "| Source catalog (Trino) | `pagila` |" in home, home
     assert "| Target catalog (Iceberg) | `iceberg` |" in home
-    runbook = (docs / "operations/runbook.md").read_text()
-    assert "| Bronze loads | `0 * * * *` |" in runbook, runbook
-    assert "| Iceberg maintenance | `0 3 * * *` |" in runbook
+    runbooks = (docs / "operations/runbooks/index.md").read_text()
+    assert "| `bronze` | `0 * * * *` |" in runbooks, runbooks
+    assert "| `bronze_maintenance_job` | `0 3 * * *` |" in runbooks
     assert "namespace `bronze_<schema>`" in (docs / "architecture/index.md").read_text()
 
 

@@ -69,6 +69,40 @@ pub fn facts(store: &dyn KnowledgeStore) -> anyhow::Result<Facts> {
     Ok(f)
 }
 
+/// EKOS RFC 0295: every recorded run, oldest first per (layer, table). The facts are the ledger's
+/// run reports; nothing is summarised here, so a reader computes its own medians.
+pub fn run_history(store: &dyn KnowledgeStore) -> anyhow::Result<Vec<RunFact>> {
+    let mut runs = facts(store)?.runs;
+    runs.sort_by(|a, b| {
+        (a.layer.as_str(), a.table.as_str(), a.at, a.run_id.as_str()).cmp(&(
+            b.layer.as_str(),
+            b.table.as_str(),
+            b.at,
+            b.run_id.as_str(),
+        ))
+    });
+    Ok(runs)
+}
+
+pub fn render_runs(runs: &[RunFact]) -> String {
+    let mut out = String::new();
+    for r in runs {
+        out.push_str(&format!(
+            "{:<8} {:<40} {:<12} {:<6} rows={:<10} ms={}\n",
+            r.layer,
+            r.table,
+            r.run_id,
+            if r.ok { "ok" } else { "failed" },
+            r.rows.map_or_else(|| "-".into(), |n| n.to_string()),
+            r.duration_ms.map_or_else(|| "-".into(), |n| n.to_string()),
+        ));
+    }
+    if runs.is_empty() {
+        out.push_str("no run recorded\n");
+    }
+    out
+}
+
 pub fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

@@ -1,0 +1,482 @@
+[
+ {
+  "table": "public.address",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 100,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 100,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 100,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 100,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 100,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 100,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 100,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 100,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 100,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 100,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 100,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 100,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": false,
+  "at": 1792582906,
+  "rows": 94,
+  "duration_ms": 450,
+  "message": "TrinoUserError: connection reset"
+ },
+ {
+  "table": "public.payment",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 97,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "bronze",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792582906,
+  "rows": 94,
+  "duration_ms": 1900,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "bronze",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586506,
+  "rows": 97,
+  "duration_ms": 2100,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "bronze",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590106,
+  "rows": 100,
+  "duration_ms": 2300,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "silver",
+  "run_id": "r-116",
+  "ok": true,
+  "at": 1792583006,
+  "rows": null,
+  "duration_ms": 700,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "silver",
+  "run_id": "r-117",
+  "ok": true,
+  "at": 1792586606,
+  "rows": null,
+  "duration_ms": 900,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "silver",
+  "run_id": "r-118",
+  "ok": true,
+  "at": 1792590206,
+  "rows": null,
+  "duration_ms": 1100,
+  "message": null
+ }
+]

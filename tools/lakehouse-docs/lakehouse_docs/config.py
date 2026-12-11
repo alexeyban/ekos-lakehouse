@@ -48,6 +48,12 @@ class DocsConfig:
     # EKOS RFC 0296: `default-class` (Public | Internal | Confidential | Restricted, default Internal)
     # and `classification` overrides: "<schema.table.column>" = { class = "...", reason = "..." }.
     governance: dict[str, Any] = field(default_factory=dict)
+    # EKOS RFC 0295: deployment files (compose, Helm values, Terraform) beyond those found in the
+    # pipeline repository, relative to it; systems outside the product for the context diagram
+    # (`name`, `description`, `technology`); NFR targets by characteristic (`performance = "..."`).
+    deployment: list[str] = field(default_factory=list)
+    external_systems: list[dict[str, str]] = field(default_factory=list)
+    nfr: dict[str, str] = field(default_factory=dict)
 
 
 def load(path: Path | None) -> DocsConfig:

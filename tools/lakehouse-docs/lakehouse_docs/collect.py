@@ -2,7 +2,7 @@
 run artifacts. Everything lands in one directory the generator reads (default
 ``<pipeline>/docs/_evidence``).
 
-Read-only by default: ``status``, ``tables`` and ``proposals`` only read the ledger and git.
+Read-only by default: ``status``, ``tables``, ``proposals``, ``runs`` and ``dashboards status`` only read the ledger and git.
 ``--check`` runs ``lakehouse check --lint`` (it records its metrics in the ledger, as every check
 run does). ``--reconcile`` runs ``lakehouse reconcile``, which queries the source and Trino and
 plants a control row — run it when a fresh reconciliation is wanted, not on every doc build.
@@ -43,6 +43,8 @@ def collect(project: Path, pipeline: Path, out: Path, binary: str = "ekos-lakeho
         ("status", ["lakehouse", "status", "--json"]),
         ("tables", ["lakehouse", "tables", "--json"]),
         ("proposals", ["lakehouse", "proposals", "--json"]),
+        ("runs", ["lakehouse", "runs", "--json"]),
+        ("dashboards", ["lakehouse", "dashboards", "status", "--json"]),
     ]
     if check:
         jobs.append(("check", ["lakehouse", "check", "--lint", "--json"]))

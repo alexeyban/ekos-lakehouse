@@ -95,6 +95,7 @@ def test_decisions_are_one_file_each_and_the_old_page_points_to_them(docs):
     for f in files:
         assert f in index, f
     one = (d / files[0]).read_text()
+    assert "Settings in the plan: `source-catalog`: `pagila`" in one, one
     for section in ("## Context", "## Decision", "## Alternatives", "## Rationale", "## Consequences", "**Status:** Accepted"):
         assert section in one, section
     # Per-table load decisions: one ADR per pattern, listing every table under it once.

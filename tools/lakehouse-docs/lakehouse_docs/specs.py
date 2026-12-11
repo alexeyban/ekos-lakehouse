@@ -713,7 +713,7 @@ def catalog(pr: Processing) -> None:
     rows.append(("Iceberg maintenance", "Dagster job `bronze_maintenance_job`", code(maint), "bronze tables", "compacted files, expired snapshots", owner, "—", "—", "—"))
     body = (
         "Every job the pipeline runs: what triggers it, what it reads and writes, who owns it, its freshness target and "
-        f"its recorded runs. What to do when one fails is in the {s.link(CATALOG, 'operations/runbook.md', 'runbook')}; "
+        f"its recorded runs. What to do when one fails is in the {s.link(CATALOG, 'operations/runbooks/index.md', 'runbooks')}; "
         f"how bad records are treated is on {s.link(CATALOG, ERRORS, 'error handling')}.\n\n"
     )
     body += table(["Job", "Kind", "Schedule", "Inputs", "Outputs", "Owner", "Freshness SLA", "Last run", "Recorded time"], rows)

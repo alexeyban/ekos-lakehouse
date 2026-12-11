@@ -16,7 +16,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from . import governance, models, specs
+from . import governance, models, solution, specs
 from .config import DocsConfig
 from .ids import Ids
 from .lineage import Lineage, Node, table_edges
@@ -159,8 +159,8 @@ class Site:
         models.build(self)
         self.pii()
         governance.build(self, processing)
+        solution.build(self)
         self.operations_overview()
-        self.runbook()
         self.sla()
         self.schema_changes()
         self.changelog()
@@ -376,7 +376,21 @@ class Site:
         if cfg.environments:
             body += table(["Environment", "Purpose", "Notes"], [(e.get("name", ""), e.get("purpose", ""), e.get("notes", "")) for e in cfg.environments])
         body += manual("architecture-environments", "_Dev / test / prod: where each runs, how code is promoted, who can deploy._")
-        body += "\n## Security\n\nCredentials never appear in configuration or the pipeline repository: settings name environment variables (for example `source-password-env`, `EKOS_LH_PII_KEY`). Agents read through MCP tools that refuse merge, approve, rerun and production writes. See [PII and security](" + rel_link(here, "governance/pii-and-security.md") + ").\n\n"
+        body += "\n## Solution architecture\n\n" + table(["Page", "Covers"], [
+            (self.link(here, page, title), covers) for page, title, covers in (
+                ("architecture/data-flow.md", "Logical data flow", "the stages without product names"),
+                ("architecture/integration-patterns.md", "Integration patterns", "full, incremental, deletes, history, files"),
+                ("architecture/data-lifecycle.md", "Data lifecycle", "retention, history and deletion per layer"),
+                ("architecture/consumers.md", "Consumers", "who reads which mart"),
+                ("architecture/system-context.md", "System context (C4 1)", "people and systems around the product"),
+                ("architecture/containers.md", "Containers (C4 2)", "the declared deployment's services with versions"),
+                ("architecture/components.md", "Components (C4 3)", "the pipeline repository and the commands acting on it"),
+                ("architecture/deployment.md", "Deployment", "where the containers run"),
+                ("architecture/security.md", "Security", "access, secrets, masking, agents"),
+                ("architecture/technology-stack.md", "Technology stack", "versions and where they come from"),
+                ("architecture/nfr.md", "Non-functional requirements", "targets and measured values"),
+                ("architecture/capacity.md", "Capacity", "rows and growth per table"),
+            )])
         body += "## Notes\n\n" + manual("architecture-notes", "_Integration points, network zones, capacity, cost and anything a new engineer must know._")
         self.add(here, "Architecture description", 20, body)
 
@@ -415,6 +429,7 @@ class Site:
         if nopk:
             body += f"\n> ⚠️ Tables without a primary key keep every row in silver and cannot use key-set deletes: {', '.join(nopk)}.\n"
         body += "\n## Refused tables\n\n" + (table(["Table", "Reasons"], [(r.qualified, "<br>".join(r.reasons)) for r in p.refused]) if p.refused else "_None: every source table has a faithful landing._\n")
+        body += "\nThe systems these tables come from, with connection, refresh, volume and class: " + self.link(here, "source/systems.md", "Source systems") + ".\n"
         self.add(here, "Source", 30, body)
 
     def _er(self, entities: dict[str, list[tuple[str, str, str, str]]], rels: list[tuple[str, str, str, bool]]) -> str:
@@ -978,11 +993,7 @@ class Site:
         body = "PII candidates come from EKOS's name classifier (RFC 0157) and are **reported, never applied**. A person approves masking per column in `[extensions.lakehouse.pii]`: `null` keeps the column without values, `hmac` replaces each value with HMAC-SHA256 under `EKOS_LH_PII_KEY` (from the environment; compiled SQL under `dbt/target/` is git-ignored).\n\n"
         body += "> Bronze keeps source values unmasked. Restrict bronze namespaces to the pipeline's service identities.\n\n"
         body += table(["Column", "Classifier", "Silver masking", "Reaches"], rows)
-        body += "\n## Credentials\n\nConfiguration names environment variables, never secrets:\n\n" + table(["Secret", "Where it is read"], [
-            ("Source password", "`source-password-env` in `[extensions.lakehouse]`"),
-            ("Masking key", "`EKOS_LH_PII_KEY`"),
-            ("Alert webhook", "`alert-webhook-env`"),
-        ])
+        body += "\nCredentials, access and encryption are on " + self.link(here, "architecture/security.md", "Security") + ".\n"
         body += "\n## Access\n\n" + manual("pii-access", "_Who can read bronze, silver and gold; how access is requested and reviewed; data retention per layer._")
         self.add(here, "PII and security", 72, body)
 
@@ -992,35 +1003,15 @@ class Site:
         body = table(["Page", "Covers"], [
             (self.link(here, specs.CATALOG, "Pipeline catalog"), "every job: schedule, inputs, outputs, owner, recorded runs"),
             (self.link(here, specs.ERRORS, "Error handling"), "dropped and masked records, behaviour on test failure"),
-            (self.link(here, "operations/runbook.md", "Runbook"), "schedules, commands, what to do per health state"),
+            (self.link(here, "operations/runbooks/index.md", "Runbooks"), "one per pipeline: run time, retry, idempotency, recovery"),
+            (self.link(here, "operations/monitoring.md", "Monitoring"), "what is watched, thresholds, where alerts go"),
+            (self.link(here, "operations/backup-recovery.md", "Backup and recovery"), "Iceberg snapshots, time travel, restore commands"),
+            (self.link(here, "operations/ci-cd.md", "CI/CD"), "workflows and how a change reaches production"),
             (self.link(here, "operations/sla.md", "SLAs and data contracts"), "freshness, availability, per-table contracts"),
             (self.link(here, "operations/schema-changes.md", "Schema changes"), "open proposals and applied changes"),
             (self.link(here, "operations/changelog.md", "Change log"), "every commit to the pipeline repository"),
         ])
         self.add(here, "Operations", 80, body)
-
-    def runbook(self) -> None:
-        s, here = self.p.settings, "operations/runbook.md"
-        body = "## Schedules\n\n" + table(["Job", "Cron"], [("Bronze loads", code(s.get("bronze_schedule"))), ("Iceberg maintenance", code(s.get("maintenance_schedule")))])
-        body += "\n## Everyday commands\n\n```bash\n" + "\n".join([
-            "ekos-lakehouse lakehouse doctor            # which services answer",
-            "ekos-lakehouse lakehouse status            # health per table and layer",
-            "ekos-lakehouse lakehouse reconcile         # V1–V3 with a planted control",
-            "ekos-lakehouse lakehouse check --lint      # lineage, coverage, drift, lint",
-            "ekos-lakehouse lakehouse sync              # apply safe source changes, propose the rest",
-            "ekos-lakehouse lakehouse proposals         # what waits for a merge",
-            "ekos-lakehouse lakehouse reload --table <schema.table>   # full reload on the next run",
-        ]) + "\n```\n"
-        body += "\n## By health state\n\n" + table(["State", "Meaning", "First action"], [
-            ("late", "no successful run within `late-after-minutes`", "check Dagster for a stuck or failed run; `lakehouse doctor`"),
-            ("failing", "the last run or a test failed", "read the cause in `lakehouse status`; failing silver tests link to the source change or data finding"),
-            ("unverified", "reconciliation agreed but the planted control was missed", "rerun `lakehouse reconcile --table …`; do not trust the table until green"),
-            ("schema_pending", "a breaking source change waits on a proposal", "review the branch `ekos/change/<table>/<id>`; merging is the approval"),
-            ("diverged (reconciliation)", "bronze differs from the source", "check watermark validity; `lakehouse reload --table …` if the watermark missed updates"),
-        ])
-        body += "\n## Contacts and escalation\n\n" + manual("runbook-contacts", "_On-call rotation, escalation path, source-system DBA contact._")
-        body += "\n## Known issues\n\n" + manual("runbook-known-issues", "_Recurring incidents and their fixes._")
-        self.add(here, "Runbook", 81, body)
 
     def sla(self) -> None:
         p, cfg, here = self.p, self.cfg, "operations/sla.md"

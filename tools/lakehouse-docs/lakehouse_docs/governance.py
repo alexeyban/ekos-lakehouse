@@ -445,7 +445,8 @@ def collect_adrs(site: Site) -> list[Adr]:
         subject = f"platform:{key}"
         if subject not in site.ids.known["ADR"]:
             site.ids.claim("ADR", subject, i)
-        used = [f"{code(k)}: {_setting(settings[k])}" for k in keys if k in settings]
+        # The project keeps the lock's settings in snake_case; the page names them as the lock writes them.
+        used = [f"{code(k)}: {_setting(settings[k.replace('-', '_')])}" for k in keys if k.replace("-", "_") in settings]
         adrs.append(Adr(subject, title, "Accepted", "platform", ctx + (" Settings in the plan: " + "; ".join(used) + "." if used else ""), dec, cons))
     patterns: dict[str, tuple[str, list[SourceTable]]] = {}
     for t in p.tables:

@@ -221,6 +221,9 @@ class Evidence:
     proposals: dict[str, Any] | None = None
     run_results: dict[str, Any] | None = None
     sync: dict[str, Any] | None = None
+    runs: list[dict[str, Any]] | None = None          # EKOS RFC 0295: `lakehouse runs --json`
+    dashboards: dict[str, Any] | None = None          # `lakehouse dashboards status --json`
+    dbt_version: str = ""                              # from dbt's manifest.json, when collected
     meta: dict[str, Any] = field(default_factory=dict)
 
     def test_results(self) -> dict[str, dict[str, Any]]:
@@ -597,6 +600,10 @@ def load_evidence(d: Path | None) -> Evidence:
     ev.proposals = _read_json(d / "proposals.json")
     ev.sync = _read_json(d / "sync.json")
     ev.run_results = _read_json(d / "run_results.json")
+    ev.runs = _read_json(d / "runs.json")
+    ev.dashboards = _read_json(d / "dashboards.json")
+    manifest = _read_json(d / "manifest.json") or {}
+    ev.dbt_version = str((manifest.get("metadata") or {}).get("dbt_version") or "")
     ev.meta = _read_json(d / "collected.json") or {}
     ev.collected_at = ev.meta.get("collected_at")
     return ev

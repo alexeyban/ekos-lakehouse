@@ -814,6 +814,19 @@ impl EkosExtension for LakehouseExtension {
                         ),
                 )
                 .subcommand(
+                    clap::Command::new("runs")
+                        .about(
+                            "Every recorded run per table and layer: time, outcome, rows, duration \
+                             (EKOS RFC 0295: run history for the runbooks and NFR pages)",
+                        )
+                        .arg(
+                            clap::Arg::new("json")
+                                .long("json")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Machine-readable output"),
+                        ),
+                )
+                .subcommand(
                     clap::Command::new("status")
                         .about(
                             "Every table's health per layer, with the facts behind it (RFC 0196)",
@@ -1455,6 +1468,7 @@ impl EkosExtension for LakehouseExtension {
             // guard, a person's decision.
             ("lakehouse deletes", Class::Admin, false),
             ("lakehouse status", Class::Read, false),
+            ("lakehouse runs", Class::Read, false),
             // EKOS RFC 0287: an answer and a sign-off are a person's; the pack is written from
             // ledger facts into a directory.
             ("lakehouse migration answer", Class::Review, false),
@@ -2242,6 +2256,16 @@ impl EkosExtension for LakehouseExtension {
                     ),
                     other => anyhow::bail!("unknown pentaho command {other:?}"),
                 }
+            }
+            Some(("runs", m)) => {
+                let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+                let runs = monitor::run_history(store.as_ref())?;
+                if m.get_flag("json") {
+                    println!("{}", serde_json::to_string(&runs)?);
+                } else {
+                    print!("{}", monitor::render_runs(&runs));
+                }
+                Ok(())
             }
             Some(("status", m)) => {
                 let settings = settings::load_with(ctx.config, engines)?;

@@ -113,7 +113,10 @@ class FakeConfluence:
         cql = parse_qs(urlparse(req.url).query)["cql"][0]
         root = re.search(r"ancestor = (\d+)", cql).group(1)
         res = [{"id": p["id"], "title": p["title"]} for p in self.pages.values() if root in p["ancestors"] and "ekos-docs" in p["labels"]]
-        return 200, {}, json.dumps({"results": res})
+        # Pages as Confluence does: `start` / `limit` (the publisher asks for 100 at a time).
+        q = parse_qs(urlparse(req.url).query)
+        start, limit = int(q.get("start", ["0"])[0]), int(q.get("limit", ["25"])[0])
+        return 200, {}, json.dumps({"results": res[start:start + limit]})
 
     def delete(self, req):
         pid = req.url.rsplit("/", 1)[1]

@@ -1,0 +1,30 @@
+# The Pagila lakehouse stack (a test fixture: the shape of ekos-lakehouse's deploy/ compose file).
+name: pagila-lakehouse
+services:
+  postgres:
+    image: postgres:17.6
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-fixture-only}
+    volumes: [pg-data:/var/lib/postgresql/data]
+  storage:
+    image: chrislusf/seaweedfs:4.48
+    ports: ["58333:8333"]
+    volumes: [s3-data:/data]
+  polaris:
+    image: apache/polaris:1.8.0
+    depends_on: [postgres, storage]
+  trino:
+    image: trinodb/trino:483
+    ports: ["58080:8080"]
+    depends_on: [polaris]
+    environment:
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET:-fixture-only}
+  dagster:
+    build: ./dagster
+    depends_on: [trino]
+    mem_limit: 2500m
+    environment:
+      EKOS_LH_PII_KEY: ${EKOS_LH_PII_KEY:?set it}
+volumes:
+  pg-data:
+  s3-data:

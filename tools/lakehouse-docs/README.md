@@ -39,7 +39,8 @@ python -m lakehouse_docs generate --project ~/my-lakehouse                  # â†
 python -m lakehouse_docs all      --project ~/my-lakehouse --check --strict # both; exit 1 if lineage has gaps
 ```
 
-* `collect` is read-only by default. `--check` runs `lakehouse check --lint` (it records its
+* `collect` is read-only by default; it also stores the run history (`lakehouse runs --json`) and the Superset
+  dashboards' state. `--check` runs `lakehouse check --lint` (it records its
   metrics in the ledger, as any check run does). `--reconcile` runs a fresh `lakehouse reconcile`
   â€” it queries the source and Trino and plants a control row, so use it deliberately.
 * dbt's `run_results.json` / `manifest.json` / `catalog.json` are picked up from `dbt/target/`
@@ -52,6 +53,10 @@ python -m lakehouse_docs all      --project ~/my-lakehouse --check --strict # bo
   Without them, the requirements page lists only the constraints the systems enforce.
 * `TR`, `BR`, `REQ`, `CON`, `DQ` and `ADR` ids are kept in `<out>/_ekos/ids.json`: keep that file with the docs, or the
   numbers are assigned again from scratch.
+* Deployment files (EKOS RFC 0295): compose files, Helm `values.yaml` and Terraform in the pipeline repository are
+  read; name others in `lakehouse-docs.toml` with `deployment = ["../stack/docker-compose.yml"]` (relative to the
+  pipeline repository). Environment variables are shown by name only. `external-systems` and `[nfr]` add systems to
+  the context diagram and targets to the NFR page.
 * Re-running is safe: manual sections are preserved, unchanged files are not rewritten, generated
   pages that no longer apply (a dropped table) are deleted, hand-written pages are never touched.
 
@@ -69,7 +74,8 @@ python -m lakehouse_docs all      --project ~/my-lakehouse --check --strict # bo
 | **Processing** (EKOS RFC 0294) | **transformation specifications** `target/transformations/TR-nnn-<model>.md` (one per model and snapshot: type, execution, owner, logic steps rendered from the SQL AST, rules, error handling); **business rules** (`BR-nnn`); **requirements and implemented constraints** (`REQ-nnn` from a file, `CON-nnn` the systems enforce); **pipeline catalog**; **error handling** | dbt SQL, tests, marts, lock, requirements file, run evidence |
 | **Data quality & reconciliation** | **data-quality rules** (EKOS RFC 0296: every test, reconciliation and check metric as `DQ-nnn` with dimension, threshold, severity, technical / business kind and last result, failing first); scorecard; reconciliation per table (tiers, divergences, planted control); DQ rule catalogue, coverage, failing tests; code-quality metrics; health per table/layer; sign-off section | `reconcile`, `check`, `status` JSON, dbt `run_results.json` |
 | **Governance** | **data dictionary** (silver + gold columns: logical type, allowed values from `accepted_values` and source enums, source, transformation, PII, class); **PII register** (classifier candidates vs approved masks and where each column flows); credentials; EKOS RFC 0296: **classification** (Public / Internal / Confidential / Restricted per column, table and source), **ownership** (RACI per area and dataset, from `[[owners]]` `scope` / `raci`), **metadata management** (stores, exports, ISO/IEC 11179 fields) | lock, silver SQL lineage, `lakehouse-docs.toml` `[governance]` |
-| **Operations** | runbook (schedules, commands, action per health state); **SLAs and generated data contracts**; schema-change proposals and applied changes; change log | lock, proposals, git log |
+| **Solution architecture** (EKOS RFC 0295) | **source systems**; **logical data flow**; **integration patterns** in use; **data lifecycle**; **consumers**; **C4** system context, containers (from declared compose / Helm / Terraform files, with versions) and components in Mermaid C4; **deployment**; **security**; **technology stack**; **NFRs** (target vs measured, freshness and reconciliation per bronze table); **capacity** | lock, deployment files, `lakehouse runs`, `lakehouse dashboards status`, evidence |
+| **Operations** | **monitoring**; **one runbook per pipeline** (median / p95 run time, retry policy, idempotency, recovery per health state); **backup and recovery** (Iceberg snapshots, restore statements); **CI/CD** (workflows in the pipeline repository); **SLAs and generated data contracts**; schema-change proposals and applied changes; change log | lock, Dagster code, run history, proposals, git log |
 
 ## Publish
 

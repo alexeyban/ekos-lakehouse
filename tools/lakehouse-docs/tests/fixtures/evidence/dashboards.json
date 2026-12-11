@@ -1,0 +1,41 @@
+{
+ "dashboards": [
+  {
+   "dashboard_id": 3,
+   "title": "Customer retention",
+   "url": "http://superset.local/superset/dashboard/3/",
+   "state": "trusted",
+   "evidence": [],
+   "data_as_of": 1792590106,
+   "charts": [
+    {
+     "chart_id": 11,
+     "name": "Rentals per month",
+     "dataset": "gold.rentals_by_customer_month",
+     "state": "trusted",
+     "evidence": [],
+     "data_as_of": 1792590106,
+     "chain": [
+      {
+       "layer": "gold",
+       "table": "gold.rentals_by_customer_month",
+       "state": "healthy"
+      },
+      {
+       "layer": "silver",
+       "table": "public.rental",
+       "state": "healthy"
+      },
+      {
+       "layer": "bronze",
+       "table": "public.rental",
+       "state": "unverified"
+      }
+     ],
+     "not_evaluated": []
+    }
+   ]
+  }
+ ],
+ "not_evaluated": []
+}
