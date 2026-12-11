@@ -16,8 +16,9 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from . import models
+from . import models, specs
 from .config import DocsConfig
+from .ids import Ids
 from .lineage import Lineage, Node, table_edges
 from .md import (
     code,
@@ -52,6 +53,9 @@ class Site:
     cfg: DocsConfig
     lin: Lineage
     pages: list[Page] = field(default_factory=list)
+    ids: Ids = field(default_factory=Ids)           # stable TR/BR/REQ/CON ids (EKOS RFC 0294)
+    warnings: list[str] = field(default_factory=list)
+    partial_specs: list[str] = field(default_factory=list)
 
     # ── paths ──────────────────────────────────────────────────────────────────────────────────
     @staticmethod
@@ -145,7 +149,7 @@ class Site:
         if self.p.other_models:
             self.other_models()
         self.lineage_overview()
-        self.column_lineage()
+        specs.build(self)
         self.quality_overview()
         self.reconciliation()
         self.data_tests()
@@ -193,11 +197,14 @@ class Site:
         sections = [
             ("business/index.md", "Business description", "purpose, scope, owners, consumers, KPIs"),
             ("business/glossary.md", "Glossary", "business terms and where each is implemented"),
+            (specs.RULES, "Business rules", "rules with business meaning, where implemented and checked"),
+            (specs.REQS, "Requirements and constraints", "stated requirements and the constraints the systems enforce"),
             ("architecture/index.md", "Architecture", "components, data flow, layers, conventions"),
             ("architecture/decisions.md", "Architecture decisions", "platform and per-table decisions with their evidence"),
             ("source/index.md", "Source", "tables, keys, relations, ER diagram"),
             ("target/index.md", "Target", "bronze, silver and gold — tables, relations, ER diagrams"),
-            ("lineage/index.md", "Lineage", "table- and column-level, source to gold"),
+            ("lineage/index.md", "Lineage", "system, table and column level, source to gold"),
+            (specs.TR_INDEX, "Transformation specifications", "one per model and snapshot, logic step by step"),
             ("quality/index.md", "Data quality & reconciliation", "checks, tests, code quality, health"),
             ("governance/index.md", "Governance", "data dictionary, PII and masking"),
             ("operations/index.md", "Operations", "runbook, SLAs, schema changes, change log"),
@@ -432,7 +439,7 @@ class Site:
                 len(t.foreign_keys), referenced.get(t.qualified, 0), t.mode, ", ".join(pii), t.comment or "",
             ))
         body = f"Source: **{esc(self.cfg.source_system)}**, read through Trino catalog {code(p.settings.get('source_catalog'))}. "
-        body += f"[ER diagram]({rel_link(here, 'source/er-diagram.md')}) · [Column lineage]({rel_link(here, 'lineage/column-lineage.md')})\n\n"
+        body += f"[ER diagram]({rel_link(here, 'source/er-diagram.md')}) · [Source-to-target mapping]({rel_link(here, specs.STM)})\n\n"
         body += manual("source-description", self.cfg.source_description or "_What the source system is, who owns it, how it is accessed, and any known data issues._")
         body += "\n## Tables\n\n" + table(["Table", "Columns", "Primary key", "FKs out", "Referenced by", "Load", "PII candidates", "Description"], rows)
         nopk = [t.qualified for t in p.tables if not t.primary_key]
@@ -817,8 +824,9 @@ class Site:
 
     def lineage_overview(self) -> None:
         p, here = self.p, "lineage/index.md"
-        body = "Table-level lineage from the source through bronze and silver to gold. Column-level lineage is on [Column lineage (source-to-target mapping)](" + rel_link(here, "lineage/column-lineage.md") + ") and on every table page.\n\n"
-        body += self._flow()
+        body = "Lineage at three levels: systems, datasets (tables) and columns. Column level is the [source-to-target mapping](" + rel_link(here, specs.STM) + "), also on every table page.\n\n"
+        body += "## System level\n\nThe source system, the lakehouse layers and the consumers that read gold.\n\n" + specs.system_lineage(self)
+        body += "\n## Dataset level\n\nFrom the source through bronze and silver to gold.\n\n" + self._flow()
         rows = []
         for t in p.tables:
             silver = p.models.get(t.model)
@@ -837,35 +845,6 @@ class Site:
         if self.lin.unresolved:
             body += "\n**Unresolved columns** (no upstream found):\n\n" + "\n".join(f"- `{x}`" for x in self.lin.unresolved) + "\n"
         self.add(here, "Lineage", 50, body)
-
-    def column_lineage(self) -> None:
-        p, here = self.p, "lineage/column-lineage.md"
-        body = "Source-to-target mapping (STTM): one row per source column, through bronze and silver, with every gold column it reaches.\n\n"
-        for t in p.tables:
-            body += f"## {self.link(here, self.source_page(t), t.qualified)}\n\n"
-            rows = []
-            for c in t.columns:
-                b = Node("bronze", t.bronze, c.name)
-                s_edges = self.lin.down.get(b, [])
-                silver = [(e.dst, e.transform) for e in s_edges if e.dst.layer == "silver"]
-                golds = [n for n in self.lin.downstream(Node("source", t.qualified, c.name)) if n.layer == "gold"]
-                rows.append((
-                    code(c.name), code(c.pg_type), code(c.iceberg_type),
-                    ("pass-through" if c.expr.strip('"') == c.name else code(c.expr)) + ("" if c.lossiness == "exact" else f" [{c.lossiness}]"),
-                    "<br>".join(code(n.label) for n, _ in silver) or "—",
-                    "<br>".join(tr if tr == "pass-through" else code(tr) for _, tr in silver) or "",
-                    "<br>".join(code(n.label) for n in golds),
-                ))
-            body += table(["Source column", "Source type", "Bronze type", "Bronze mapping", "Silver column", "Silver transform", "Gold columns"], rows) + "\n"
-        if p.gold:
-            body += "## Gold columns back to source\n\n"
-            rows = []
-            for m in p.gold:
-                for c in m.columns:
-                    for n, path in self.lin.roots(Node("gold", m.name, c.name)) or [(None, [])]:
-                        rows.append((code(f"{m.name}.{c.name}"), code(n.label) if n else "—", " → ".join(e.transform for e in path)))
-            body += table(["Gold column", "Source column", "Transform chain (bronze → silver → gold)"], rows)
-        self.add(here, "Column lineage (STTM)", 51, body)
 
     # ══ Quality ════════════════════════════════════════════════════════════════════════════════
     def quality_overview(self) -> None:
@@ -1037,6 +1016,8 @@ class Site:
     def operations_overview(self) -> None:
         here = "operations/index.md"
         body = table(["Page", "Covers"], [
+            (self.link(here, specs.CATALOG, "Pipeline catalog"), "every job: schedule, inputs, outputs, owner, recorded runs"),
+            (self.link(here, specs.ERRORS, "Error handling"), "dropped and masked records, behaviour on test failure"),
             (self.link(here, "operations/runbook.md", "Runbook"), "schedules, commands, what to do per health state"),
             (self.link(here, "operations/sla.md", "SLAs and data contracts"), "freshness, availability, per-table contracts"),
             (self.link(here, "operations/schema-changes.md", "Schema changes"), "open proposals and applied changes"),

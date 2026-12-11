@@ -33,6 +33,9 @@ class DocsConfig:
     sla: dict[str, str] = field(default_factory=dict)
     retention: dict[str, str] = field(default_factory=dict)
     links: dict[str, str] = field(default_factory=dict)
+    # Stated requirements (EKOS RFC 0294): a list here, or a file (default <pipeline>/docs/requirements.yaml).
+    requirements: list[dict[str, Any]] = field(default_factory=list)
+    requirements_file: str = ""
     # Generation switches
     er_max_tables: int = 40          # above this, the overview ER shows keys only
     lineage_max_nodes: int = 120     # above this, the table-level flowchart is split per schema

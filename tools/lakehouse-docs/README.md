@@ -46,6 +46,12 @@ python -m lakehouse_docs all      --project ~/my-lakehouse --check --strict # bo
   when present (after `dbt build` / `dbt docs generate`): test results, real column types.
 * Copy `lakehouse-docs.toml.example` to `<project>/lakehouse-docs.toml` for business context,
   owners, consumers, glossary, environments and SLAs. Every key is optional.
+* Stated requirements (optional) go in `<pipeline>/docs/requirements.yaml` (`requirements:` — each with `title`,
+  optional `id: REQ-nnn`, `text`, `source`, `implemented_by: [<mart>[.<column>]]`), or in `lakehouse-docs.toml`
+  (`requirements = [...]` / `requirements-file`). A mart's front matter can say `implements: [REQ-001]`.
+  Without them, the requirements page lists only the constraints the systems enforce.
+* `TR`, `BR`, `REQ` and `CON` ids are kept in `<out>/_ekos/ids.json`: keep that file with the docs, or the
+  numbers are assigned again from scratch.
 * Re-running is safe: manual sections are preserved, unchanged files are not rewritten, generated
   pages that no longer apply (a dropped table) are deleted, hand-written pages are never touched.
 
@@ -59,7 +65,8 @@ python -m lakehouse_docs all      --project ~/my-lakehouse --check --strict # bo
 | **Source** | table inventory, **ER diagram** per schema, one page per table: columns, keys, FKs in/out, neighbourhood ER, load mode + evidence, downstream columns | lock (catalog facts) |
 | **Target** | bronze (meta columns, modes, type-mapping & lossiness); silver index, **silver ER diagram**, one page per model (columns, tests + last result, column lineage, SQL); gold index and one page per mart (business description, definitions, term resolution, anti-invention result, approval state, column lineage diagram, tests incl. measure reconciliation, SQL) | dbt project, marts, proposals, run results |
 | **Data models** (EKOS RFC 0293) | target **conceptual**, **logical** (logical types, cardinality, `_ekos_*` stated once) and **physical** models; gold **dimensional model** (fact / dimension / other by rule, a mart's `kind:` overrides); **history strategy** (bronze loads, snapshots as SCD2); **naming conventions** with the objects that break them (`architecture/naming-conventions.md`) | lock, dbt project, marts |
-| **Lineage** | table-level flow diagram source → bronze → silver → gold; **column lineage / STTM** (every source column through every layer, every gold column back to source with its transform chain) | lock mapping + SQL parsed with sqlglot (Trino dialect) |
+| **Lineage** | **system level** (source system → layers → consumers); table-level flow diagram source → bronze → silver → gold; **source-to-target mapping** (EKOS RFC 0294: one row per target column per layer pair — expression, type conversion, default, null handling, tests, rule ids — and gold back to source) | lock mapping + SQL parsed with sqlglot (Trino dialect), `consumers` |
+| **Processing** (EKOS RFC 0294) | **transformation specifications** `target/transformations/TR-nnn-<model>.md` (one per model and snapshot: type, execution, owner, logic steps rendered from the SQL AST, rules, error handling); **business rules** (`BR-nnn`); **requirements and implemented constraints** (`REQ-nnn` from a file, `CON-nnn` the systems enforce); **pipeline catalog**; **error handling** | dbt SQL, tests, marts, lock, requirements file, run evidence |
 | **Data quality & reconciliation** | scorecard; reconciliation per table (tiers, divergences, planted control); DQ rule catalogue, coverage, failing tests; code-quality metrics; health per table/layer; sign-off section | `reconcile`, `check`, `status` JSON, dbt `run_results.json` |
 | **Governance** | **data dictionary** (silver + gold columns: logical type, allowed values from `accepted_values` and source enums, source, transformation, PII); **PII register** (classifier candidates vs approved masks and where each column flows); credentials | lock, silver SQL lineage |
 | **Operations** | runbook (schedules, commands, action per health state); **SLAs and generated data contracts**; schema-change proposals and applied changes; change log | lock, proposals, git log |

@@ -113,6 +113,8 @@ class Test:
     rule: str | None          # meta.ekos_rule
     evidence: str | None      # meta.evidence
     args: dict[str, Any] = field(default_factory=dict)
+    severity: str = "error"   # config.severity: a `warn` test does not stop the build
+    description: str = ""     # the test's own description, when it has one
 
     def describe(self) -> str:
         if self.name == "relationships":
@@ -172,6 +174,8 @@ class Snapshot:
     strategy: str
     unique_key: Any
     alias: str
+    updated_at: str = ""
+    check_cols: Any = None
 
 
 @dataclass
@@ -185,6 +189,7 @@ class Mart:
     prose: str
     questions: str | None = None      # marts/<mart>.questions.md, when the draft asked back
     kind: str | None = None           # `kind: fact | dimension` overrides the dimensional rule (EKOS RFC 0293)
+    implements: list[str] = field(default_factory=list)   # `implements: [REQ-001]`, written by a person (EKOS RFC 0294)
 
 
 @dataclass
@@ -364,7 +369,11 @@ def _tests(entries: list[Any] | None, column: str | None) -> list[Test]:
         meta = (body.get("config") or {}).get("meta") or body.get("meta") or {}
         args = dict(body.get("arguments") or {})
         args.update({k: v for k, v in body.items() if k not in ("config", "arguments", "meta")})
-        out.append(Test(name, column, meta.get("ekos_rule"), meta.get("evidence"), args))
+        cfg = body.get("config") or {}
+        severity = str(cfg.get("severity") or body.get("severity") or "error").lower()
+        out.append(Test(name, column, meta.get("ekos_rule"), meta.get("evidence"),
+                        {k: v for k, v in args.items() if k not in ("severity", "description")},
+                        severity, str(body.get("description") or cfg.get("description") or "").strip()))
     return out
 
 
@@ -449,6 +458,8 @@ def _load_project(root: Path, dbt: Path, models: dict[str, Model], engine: str) 
                     strategy=cfg.get("strategy", ""),
                     unique_key=cfg.get("unique_key"),
                     alias=cfg.get("alias", ""),
+                    updated_at=str(cfg.get("updated_at") or ""),
+                    check_cols=cfg.get("check_cols"),
                 )
             )
     return snapshots
@@ -526,6 +537,7 @@ def _load_marts(root: Path) -> list[Mart]:
                 prose=prose,
                 questions=q.read_text(encoding="utf-8") if q.exists() else None,
                 kind=str(header["kind"]).lower() if header.get("kind") else None,
+                implements=[str(x) for x in header.get("implements", []) or []],
             )
         )
     return out

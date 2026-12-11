@@ -124,6 +124,8 @@ def _resolve_jinja(sql: str, sources_are_models: bool = False) -> str:
         sql,
     )
     sql = re.sub(r"\{\{\s*ref\(\s*['\"]([^'\"]+)['\"]\s*\)\s*\}\}", r'"__ref__"."\1"', sql)
+    # A quoted `var()` keeps its name, so an expression shows which setting it reads.
+    sql = re.sub(r"'\{\{\s*var\(\s*['\"]([^'\"]+)['\"][^}]*\}\}'", r"'var:\1'", sql)
     sql = re.sub(r"'\{\{.*?\}\}'", "'jinja'", sql, flags=re.S)
     sql = re.sub(r"\{\{.*?\}\}", "'jinja'", sql, flags=re.S)
     sql = re.sub(r"\{%.*?%\}", "", sql, flags=re.S)

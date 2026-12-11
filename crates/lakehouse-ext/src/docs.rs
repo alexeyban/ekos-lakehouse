@@ -59,6 +59,10 @@ pub const GENERATOR: &[(&str, &str)] = &[
         include_str!("../../../tools/lakehouse-docs/lakehouse_docs/generate.py"),
     ),
     (
+        "ids.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/ids.py"),
+    ),
+    (
         "lineage.py",
         include_str!("../../../tools/lakehouse-docs/lakehouse_docs/lineage.py"),
     ),
@@ -77,6 +81,14 @@ pub const GENERATOR: &[(&str, &str)] = &[
     (
         "project.py",
         include_str!("../../../tools/lakehouse-docs/lakehouse_docs/project.py"),
+    ),
+    (
+        "specs.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/specs.py"),
+    ),
+    (
+        "steps.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/steps.py"),
     ),
 ];
 

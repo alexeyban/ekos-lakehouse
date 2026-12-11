@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import config, lineage, project
+from .ids import FILE as IDS_FILE
+from .ids import Ids
 from .md import keep_manual
 from .pages import Site
 
@@ -28,7 +30,10 @@ def generate(pipeline: Path, out: Path, evidence: Path | None, cfg_path: Path | 
     cfg = config.load(cfg_path)
     p = project.load(pipeline, evidence)
     lin = lineage.build(p)
-    site = Site(p, cfg, lin)
+    # Stable TR/BR/REQ/CON ids live beside the pages, in a folder the composer and the
+    # publishers skip (EKOS RFC 0294).
+    ids_path = out / IDS_FILE
+    site = Site(p, cfg, lin, ids=Ids.load(ids_path))
     pages = site.build()
 
     out.mkdir(parents=True, exist_ok=True)
@@ -45,6 +50,8 @@ def generate(pipeline: Path, out: Path, evidence: Path | None, cfg_path: Path | 
         target.write_text(text, encoding="utf-8")
         res.written.append(page.path)
 
+    if site.ids.save(ids_path):
+        res.written.append(str(IDS_FILE))
     for old in out.rglob("*.md"):
         if old.resolve() in produced or "_evidence" in old.parts:
             continue
@@ -56,7 +63,7 @@ def generate(pipeline: Path, out: Path, evidence: Path | None, cfg_path: Path | 
         if not any(d.iterdir()):
             d.rmdir()
 
-    res.warnings += [f"lineage: {u}" for u in lin.unresolved]
+    res.warnings += [f"lineage: {u}" for u in lin.unresolved] + site.warnings
     if not any([p.evidence.status, p.evidence.check, p.evidence.reconcile, p.evidence.run_results]):
         res.warnings.append("no run evidence found: quality pages show definitions only (run `collect` first)")
     return res

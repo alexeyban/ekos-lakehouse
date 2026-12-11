@@ -420,7 +420,10 @@ The live suite is `EKOS_LH_DUCKDB_LIVE=1 cargo test -p ekos-lakehouse-ext --test
 Step 2 publishes the project's documentation as one tree (EKOS RFC 0292, `ekos docs generate --layout data-project`):
 the source estate EKOS generates from the ledger (RFC 0214) under `source/`, and — once the pipeline repository
 exists — lakehouse-docs' pages for the target, lineage, quality, governance and operations, with a `coverage.md`
-that lists every standard deliverable as generated, partial, missing or for a person to write:
+that lists every standard deliverable as generated, partial, missing or for a person to write. The target pages
+include its data models (RFC 0293), the source-to-target mapping, a transformation specification per model, business
+rules, requirements and constraints, the pipeline catalog and error handling (RFC 0294; stated requirements go in
+`pipeline/docs/requirements.yaml`):
 
 ```toml
 [extensions.lakehouse.docs]

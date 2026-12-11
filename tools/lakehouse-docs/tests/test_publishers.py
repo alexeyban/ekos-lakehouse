@@ -291,7 +291,10 @@ def _bare_wiki(tmp_path):
 
 
 def _ls(remote):
-    return subprocess.run(["git", "--git-dir", str(remote), "ls-tree", "--name-only", "HEAD"], capture_output=True, text=True).stdout.split()
+    # -z: without it git quotes a name that is not ASCII (a title with `→`), and the name no longer
+    # starts with the prefix the composed-tree test counts.
+    out = subprocess.run(["git", "--git-dir", str(remote), "ls-tree", "-z", "--name-only", "HEAD"], capture_output=True, text=True).stdout
+    return [f for f in out.split("\0") if f]
 
 
 def _log(remote):

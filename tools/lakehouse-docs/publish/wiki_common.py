@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import logging
 import os
 import posixpath
@@ -185,7 +186,7 @@ def mermaid_blocks(body: str) -> list[str]:
 
 
 def replace_mermaid(body: str, fn: Callable[[str, int], str]) -> str:
-    counter = iter(range(10_000))
+    counter = itertools.count()   # unbounded: a curated page can hold tens of thousands of diagrams
     return MERMAID.sub(lambda m: fn(m.group(1), next(counter)), body)
 
 
