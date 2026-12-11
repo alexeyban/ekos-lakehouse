@@ -32,8 +32,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wiki_common import (  # noqa: E402
-    MANAGED, Page, Tree, base_args, env, load_tree, log, rewrite_links, setup_logging,
+    MANAGED,
+    TWIN_DIR,
+    Page,
+    Tree,
+    add_twin_arg,
+    base_args,
+    env,
+    load_tree,
+    log,
+    rewrite_links,
+    setup_logging,
     strip_manual_markers,
+    twin_files,
 )
 
 MARKER = f"<!-- {MANAGED} -->"
@@ -113,6 +124,7 @@ def main() -> int:
     ap.add_argument("--prefix", default="", help="page-name prefix, so several projects can share one wiki (the top page is then <prefix>, not Home)")
     ap.add_argument("--sidebar", choices=["replace", "keep"], default="replace", help="replace: write _Sidebar.md; keep: leave an existing one")
     ap.add_argument("--message", default="docs: publish from ekos-lakehouse")
+    add_twin_arg(ap)
     args = ap.parse_args()
     setup_logging(args.verbose)
     if not args.repo and not args.remote:
@@ -152,6 +164,25 @@ def main() -> int:
                     f.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(src, f)
         removed: list[str] = []
+        if args.twin == "attach":
+            twin_dir = TWIN_DIR + (f"-{re.sub(r'[^A-Za-z0-9-]+', '-', args.prefix).strip('-')}" if args.prefix else "")
+            base = repo / twin_dir
+            manifest = base / "manifest.json"
+            if base.exists() and (not manifest.exists() or '"ekos_twin"' not in manifest.read_text(encoding="utf-8")):
+                raise SystemExit(f"{twin_dir}/ exists in the wiki and was not written by this tool — refusing to overwrite it")
+            twin = twin_files(args.docs)
+            for rel, data in twin.items():
+                f = base / rel
+                if not f.exists() or f.read_bytes() != data:
+                    changed.append(f"{twin_dir}/{rel}")
+                    if not args.dry_run:
+                        f.parent.mkdir(parents=True, exist_ok=True)
+                        f.write_bytes(data)
+            for f in sorted(base.rglob("*")) if base.exists() else []:
+                if f.is_file() and f.relative_to(base).as_posix() not in twin:
+                    removed.append(f"{twin_dir}/{f.relative_to(base).as_posix()}")
+                    if not args.dry_run:
+                        f.unlink()
         if args.prune:
             for f in repo.glob("*.md"):
                 if f.name in files:

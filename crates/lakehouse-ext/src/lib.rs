@@ -1112,6 +1112,54 @@ impl EkosExtension for LakehouseExtension {
                                 .about("Write the estate pages from the ledger into [docs] output"),
                         )
                         .subcommand(
+                            clap::Command::new("check")
+                                .about(
+                                    "EKOS RFC 0297: is the generated documentation still true — \
+                                     ledger, twin and manual-section drift, coverage; with --live \
+                                     also the source against the documented physical model. Exit \
+                                     1 on any finding",
+                                )
+                                .arg(
+                                    clap::Arg::new("live")
+                                        .long("live")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Also read the source catalog and compare it with the deployed plan"),
+                                )
+                                .arg(
+                                    clap::Arg::new("min-must")
+                                        .long("min-must")
+                                        .value_name("PCT")
+                                        .value_parser(clap::value_parser!(f64))
+                                        .help("A finding when fewer Must artifacts are generated"),
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
+                        .subcommand(
+                            clap::Command::new("twin")
+                                .about(
+                                    "EKOS RFC 0297: where the machine-readable twin (_model/) goes, \
+                                     saved as [docs.twin] publish in ekos.toml",
+                                )
+                                .args(["repo", "wiki", "both", "none"].map(|c| {
+                                    clap::Arg::new(c).long(c).action(clap::ArgAction::SetTrue).help(match c {
+                                        "repo" => "Keep it in the repository; no wiki receives it",
+                                        "wiki" => "Let the publishers attach it to the wiki",
+                                        "both" => "Keep it in the repository and attach it to the wiki",
+                                        _ => "Write none",
+                                    })
+                                }))
+                                .group(
+                                    clap::ArgGroup::new("choice")
+                                        .args(["repo", "wiki", "both", "none"])
+                                        .required(true),
+                                ),
+                        )
+                        .subcommand(
                             clap::Command::new("publish")
                                 .about("Publish the generated pages to the documentation store")
                                 .arg(
@@ -1499,6 +1547,10 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse docs show", Class::Read, false),
             ("lakehouse docs generate", Class::Write, false),
             ("lakehouse docs publish", Class::External, false),
+            // EKOS RFC 0297: `--live` reads the source catalog.
+            ("lakehouse docs check", Class::External, false),
+            // Edits ekos.toml: where the machine-readable twin may go.
+            ("lakehouse docs twin", Class::Admin, false),
             ("lakehouse marts show", Class::Read, false),
             // EKOS RFC 0257: reads the repository and the deployed plan only.
             ("lakehouse marts graph", Class::Read, false),
@@ -4604,7 +4656,9 @@ fn dashboards_cmd(
     }
 }
 
-fn off_runtime<T: Send>(f: impl FnOnce() -> anyhow::Result<T> + Send) -> anyhow::Result<T> {
+pub(crate) fn off_runtime<T: Send>(
+    f: impl FnOnce() -> anyhow::Result<T> + Send,
+) -> anyhow::Result<T> {
     std::thread::scope(|s| {
         s.spawn(f)
             .join()

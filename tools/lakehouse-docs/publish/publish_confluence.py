@@ -36,8 +36,21 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wiki_common import (  # noqa: E402
-    FENCE, Page, Tree, base_args, env, load_tree, log, render_mermaid,
-    replace_mermaid, resolve, setup_logging, strip_manual_markers,
+    FENCE,
+    Page,
+    Tree,
+    add_twin_arg,
+    base_args,
+    env,
+    load_tree,
+    log,
+    render_mermaid,
+    replace_mermaid,
+    resolve,
+    setup_logging,
+    strip_manual_markers,
+    twin_attachment_name,
+    twin_files,
 )
 
 LABEL = "ekos-docs"
@@ -198,6 +211,7 @@ def main() -> int:
     ap.add_argument("--mermaid", choices=["image", "macro", "code"], default="image")
     ap.add_argument("--mermaid-macro", default="mermaid-cloud", help="macro name of your Mermaid app (with --mermaid macro)")
     ap.add_argument("--adopt", action="store_true", help="allow updating same-titled pages this tool did not create")
+    add_twin_arg(ap)
     args = ap.parse_args()
     setup_logging(args.verbose)
     if not args.space:
@@ -216,7 +230,13 @@ def main() -> int:
         parent_id = ids.get(page.parent) if page.parent else args.parent_id
         attachments: dict[str, bytes] = {}
         storage = to_storage(tree, page, titles, args.mermaid, args.mermaid_macro, attachments, cache)
-        digest = hashlib.sha256(json.dumps([title, parent_id or "", storage, sorted(attachments)]).encode()).hexdigest()[:16]
+        extra: list[str] = []
+        if page.path == "index.md" and args.twin == "attach":
+            # The twin rides on the top page; its content is in the digest so a changed file is re-sent.
+            twin = {twin_attachment_name(k): v for k, v in twin_files(args.docs).items()}
+            attachments.update(twin)
+            extra = [hashlib.sha256(b"".join(k.encode() + v for k, v in sorted(twin.items()))).hexdigest()]
+        digest = hashlib.sha256(json.dumps([title, parent_id or "", storage, sorted(attachments), *extra]).encode()).hexdigest()[:16]
         message = f"ekos-docs {digest}"
         existing = cf.find(title)
         if existing and not args.adopt:

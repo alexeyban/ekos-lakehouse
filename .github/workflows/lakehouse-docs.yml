@@ -1,0 +1,30 @@
+# lakehouse-docs: the page generator, the machine-readable twin and the publishers (EKOS RFC 0292–0297).
+# The tests also validate every OpenLineage file the twin writes against the published OpenLineage
+# JSON schemas (vendored in tests/fixtures/openlineage, so no network is needed at test time).
+name: lakehouse-docs
+
+on:
+  push:
+    branches: [main]
+    paths: ["tools/lakehouse-docs/**", ".github/workflows/lakehouse-docs.yml"]
+  pull_request:
+    paths: ["tools/lakehouse-docs/**", ".github/workflows/lakehouse-docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/lakehouse-docs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Tests (OpenLineage schema validation included)
+        run: >-
+          uv run --no-project --python 3.12 --with-requirements requirements.txt
+          --with pytest --with responses --with jsonschema --with rfc3339-validator
+          python -m pytest -q tests

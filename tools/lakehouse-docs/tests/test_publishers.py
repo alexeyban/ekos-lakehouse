@@ -293,10 +293,10 @@ def _bare_wiki(tmp_path):
     return remote
 
 
-def _ls(remote):
+def _ls(remote, recursive=False):
     # -z: without it git quotes a name that is not ASCII (a title with `→`), and the name no longer
     # starts with the prefix the composed-tree test counts.
-    out = subprocess.run(["git", "--git-dir", str(remote), "ls-tree", "-z", "--name-only", "HEAD"], capture_output=True, text=True).stdout
+    out = subprocess.run(["git", "--git-dir", str(remote), "ls-tree", "-z", *(["-r"] if recursive else []), "--name-only", "HEAD"], capture_output=True, text=True).stdout
     return [f for f in out.split("\0") if f]
 
 
@@ -327,6 +327,37 @@ def test_github_wiki_flat_pages_sidebar_idempotent_prune(docs, tmp_path, monkeyp
     assert run(gh, args + ["--prune"], monkeypatch) == 0
     assert not any("public.city" in f for f in _ls(remote))
     assert "Home.md" in _ls(remote), "pages the tool did not write are never pruned"
+
+
+# ── EKOS RFC 0297: the twin goes to a wiki only when asked ───────────────────────────────────
+
+
+def test_no_publisher_sends_the_twin_unless_asked(docs, tmp_path, monkeypatch, ado_env, confluence_env):
+    assert (docs / "_model/manifest.json").exists()
+    cfake = FakeConfluence()
+    afake = FakeAzureWiki()
+    afake.pages["/Lakehouse"] = {"content": "", "etag": '"0"'}
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as rs:
+        cfake.register(rs)
+        afake.register(rs)
+        importlib.reload(ado)
+        assert run(cf, ["--docs", str(docs), "--space", "DATA", "--mermaid", "code"], monkeypatch) == 0
+        assert run(ado, ["--docs", str(docs), "--root-path", "/Lakehouse/Pagila"], monkeypatch) == 0
+        sent = [n for a in cfake.attachments.values() for n in a] + sorted(afake.attachments)
+        assert not [n for n in sent if n.startswith("model__")], sent
+
+        assert run(cf, ["--docs", str(docs), "--space", "DATA", "--mermaid", "code", "--twin", "attach"], monkeypatch) == 0
+        assert run(ado, ["--docs", str(docs), "--root-path", "/Lakehouse/Pagila", "--twin", "attach"], monkeypatch) == 0
+        home = next(p for p in cfake.pages.values() if not p["ancestors"] or p["title"].startswith("Pagila"))
+        assert "model__manifest.json" in cfake.attachments.get(home["id"], {}), cfake.attachments.keys()
+        assert "model__datasets__silver.public__customer.yaml" in afake.attachments
+    remote = _bare_wiki(tmp_path)
+    args = ["--docs", str(docs), "--remote", str(remote), "--prefix", "Pagila"]
+    assert run(gh, args, monkeypatch) == 0
+    assert not [f for f in _ls(remote, recursive=True) if f.startswith("_model")]
+    assert run(gh, args + ["--twin", "attach"], monkeypatch) == 0
+    files = _ls(remote, recursive=True)
+    assert "_model-Pagila/manifest.json" in files and "_model-Pagila/stm.csv" in files, files
 
 
 # ── EKOS RFC 0292: the composed tree ───────────────────────────────────────────────────────────

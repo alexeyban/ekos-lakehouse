@@ -373,6 +373,13 @@ def metadata_page(site: Site, rules: int) -> None:
          site.link(here, "governance/data-classification.md", "Classification") + ", " + site.link(here, ADR_INDEX, "Decisions"), "—"),
     ])
     body += f"\n**This data product:** {len(models)} silver and gold datasets, {cols} columns ({described} with a description), {rules} data-quality rules.\n"
+    body += ("\n## The machine-readable twin\n\n`_model/` beside these pages (EKOS RFC 0297) holds the same content for tools "
+             "and agents: one YAML file per dataset (`datasets/<layer>.<name>.yaml`, with the fields below), the "
+             "source-to-target mapping (`stm.csv`), the rule registers (`dq-rules.yaml`, `business-rules.yaml`, "
+             "`requirements.yaml`), the stable ids (`ids.json`), one OpenLineage document per job (`openlineage/`, "
+             "design-time lineage) and a `manifest.json` with every file's SHA-256. `ekos docs check` tells when "
+             "it no longer matches the pages or the ledger. Where it is published is `[docs.twin] publish` in "
+             "`ekos.toml`; the other exports above stay where they are.\n")
     body += "\n## Data element fields (ISO/IEC 11179)\n\nWhat each silver and gold column (a data element) carries, and where:\n\n"
     dd = site.link(here, "governance/data-dictionary.md", "Data dictionary")
     body += table(["ISO/IEC 11179 field", "Comes from", "Shown on"], [
@@ -570,8 +577,10 @@ def debt_page(site: Site) -> None:
 
 def build(site: Site, pr: Processing) -> None:
     rules = Quality(site, pr).collect()
+    site.dq_rules = rules
     dq_page(site, rules)
     cl = Classification(site)
+    site.classification = cl
     classification_page(site, cl)
     ownership_page(site)
     metadata_page(site, len(rules))

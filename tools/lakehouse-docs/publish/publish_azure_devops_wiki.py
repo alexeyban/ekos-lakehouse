@@ -32,8 +32,21 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wiki_common import (  # noqa: E402
-    MANAGED, Page, Tree, base_args, env, load_tree, log, render_mermaid, replace_mermaid,
-    rewrite_links, setup_logging, strip_manual_markers,
+    MANAGED,
+    Page,
+    Tree,
+    add_twin_arg,
+    base_args,
+    env,
+    load_tree,
+    log,
+    render_mermaid,
+    replace_mermaid,
+    rewrite_links,
+    setup_logging,
+    strip_manual_markers,
+    twin_attachment_name,
+    twin_files,
 )
 
 API = "7.1"
@@ -164,6 +177,7 @@ def main() -> int:
     ap.add_argument("--branch", default=env("AZDO_WIKI_BRANCH", required=False), help="for a code wiki: the published branch")
     ap.add_argument("--root-path", default="/", help="wiki path for the top page, e.g. /Lakehouse/Pagila (parents must exist)")
     ap.add_argument("--mermaid", choices=["native", "image"], default="native")
+    add_twin_arg(ap)
     args = ap.parse_args()
     setup_logging(args.verbose)
     for k in ("org_url", "project", "wiki"):
@@ -198,6 +212,14 @@ def main() -> int:
         log.info("%-9s %s", state + "d", path)
         created += state == "create"
         updated += state == "update"
+    if args.twin == "attach":
+        twin = twin_files(args.docs)
+        for rel, data in twin.items():
+            if args.dry_run:
+                log.info("attach    %s", twin_attachment_name(rel))
+            else:
+                wiki.attach(twin_attachment_name(rel), data)
+        log.info("twin: %d file(s) %s as wiki attachments", len(twin), "would be attached" if args.dry_run else "attached")
     log.info("azure devops wiki: %d created, %d updated, %d unchanged", created, updated, same)
 
     if args.prune and not args.dry_run:

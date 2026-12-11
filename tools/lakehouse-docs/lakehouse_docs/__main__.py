@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     common(g)
     g.add_argument("--config", type=Path, help="lakehouse-docs.toml; default: <project>/lakehouse-docs.toml")
     g.add_argument("--strict", action="store_true", help="exit 1 when lineage has unresolved columns")
+    g.add_argument("--no-twin", action="store_true", help="write no machine-readable twin (`_model/`) and remove an old one")
 
     c = sub.add_parser("collect", help="save ekos-lakehouse --json outputs and dbt artifacts")
     common(c)
@@ -40,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--reconcile", action="store_true")
     a.add_argument("--table", action="append", default=[])
     a.add_argument("--strict", action="store_true")
+    a.add_argument("--no-twin", action="store_true")
 
     args = ap.parse_args(argv)
     project = args.project.resolve()
@@ -53,8 +55,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"collect {k:<14} {v}")
     if args.cmd in ("generate", "all"):
         cfg = args.config or (project / "lakehouse-docs.toml")
-        res = generate(pipeline, out, evidence, cfg if cfg.exists() else None)
-        print(f"wrote {len(res.written)} page(s), {len(res.unchanged)} unchanged, {len(res.removed)} removed → {out}")
+        res = generate(pipeline, out, evidence, cfg if cfg.exists() else None, with_twin=not args.no_twin)
+        print(f"wrote {len(res.written)} file(s), {len(res.unchanged)} unchanged, {len(res.removed)} removed → {out}")
         for w in res.warnings:
             print(f"warning: {w}", file=sys.stderr)
         if args.strict and any(w.startswith("lineage:") for w in res.warnings):

@@ -283,7 +283,9 @@ fn docs_page() -> ConsolePage {
         description: "Step 2: the source estate as wiki pages, written from the ledger alone — the data \
                       model by area, one page per table and routine, the schema history, the \
                       findings. No data value reaches a page, and text is taken only from sources \
-                      whose licence is known. Generate writes the pages; Preview publish shows what \
+                      whose licence is known. Choose where the machine-readable twin (_model/) goes \
+                      first (EKOS RFC 0297). Generate writes the pages and checks them; Check \
+                      compares them with the ledger again; Preview publish shows what \
                       would change in the documentation store set in ekos.toml \
                       ([extensions.lakehouse.docs]); Publish sends them. Sections a person writes \
                       in a page are kept on every regeneration.",
@@ -304,6 +306,8 @@ fn docs_page() -> ConsolePage {
                         Column::new("/summary/published", "Last publish"),
                         Column::new("/summary/dry_run", "Last preview"),
                         Column::new("/summary/publisher", "Publisher"),
+                        Column::new("/summary/twin", "Machine-readable twin"),
+                        Column::new("/summary/check", "Last check"),
                     ],
                 },
                 empty: "",
@@ -322,6 +326,44 @@ fn docs_page() -> ConsolePage {
             Action {
                 label: "Generate",
                 command: vec!["lakehouse", "docs", "generate"],
+                ..Default::default()
+            },
+            // EKOS RFC 0297: the twin's destination must be chosen before the first generation.
+            Action {
+                label: "Twin: keep in the repository",
+                command: vec!["lakehouse", "docs", "twin"],
+                flags: vec!["repo"],
+                ..Default::default()
+            },
+            Action {
+                label: "Twin: attach to the wiki",
+                command: vec!["lakehouse", "docs", "twin"],
+                flags: vec!["wiki"],
+                confirm: Some(
+                    "Publishing will then also send _model/ — dataset descriptions, rules, lineage \
+                     — to the documentation store. On a public wiki anyone can read it.",
+                ),
+                ..Default::default()
+            },
+            Action {
+                label: "Twin: both",
+                command: vec!["lakehouse", "docs", "twin"],
+                flags: vec!["both"],
+                confirm: Some(
+                    "_model/ stays in the repository and publishing also sends it to the \
+                     documentation store. On a public wiki anyone can read it.",
+                ),
+                ..Default::default()
+            },
+            Action {
+                label: "Twin: none",
+                command: vec!["lakehouse", "docs", "twin"],
+                flags: vec!["none"],
+                ..Default::default()
+            },
+            Action {
+                label: "Check",
+                command: vec!["lakehouse", "docs", "check"],
                 ..Default::default()
             },
             Action {

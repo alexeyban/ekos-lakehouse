@@ -130,6 +130,28 @@ def load_tree(docs: Path, root_title: str | None = None) -> Tree:
 # ── body transforms ────────────────────────────────────────────────────────────────────────────
 
 
+TWIN_DIR = "_model"
+
+
+def add_twin_arg(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--twin", choices=["attach", "skip"], default="skip",
+                    help="EKOS RFC 0297: attach the machine-readable twin (`_model/`) to the wiki, or skip it (default). "
+                         "`[docs.twin] publish = \"wiki\" | \"both\"` in ekos.toml is what asks for attach")
+
+
+def twin_files(docs: Path) -> dict[str, bytes]:
+    """`_model/<rel>` → bytes, sorted; empty when the docs carry no twin."""
+    base = docs / TWIN_DIR
+    if not base.is_dir():
+        return {}
+    return {f.relative_to(base).as_posix(): f.read_bytes() for f in sorted(base.rglob("*")) if f.is_file()}
+
+
+def twin_attachment_name(rel: str) -> str:
+    """A flat attachment name for a twin file: `model__datasets__silver.x.yaml`."""
+    return "model__" + rel.replace("/", "__")
+
+
 def strip_manual_markers(body: str) -> str:
     return MANUAL_MARK.sub("", body)
 

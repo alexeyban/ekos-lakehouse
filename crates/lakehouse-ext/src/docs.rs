@@ -11,6 +11,7 @@
 //! Credentials stay in the environment: each publisher reads its own variables.
 
 use ekos::extension::CommandContext;
+use ekos_compiler_core::TwinPublish;
 use ekos_semantic::workflow::{Step, StepState};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -89,6 +90,10 @@ pub const GENERATOR: &[(&str, &str)] = &[
     (
         "solution.py",
         include_str!("../../../tools/lakehouse-docs/lakehouse_docs/solution.py"),
+    ),
+    (
+        "twin.py",
+        include_str!("../../../tools/lakehouse-docs/lakehouse_docs/twin.py"),
     ),
     (
         "specs.py",
@@ -188,6 +193,7 @@ pub fn publisher_args(
     s: &DocsSettings,
     docs: &Path,
     dry_run: bool,
+    twin: Option<TwinPublish>,
 ) -> anyhow::Result<(&'static str, Vec<String>)> {
     let Some(target) = s.target else {
         anyhow::bail!(
@@ -230,6 +236,12 @@ pub fn publisher_args(
             args.extend([flag.to_string(), v.clone()]);
         }
     }
+    // EKOS RFC 0297: the twin reaches a wiki only when `[docs.twin] publish` says so.
+    let attach = twin.is_some_and(TwinPublish::to_wiki);
+    args.extend([
+        "--twin".into(),
+        if attach { "attach" } else { "skip" }.into(),
+    ]);
     if dry_run {
         args.push("--dry-run".into());
     }
@@ -516,6 +528,69 @@ fn stage_lakehouse_docs(
     Ok(Some(staging))
 }
 
+/// The latest `docs check`, in words.
+fn check_line(dir: &Path) -> Option<String> {
+    let v: Value =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("check.json")).ok()?).ok()?;
+    let findings = v["findings"].as_array().cloned().unwrap_or_default();
+    Some(if findings.is_empty() {
+        format!(
+            "ok — no finding (ledger {})",
+            v["ledger_commit_now"].as_str().unwrap_or("?")
+        )
+    } else {
+        let first: Vec<String> = findings
+            .iter()
+            .take(3)
+            .map(|f| {
+                format!(
+                    "{} {}: {}",
+                    f["check"].as_str().unwrap_or(""),
+                    f["subject"].as_str().unwrap_or(""),
+                    f["detail"].as_str().unwrap_or("")
+                )
+            })
+            .collect();
+        format!("{} finding(s): {}", findings.len(), first.join("; "))
+    })
+}
+
+/// EKOS RFC 0297 `--live`: the deployed plan against the source as it is now — the comparison a
+/// run starts with, without recording anything.
+fn live_findings(
+    settings: &crate::settings::Settings,
+    ctx: &CommandContext<'_>,
+) -> anyhow::Result<Vec<ekos::commands::docs_check::Finding>> {
+    let repo = crate::pipeline_dir(settings, ctx);
+    let deployed = crate::plan_cmd::read_lock(&repo)?;
+    let ledger = crate::facts::plan_facts(settings, ctx)?;
+    let redaction = ctx.config.redaction_config();
+    let (mut live, _, _) = crate::off_runtime(|| {
+        crate::plan_cmd::build_plan_checked(settings, &redaction, &ledger.write)
+    })?;
+    ekos_lakehouse_bronze::carry_renames(&mut live, &deployed);
+    Ok(
+        ekos_lakehouse_changes::diff(&deployed, &live, &settings.policy)
+            .into_iter()
+            .map(|c| ekos::commands::docs_check::Finding {
+                check: "live".into(),
+                subject: match &c.column {
+                    Some(col) => format!("{}.{col}", c.table),
+                    None => c.table.clone(),
+                },
+                detail: format!(
+                    "{:?}{}: the source differs from the documented physical model",
+                    c.class,
+                    match (&c.from, &c.to) {
+                        (Some(a), Some(b)) => format!(" ({a} → {b})"),
+                        _ => String::new(),
+                    }
+                ),
+            })
+            .collect(),
+    )
+}
+
 /// `lakehouse docs show|generate|publish`.
 pub fn cmd(
     ctx: &CommandContext<'_>,
@@ -564,6 +639,11 @@ pub fn cmd(
                     "published": line(&published),
                     "dry_run": line(&dry),
                     "publisher": ready["text"],
+                    "twin": ctx.config.docs.twin.as_ref().map_or_else(
+                        || "not chosen: choose where the machine-readable twin goes (actions below)".to_string(),
+                        |t| format!("{} — {}", t.publish.as_str(), t.publish.meaning()),
+                    ),
+                    "check": check_line(&dir),
                     "generator": generator_python(&s)
                         .map(|p| format!("lakehouse-docs runs with {p}"))
                         .unwrap_or_else(|why| why),
@@ -594,7 +674,51 @@ pub fn cmd(
                 .map(|staged| ("lakehouse-docs".to_string(), staged))
                 .into_iter()
                 .collect();
-            ekos::commands::docs_project::generate(ctx.config, ctx.cwd, &out, level, &includes)
+            ekos::commands::docs_project::generate(
+                ctx.config, ctx.cwd, &out, level, &includes, None,
+            )?;
+            // EKOS RFC 0297: the check runs after every generation; the page shows its result.
+            let report = ekos::commands::docs_check::check(ctx.config, ctx.cwd, None, None)?;
+            ekos::commands::docs_check::print(&report);
+            std::fs::write(
+                dir.join("check.json"),
+                serde_json::to_string_pretty(&report)?,
+            )?;
+            Ok(())
+        }
+        Some(("check", m)) => {
+            let min = m.get_one::<f64>("min-must").copied();
+            let mut report = ekos::commands::docs_check::check(ctx.config, ctx.cwd, None, min)?;
+            if m.get_flag("live") {
+                report.findings.extend(live_findings(&settings, ctx)?);
+            }
+            std::fs::write(
+                dir.join("check.json"),
+                serde_json::to_string_pretty(&report)?,
+            )?;
+            if m.get_flag("json") {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                ekos::commands::docs_check::print(&report);
+            }
+            if !report.ok() {
+                std::process::exit(1);
+            }
+            Ok(())
+        }
+        Some(("twin", m)) => {
+            let choice = TwinPublish::ALL
+                .into_iter()
+                .find(|c| m.get_flag(c.as_str()))
+                .expect("clap requires one");
+            let path = ekos::commands::docs_twin::set(ctx.config, ctx.cwd, choice)?;
+            println!(
+                "[docs.twin] publish = \"{}\" in {}: {}",
+                choice.as_str(),
+                path.display(),
+                choice.meaning()
+            );
+            Ok(())
         }
         Some(("publish", m)) => {
             let dry_run = m.get_flag("dry-run");
@@ -607,7 +731,8 @@ pub fn cmd(
                 "{} holds no generated pages: generate again",
                 docs.display()
             );
-            let (script, args) = publisher_args(&s, &docs, dry_run)?;
+            let twin = ctx.config.docs.twin.as_ref().map(|t| t.publish);
+            let (script, args) = publisher_args(&s, &docs, dry_run, twin)?;
             let target = s.target.expect("checked by publisher_args");
             let ready = check(&python, Some(target));
             anyhow::ensure!(
@@ -691,7 +816,7 @@ mod tests {
 
     #[test]
     fn a_target_gives_its_publisher_and_only_its_own_settings() {
-        let (script, args) = publisher_args(&github(), Path::new("/d"), true).unwrap();
+        let (script, args) = publisher_args(&github(), Path::new("/d"), true, None).unwrap();
         assert_eq!(script, "publish_github_wiki.py");
         assert_eq!(
             args,
@@ -704,9 +829,25 @@ mod tests {
                 "iDempiere",
                 "--sidebar",
                 "keep",
+                "--twin",
+                "skip",
                 "--dry-run"
             ]
         );
+        for (choice, flag) in [
+            (TwinPublish::Repo, "skip"),
+            (TwinPublish::None, "skip"),
+            (TwinPublish::Wiki, "attach"),
+            (TwinPublish::Both, "attach"),
+        ] {
+            let (_, args) =
+                publisher_args(&github(), Path::new("/d"), false, Some(choice)).unwrap();
+            assert_eq!(
+                args[args.len() - 1],
+                flag,
+                "{choice:?}: repo and none never reach a wiki"
+            );
+        }
         assert_eq!(
             destination(&github()).unwrap(),
             "https://github.com/o/r/wiki (pages prefixed iDempiere)"
@@ -715,14 +856,14 @@ mod tests {
 
     #[test]
     fn what_is_missing_is_named() {
-        let e = publisher_args(&DocsSettings::default(), Path::new("/d"), false).unwrap_err();
+        let e = publisher_args(&DocsSettings::default(), Path::new("/d"), false, None).unwrap_err();
         assert!(e.to_string().contains("set `target`"), "{e}");
         let azdo = DocsSettings {
             target: Some(Target::AzureDevops),
             project: Some("p".into()),
             ..Default::default()
         };
-        let e = publisher_args(&azdo, Path::new("/d"), false).unwrap_err();
+        let e = publisher_args(&azdo, Path::new("/d"), false, None).unwrap_err();
         assert_eq!(
             e.to_string(),
             "azure-devops needs org-url, wiki in [extensions.lakehouse.docs]"

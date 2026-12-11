@@ -57,6 +57,10 @@ python -m lakehouse_docs all      --project ~/my-lakehouse --check --strict # bo
   read; name others in `lakehouse-docs.toml` with `deployment = ["../stack/docker-compose.yml"]` (relative to the
   pipeline repository). Environment variables are shown by name only. `external-systems` and `[nfr]` add systems to
   the context diagram and targets to the NFR page.
+* The machine-readable twin (EKOS RFC 0297) is written to `<out>/_model/`: one YAML per dataset, `stm.csv`, the
+  rule registers, `ids.json`, one design-time OpenLineage document per job and a `manifest.json` with every file's
+  SHA-256. `--no-twin` writes none (and removes an old one). Publishers never send it unless given `--twin attach`;
+  `ekos-lakehouse lakehouse docs publish` passes that only when `[docs.twin] publish` is `wiki` or `both`.
 * Re-running is safe: manual sections are preserved, unchanged files are not rewritten, generated
   pages that no longer apply (a dropped table) are deleted, hand-written pages are never touched.
 

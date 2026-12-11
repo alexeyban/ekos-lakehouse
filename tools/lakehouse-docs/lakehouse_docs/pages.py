@@ -15,6 +15,7 @@ import datetime as dt
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from typing import Any
 
 from . import governance, models, solution, specs
 from .config import DocsConfig
@@ -56,6 +57,10 @@ class Site:
     ids: Ids = field(default_factory=Ids)           # stable TR/BR/REQ/CON ids (EKOS RFC 0294)
     warnings: list[str] = field(default_factory=list)
     partial_specs: list[str] = field(default_factory=list)
+    # EKOS RFC 0297: what the machine-readable twin (`_model/`) is rendered from, kept from the build.
+    processing: Any = None
+    dq_rules: list[Any] = field(default_factory=list)
+    classification: Any = None
 
     # ── paths ──────────────────────────────────────────────────────────────────────────────────
     @staticmethod
@@ -149,6 +154,7 @@ class Site:
             self.other_models()
         self.lineage_overview()
         processing = specs.build(self)
+        self.processing = processing
         self.quality_overview()
         self.reconciliation()
         self.data_tests()
@@ -828,6 +834,10 @@ class Site:
             body += f"\n{len(self.lin.fallbacks)} column(s) resolved by name:\n\n" + "\n".join(f"- `{x}`" for x in self.lin.fallbacks[:50]) + "\n"
         if self.lin.unresolved:
             body += "\n**Unresolved columns** (no upstream found):\n\n" + "\n".join(f"- `{x}`" for x in self.lin.unresolved) + "\n"
+        body += ("\n## Machine-readable lineage\n\nThe same lineage is in `_model/openlineage/` beside these pages: one "
+                 "OpenLineage document per job, with its inputs, output, schema and column lineage. It is **design-time** "
+                 "lineage, compiled from the pipeline's code and plan — not events from real runs — and each document's "
+                 "job facet says so.\n")
         self.add(here, "Lineage", 50, body)
 
     # ══ Quality ════════════════════════════════════════════════════════════════════════════════
