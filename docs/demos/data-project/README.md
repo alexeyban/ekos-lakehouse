@@ -212,11 +212,11 @@ Building this demo found seven bugs, each fixed with a test before the pack was 
 |---|---|---|
 | EKOS | The live PostgreSQL catalog failed on PostgreSQL 18 (`unknown pg_constraint.contype "n"`: PG 18 records NOT NULL in `pg_constraint`) | EKOS `1599591e` |
 | EKOS | A database returning to an earlier state (a column added, then dropped) kept the in-between state in the compiled model: content-addressed artifacts keep their first timestamp | EKOS `964c204a` |
-| EKOS + lakehouse | The source estate listed the pipeline's own bronze tables (13 pages), compiled from its SQL | `[docs-estate] exclude`, EKOS `3b24edb8`; the lakehouse excludes its target catalog by default |
+| EKOS + lakehouse | The source estate listed the pipeline's own bronze tables (13 pages), compiled from its SQL | `[docs-estate] exclude`, EKOS `3b24edb8`; the lakehouse excludes its target catalog by default, ekos-lakehouse `7a75839` |
 | EKOS | The source logic was nearly all pgvector's internal functions (114 of 123 routines): a PostgreSQL catalog read an extension's members as the application's | EKOS `6f2bc122` |
 | lakehouse-docs | A deployment file outside the pipeline repository was labelled with the generating machine's directory names | ekos-lakehouse `b544d3e` |
-| lakehouse | `lakehouse proposals` listed merged branches as waiting for a merge | `--no-merged` |
-| lakehouse | `docs check --live` printed a Rust enum name (`NewNullableColumn`) | plain words |
+| lakehouse | `lakehouse proposals` listed merged branches as waiting for a merge | `--no-merged`, ekos-lakehouse `7a75839` |
+| lakehouse | `docs check --live` printed a Rust enum name (`NewNullableColumn`) | plain words, ekos-lakehouse `7a75839` |
 
 Pagila is © Devrim Gündüz and contributors, under the PostgreSQL License; the generated
 documentation derives from its schema.
