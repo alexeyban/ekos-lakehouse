@@ -14,6 +14,7 @@
         "column:FILM.film_id",
         "column:FILM.language_id",
         "column:FILM.original_language_id",
+        "column:FILM.rating",
         "column:FILM.rental_rate",
         "column:FILM.replacement_cost"
       ]

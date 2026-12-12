@@ -7,8 +7,8 @@ purpose: "Stated requirements (REQ) and the constraints the systems already enfo
 owner: "Business Analyst"
 status: generated
 version: 2.9d50b0
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 

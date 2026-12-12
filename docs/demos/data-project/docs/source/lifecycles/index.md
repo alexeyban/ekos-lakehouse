@@ -8,8 +8,8 @@ purpose: "The document types with a lifecycle and the actions their classes impl
 owner: "Business Analyst"
 status: generated
 version: 2.0ad8c8
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 

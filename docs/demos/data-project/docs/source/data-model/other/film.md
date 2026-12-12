@@ -7,9 +7,9 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 2.3cda54
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.8ac167
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -44,6 +44,8 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 | `fulltext` | tsvector |  | yes | 0 null(s), 1000 distinct when profiled |
 | `length_hours` | numeric(4,2) |  |  | default `round(((length)::numeric / 60.0), 2)` |
 
+values is given for 1 of 15 rows only: `rating` (one of `G`, `PG`, `PG-13`, `R`, `NC-17`).
+
 ## Keys and references
 
 **Declared — references**
@@ -70,6 +72,18 @@ erDiagram
   FILM ||--o{ INVENTORY : ""
   LANGUAGE ||--o{ FILM : ""
 ```
+
+## Codes
+
+The values the application's code or the database's enum types name for 1 coded column(s), each with its label where one is recorded. No value is read from a row.
+
+| column | value |
+|---|---|
+| `rating` | `G` |
+| `rating` | `PG` |
+| `rating` | `PG-13` |
+| `rating` | `R` |
+| `rating` | `NC-17` |
 
 ## How it changes
 

@@ -221,7 +221,7 @@
       "page": "source/data-dictionary.md",
       "rule": "R8",
       "severity": "warn",
-      "count": 2,
+      "count": 1,
       "detail": "\"with a business name or description: 0\" shown; a zero or not-applicable count is left out"
     },
     {
@@ -1216,7 +1216,7 @@
     {
       "page": "source/data-model/other/film.md",
       "guide": false,
-      "words": 118,
+      "words": 166,
       "minutes": 1,
       "findings": 0
     },
@@ -1783,7 +1783,7 @@
     {
       "page": "source/logical-model/other.md",
       "guide": false,
-      "words": 39,
+      "words": 51,
       "minutes": 1,
       "findings": 1
     },

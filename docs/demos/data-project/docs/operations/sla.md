@@ -7,8 +7,8 @@ purpose: "ISO/IEC 25010 characteristics with their target and what is measured."
 owner: "Solution Architect"
 status: generated
 version: 2.e212bf
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 

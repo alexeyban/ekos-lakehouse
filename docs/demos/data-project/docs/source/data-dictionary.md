@@ -7,9 +7,9 @@ doc_id: DM-SRC-DICT
 purpose: "Every source column with its business name, meaning and allowed values."
 owner: "Data Steward"
 status: generated
-version: 2.5fef50
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.30f1b1
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -21,7 +21,7 @@ Every in-scope column of the source with its business name, meaning and allowed 
 |---|---|
 | columns | 479 |
 | with a business name or description | 0 |
-| with a code list | 0 |
+| with a code list | 1 |
 
 ## Areas
 

@@ -7,9 +7,9 @@ doc_id: DA-SRC
 purpose: "Every source system with its technology, data, connection, refresh, volume and limitations."
 owner: "Data Architect"
 status: generated
-version: 2.6cc78d
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.ef0916
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -92,7 +92,7 @@ No data value appears in this documentation: column profiles contribute counts o
 
 ## Provenance
 
-- ledger committed: 2026-12-12 06:14 UTC
+- ledger committed: 2026-12-12 20:46 UTC
 - source revision: unknown
 - generator: EKOS 1.8.3 (estate v5)
 

@@ -7,9 +7,9 @@ doc_id: DM-SRC-DICT
 purpose: "Every source column with its business name, meaning and allowed values."
 owner: "Data Steward"
 status: generated
-version: 2.edceef
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.8865f0
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -62,7 +62,7 @@ Every column of area **OTHER**. Allowed values come from code lists, the applica
 | [FILM](../../source/data-model/other/film.md) | `rental_rate` | numeric(4,2) | no | number |  |
 | [FILM](../../source/data-model/other/film.md) | `length` | smallint | yes | number |  |
 | [FILM](../../source/data-model/other/film.md) | `replacement_cost` | numeric(5,2) | no | amount |  |
-| [FILM](../../source/data-model/other/film.md) | `rating` | mpaa_rating | yes | other |  |
+| [FILM](../../source/data-model/other/film.md) | `rating` | mpaa_rating | yes | code | `G`; `PG`; `PG-13`; `R`; `NC-17` |
 | [FILM](../../source/data-model/other/film.md) | `last_update` | timestamp with time zone | no | timestamp |  |
 | [FILM](../../source/data-model/other/film.md) | `special_features` | text[] | yes | text |  |
 | [FILM](../../source/data-model/other/film.md) | `fulltext` | tsvector | no | other |  |

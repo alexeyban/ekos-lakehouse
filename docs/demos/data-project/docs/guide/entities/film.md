@@ -7,9 +7,9 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.687514
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.01c9aa
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -25,7 +25,7 @@ One row is one film, identified by `film_id`.
 
 ## Key fields
 
-The fields a reader needs first, 5 of 15 columns; every column is on the [reference page](../../source/data-model/other/film.md).
+The fields a reader needs first, 6 of 15 columns; every column is on the [reference page](../../source/data-model/other/film.md).
 
 | group | column | meaning |
 |---|---|---|
@@ -34,6 +34,7 @@ The fields a reader needs first, 5 of 15 columns; every column is on the [refere
 | refers to | `original_language_id` | → Language |
 | money | `rental_rate` |  |
 | money | `replacement_cost` |  |
+| codes | `rating` | one of `G`, `PG`, `PG-13`, `R`, and 1 more |
 
 ## Relationships
 

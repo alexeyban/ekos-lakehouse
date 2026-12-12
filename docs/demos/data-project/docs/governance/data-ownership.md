@@ -7,8 +7,8 @@ purpose: "Responsible, accountable, consulted and informed per functional area a
 owner: "Data Owner"
 status: generated
 version: 2.53569e
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 

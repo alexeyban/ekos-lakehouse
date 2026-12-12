@@ -7,9 +7,9 @@ doc_id: SRC-FIND
 purpose: "Conflicts between sources and integrity findings in the source code and schema."
 owner: "Data Architect"
 status: generated
-version: 2.7c412b
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.3d230e
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -36,7 +36,7 @@ _None._
 
 ## Reference integrity
 
-References resolved: **96.7%** (cross-system: 100.0%). Module cycles: 0. Unused tables and views: none. Checked at commit 2026-12-12 06:14 UTC.
+References resolved: **96.7%** (cross-system: 100.0%). Module cycles: 0. Unused tables and views: none. Checked at commit 2026-12-12 20:46 UTC.
 
 | language | reachability |
 |---|---|

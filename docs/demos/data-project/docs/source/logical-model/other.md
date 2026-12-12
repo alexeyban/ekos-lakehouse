@@ -7,9 +7,9 @@ doc_id: DM-SRC-LOG
 purpose: "Entities, attributes, relationships and cardinality of the source, independent of the engine."
 owner: "Data Architect"
 status: generated
-version: 2.445842
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+version: 2.b55acc
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
@@ -74,7 +74,7 @@ erDiagram
     number rental_rate
     number length
     amount replacement_cost
-    other rating
+    code rating
     timestamp last_update
     text special_features
     other fulltext
@@ -136,3 +136,5 @@ erDiagram
   STORE ||--o{ STAFF : "STORE_ID"
   ADDRESS ||--o{ STORE : "ADDRESS_ID"
 ```
+
+**Coded columns** (their values and meanings are on the table page): [FILM.rating](../../source/data-model/other/film.md#codes).

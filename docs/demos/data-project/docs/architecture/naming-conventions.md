@@ -7,8 +7,8 @@ purpose: "The conventions the generators apply and the objects that break them."
 owner: "Data Architect"
 status: generated
 version: 2.631668
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 

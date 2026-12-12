@@ -8,8 +8,8 @@ purpose: "Business entities of the source and how they relate, without attribute
 owner: "Data Architect"
 status: generated
 version: 2.e4a5f4
-last_updated: 2026-12-12T06:14:56Z
-ledger_commit: 913d3335960f
+last_updated: 2026-12-12T20:46:37Z
+ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
 ---
 
