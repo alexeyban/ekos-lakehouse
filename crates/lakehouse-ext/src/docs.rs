@@ -579,8 +579,8 @@ fn live_findings(
                     None => c.table.clone(),
                 },
                 detail: format!(
-                    "{:?}{}: the source differs from the documented physical model",
-                    c.class,
+                    "{}{}: the source differs from the documented physical model",
+                    c.class.name().replace('_', " "),
                     match (&c.from, &c.to) {
                         (Some(a), Some(b)) => format!(" ({a} → {b})"),
                         _ => String::new(),
@@ -589,6 +589,29 @@ fn live_findings(
             })
             .collect(),
     )
+}
+
+/// The project's config for the estate: the tables the pipeline writes (its Iceberg catalog,
+/// compiled from its own bronze SQL) are the target, which lakehouse-docs documents — not the
+/// source estate. Adds `<target catalog>.*` to `[docs-estate] exclude` unless the project names
+/// it already; the catalog comes from the deployed plan (`iceberg` before the first generate).
+fn estate_config(
+    settings: &crate::settings::Settings,
+    ctx: &CommandContext<'_>,
+) -> ekos_compiler_core::EkosConfig {
+    let catalog = crate::plan_cmd::read_lock(&crate::pipeline_dir(settings, ctx))
+        .map(|plan| plan.settings.target_catalog)
+        .unwrap_or_else(|_| "iceberg".into());
+    let mut config = ctx.config.clone();
+    target_excluded(&mut config.docs_estate.exclude, &catalog);
+    config
+}
+
+fn target_excluded(exclude: &mut Vec<String>, catalog: &str) {
+    let pattern = format!("{catalog}.*");
+    if !exclude.iter().any(|p| p.eq_ignore_ascii_case(&pattern)) {
+        exclude.push(pattern);
+    }
 }
 
 /// `lakehouse docs show|generate|publish`.
@@ -674,11 +697,10 @@ pub fn cmd(
                 .map(|staged| ("lakehouse-docs".to_string(), staged))
                 .into_iter()
                 .collect();
-            ekos::commands::docs_project::generate(
-                ctx.config, ctx.cwd, &out, level, &includes, None,
-            )?;
+            let config = estate_config(&settings, ctx);
+            ekos::commands::docs_project::generate(&config, ctx.cwd, &out, level, &includes, None)?;
             // EKOS RFC 0297: the check runs after every generation; the page shows its result.
-            let report = ekos::commands::docs_check::check(ctx.config, ctx.cwd, None, None)?;
+            let report = ekos::commands::docs_check::check(&config, ctx.cwd, None, None)?;
             ekos::commands::docs_check::print(&report);
             std::fs::write(
                 dir.join("check.json"),
@@ -688,7 +710,8 @@ pub fn cmd(
         }
         Some(("check", m)) => {
             let min = m.get_one::<f64>("min-must").copied();
-            let mut report = ekos::commands::docs_check::check(ctx.config, ctx.cwd, None, min)?;
+            let config = estate_config(&settings, ctx);
+            let mut report = ekos::commands::docs_check::check(&config, ctx.cwd, None, min)?;
             if m.get_flag("live") {
                 report.findings.extend(live_findings(&settings, ctx)?);
             }
@@ -801,6 +824,19 @@ pub fn cmd(
 
 #[cfg(test)]
 mod tests {
+
+    /// The pipeline's own target catalog leaves the source estate; a pattern the project already
+    /// names is not repeated.
+    #[test]
+    fn the_target_catalog_is_excluded_from_the_estate_once() {
+        let mut exclude = vec![];
+        target_excluded(&mut exclude, "iceberg");
+        target_excluded(&mut exclude, "iceberg");
+        assert_eq!(exclude, ["iceberg.*"]);
+        let mut named = vec!["ICEBERG.*".to_string(), "tmp_*".to_string()];
+        target_excluded(&mut named, "iceberg");
+        assert_eq!(named.len(), 2);
+    }
     use super::*;
 
     fn github() -> DocsSettings {

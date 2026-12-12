@@ -1498,7 +1498,8 @@ pub fn tables(settings: &Settings, repo: &Path) -> Value {
 }
 
 /// `lakehouse proposals --json`: the branches waiting for a merge (RFC 0194 schema changes,
-/// RFC 0195 gold marts), from git alone.
+/// RFC 0195 gold marts), from git alone. A branch already merged into the checked-out branch is
+/// not waiting (`--no-merged`): merging is the approval, and git keeps the branch afterwards.
 pub fn proposals(repo: &Path) -> Value {
     let mut out = vec![];
     if repo.join(".git").exists() {
@@ -1510,6 +1511,7 @@ pub fn proposals(repo: &Path) -> Value {
                 repo,
                 &[
                     "for-each-ref",
+                    "--no-merged=HEAD",
                     "--format=%(refname:short)\t%(committerdate:iso-strict)\t%(subject)",
                     &format!("refs/heads/{prefix}"),
                 ],
@@ -1642,5 +1644,15 @@ mod tests {
         assert_eq!(p["subject"], "public.category");
         assert_eq!(p["summary"], "propose rename in public.category");
         assert_eq!(p["branch"], "ekos/change/public.category/12e204d0d56e");
+        // Merged (the approval): no longer waiting, though git keeps the branch.
+        g(&[
+            "merge",
+            "-q",
+            "--no-ff",
+            "-m",
+            "merge",
+            "ekos/change/public.category/12e204d0d56e",
+        ]);
+        assert_eq!(proposals(r), json!({"proposals": []}));
     }
 }
