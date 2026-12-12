@@ -108,6 +108,10 @@ pub struct CodeFacts {
     /// The codes of the column's list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub values: Vec<String>,
+    /// EKOS RFC 0298 R2: each code's label as the application model names it
+    /// (`DOCSTATUS_Completed = "CO"` → `CO` → `Completed`).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub labels: std::collections::BTreeMap<String, String>,
     /// The table a logical foreign key points at.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub references: Option<String>,

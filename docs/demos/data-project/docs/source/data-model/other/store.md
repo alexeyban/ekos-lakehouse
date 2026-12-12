@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.ae0dbe
+version: 2.6685f8
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # STORE
@@ -21,17 +21,16 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 500 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `store_id` | integer | PK | yes |  |  | 0 | 500 |
-| `manager_staff_id` | integer |  | yes |  |  | 0 | 500 |
-| `address_id` | integer |  | yes |  |  | 0 | 325 |
-| `last_update` | timestamp with time zone |  | yes |  |  | 0 | 500 |
+4 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `store_id` | integer | PK | yes | default `nextval('store_store_id_seq'::regclass)`; 0 null(s), 500 distinct when profiled |
+| `manager_staff_id` | integer |  | yes | 0 null(s), 500 distinct when profiled |
+| `address_id` | integer | → [ADDRESS](../../../source/data-model/other/address.md) | yes | ⚠️ may hold personal data (postal address); 0 null(s), 325 distinct when profiled |
+| `last_update` | timestamp with time zone |  | yes | default `now()`; 0 null(s), 500 distinct when profiled |
 
 ## Keys and references
 
@@ -74,8 +73,7 @@ _Declared by code only: no usage statistics were read for this source, so a writ
 | routine | `last_updated` | write |  |  |
 | routine | `sales_by_store` | read |  |  |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.store.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

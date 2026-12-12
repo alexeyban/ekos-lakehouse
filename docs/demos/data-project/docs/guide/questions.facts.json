@@ -1,0 +1,17 @@
+{
+  "page": "guide/questions.md",
+  "blocks": [
+    {
+      "block": "gold__rentals_by_customer_month",
+      "facts": [
+        "mart:gold__rentals_by_customer_month"
+      ]
+    },
+    {
+      "block": "gold__revenue_by_customer_month",
+      "facts": [
+        "mart:gold__revenue_by_customer_month"
+      ]
+    }
+  ]
+}

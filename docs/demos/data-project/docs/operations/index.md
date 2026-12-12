@@ -6,10 +6,10 @@ doc_id: OPS-IDX
 purpose: "How the pipeline is run, watched and recovered."
 owner: "Platform Engineer"
 status: generated
-version: 1.7f0062
+version: 2.7f0062
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Operations

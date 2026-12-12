@@ -174,7 +174,7 @@ columns:
   - NC-17
   rules:
   - id: DQ-074
-    expression: rating IN ('G', 'PG', 'PG-13', 'R', 'NC-17')
+    expression: rating is one of G, PG, PG-13, R, NC-17 (label unknown)
     dimension: Validity
   inputs:
   - iceberg.bronze_public.film.rating

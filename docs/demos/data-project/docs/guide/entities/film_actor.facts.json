@@ -1,0 +1,36 @@
+{
+  "page": "guide/entities/film_actor.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:FILM_ACTOR.actor_id",
+        "column:FILM_ACTOR.film_id",
+        "table:cf2cfa01-38a3-5612-83db-81769ffa8f35"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:FILM_ACTOR.actor_id",
+        "column:FILM_ACTOR.film_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:FILM_ACTOR.actor_id",
+        "column:FILM_ACTOR.film_id",
+        "fk:47140bad-ac02-5b96-a804-b5a5f3db1b9e",
+        "fk:7c4777d4-6863-5d50-8306-c17bd3fcf97b",
+        "table:cf2cfa01-38a3-5612-83db-81769ffa8f35"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:FILM_ACTOR"
+      ]
+    }
+  ]
+}

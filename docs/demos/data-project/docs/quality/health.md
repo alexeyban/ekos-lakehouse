@@ -6,10 +6,10 @@ doc_id: DQ-RULES
 purpose: "Every rule with id, dimension, threshold, severity, kind and last result."
 owner: "Data Steward"
 status: generated
-version: 1.8fdc32
+version: 2.352c60
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Pipeline health
@@ -18,39 +18,43 @@ ekos_docs_profile: data-project@1
 
 One state per table and layer, with the facts that put it there: `healthy`, `late`, `unverified` (a control missed), `failing`, `schema_pending` (an open change proposal).
 
-| Table | Layer | State | Evidence | Cause | Last success | Last run |
-|---|---|---|---|---|---|---|
-| public.actor | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 104 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.address | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.category | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.city | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.country | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 98 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.customer | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 96 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 97 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film_actor | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 96 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film_category | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 92 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film_embedding | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 91 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.inventory | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 90 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.language | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 89 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.payment | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 86 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.rental | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 84 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.staff | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 84 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.store | bronze | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 83 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 |  | 2026-12-12 06:12 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| gold.rentals_by_customer_month | gold | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| gold.revenue_by_customer_month | gold | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.actor | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.address | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.category | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.city | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.country | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.customer | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film_actor | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film_category | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.film_embedding | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.inventory | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.language | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.payment | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.rental | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.staff | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
-| public.store | silver | ✅ healthy | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago |  | 2026-12-12 06:13 UTC | 92a00754-d5f4-4408-9704-958dbfcad7d6 |
+State: ✅ healthy (all 34 rows).
+
+Last run: 92a00754-d5f4-4408-9704-958dbfcad7d6 (all 34 rows).
+
+| Table | Layer | Evidence | Last success |
+|---|---|---|---|
+| public.actor | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 104 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.address | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.category | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.city | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.country | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 98 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.customer | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 96 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.film | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 97 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.film_actor | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 96 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.film_category | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 92 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.film_embedding | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 91 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.inventory | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 90 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.language | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 89 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.payment | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 86 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.rental | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 84 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.staff | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 84 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| public.store | bronze | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 83 s ago<br>reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6 | 2026-12-12 06:12 UTC |
+| gold.rentals_by_customer_month | gold | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| gold.revenue_by_customer_month | gold | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.actor | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.address | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.category | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.city | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.country | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.customer | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.film | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.film_actor | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.film_category | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago | 2026-12-12 06:13 UTC |
+| public.film_embedding | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |
+| public.inventory | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |
+| public.language | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |
+| public.payment | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |
+| public.rental | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |
+| public.staff | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |
+| public.store | silver | last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago | 2026-12-12 06:13 UTC |

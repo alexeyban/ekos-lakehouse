@@ -93,7 +93,7 @@ def test_nfr_measures_freshness_and_reconciliation_for_every_bronze_table(docs):
     page = (docs / "architecture/nfr.md").read_text()
     rows = [r for r in page.split("## Freshness and reconciliation per bronze table", 1)[1].splitlines() if r.startswith("| [public.")]
     assert len(rows) == 8, rows
-    assert all(re.search(r"\| \d+ min \|", r) for r in rows), rows
+    assert all(re.search(r"\| \d+ min \|", r) for r in rows) or "Age at collection: 18 min (all 8 rows)." in page, rows
     assert any("❌ diverged" in r for r in rows) and any("missed" in r for r in rows)
     assert "| Availability | 07:00–20:00 CET, business days (gold availability) |" in page, "a target from [sla]"
     assert "| Reliability | — | 1 failed of 48 recorded loads and builds |" in page
@@ -104,7 +104,7 @@ def test_patterns_lifecycle_capacity_consumers_and_ci(docs):
     assert "| Full refresh |" in pat and "| Incremental (watermark) |" in pat and "| History snapshot |" in pat
     assert "File landing" not in pat, "only the patterns the project uses"
     cap = (docs / "architecture/capacity.md").read_text()
-    assert "| full | 100 | table size | +3 rows per run |" in cap, cap
+    assert "| full | table size | +3 rows per run |" in cap and "Last run rows: 100 (all 8 rows)." in cap, cap
     cons = (docs / "architecture/consumers.md").read_text()
     assert "| Customer retention | Superset dashboard | `gold.rentals_by_customer_month` |" in cons, cons
     assert "| Retention dashboard | declared consumer |" in cons

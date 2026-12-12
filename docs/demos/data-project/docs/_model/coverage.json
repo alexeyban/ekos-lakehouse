@@ -1,6 +1,14 @@
 {
   "artifacts": [
     {
+      "id": "GUIDE",
+      "owner": "Data Architect",
+      "page": "guide/index.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Guide for readers"
+    },
+    {
       "id": "BUS-OVW",
       "owner": "Data Owner",
       "page": "business/index.md",
@@ -494,13 +502,13 @@
     },
     "must": {
       "approved": 0,
-      "generated": 20,
+      "generated": 21,
       "manual": 0,
       "missing": 0,
       "not_applicable": 0,
       "not_requested": 0,
       "partial": 0,
-      "total": 20
+      "total": 21
     },
     "should": {
       "approved": 0,
@@ -513,7 +521,7 @@
       "total": 32
     }
   },
-  "headline": "Must: 20 of 20 generated",
+  "headline": "Must: 21 of 21 generated",
   "level": "auto",
   "merged": [
     "estate:findings/risks.md → architecture/decisions/risks.md",
@@ -525,6 +533,6 @@
     "lakehouse-docs:index.md → index.md"
   ],
   "not_rendered": 0,
-  "profile": "data-project@1",
+  "profile": "data-project@2",
   "unclaimed": []
 }

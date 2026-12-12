@@ -29,6 +29,14 @@ def dq_rows(page: str) -> dict[str, str]:
     return out
 
 
+def dq_patterns(page: str) -> int:
+    """How many rules the *Rules by pattern* table counts (EKOS RFC 0298 R5)."""
+    if "## Rules by pattern" not in page:
+        return 0
+    part = page.split("## Rules by pattern", 1)[1].split("\n## ", 1)[0]
+    return sum(int(line.split("|")[2]) for line in part.splitlines() if line.startswith("| ") and not line.startswith("| Check"))
+
+
 def test_every_page_is_written(docs):
     for rel in PAGES:
         assert (docs / rel).read_text().startswith("---\ntitle: "), rel
@@ -41,12 +49,15 @@ def test_every_dbt_test_is_one_rule_with_a_dimension_and_a_severity(pipeline, do
     ids = json.loads((docs / "_ekos/ids.json").read_text())["DQ"]
     tests = [s for s in ids if s.startswith(("test:", "singular:"))]
     assert len(tests) == generic + len(singular) == len(set(tests))
-    rows = dq_rows((docs / "quality/data-quality-rules.md").read_text())
-    assert len(rows) == len(ids), "every rule is on the page once"
+    text = (docs / "quality/data-quality-rules.md").read_text()
+    rows = dq_rows(text)
+    assert len(rows) + dq_patterns(text) == len(ids), "every rule is listed once or counted in a pattern"
+    # A value every row of a table shares is said once above it (EKOS RFC 0298 R13).
+    banner = {v for line in text.splitlines() for v in DIMENSIONS | SEVERITIES if line.endswith(" rows).") and f": {v} (all" in line}
     for rid, row in rows.items():
         cells = [c.strip() for c in row.strip("|").split("|")]
-        assert DIMENSIONS & set(cells), (rid, row)
-        assert SEVERITIES & set(cells), (rid, row)
+        assert DIMENSIONS & (set(cells) | banner), (rid, row)
+        assert SEVERITIES & (set(cells) | banner), (rid, row)
     # One per source table for reconciliation, one per check metric.
     assert sum(s.startswith("recon:") for s in ids) == len(p.tables)
     assert sum(s.startswith("check:") for s in ids) == len(p.evidence.check or [])
@@ -56,9 +67,9 @@ def test_failing_rules_lead_and_dimensions_follow_the_test_type(docs):
     page = (docs / "quality/data-quality-rules.md").read_text()
     failing = page.split("## Failing rules", 1)[1].split("## Summary", 1)[0]
     assert "❌ diverged" in failing and "`rental_id IN (SELECT rental_id FROM public__rental)`" in failing, failing
-    assert page.index("## Failing rules") < page.index("## Rules by dataset")
-    assert re.search(r"`\w+ IS NOT NULL` \| Completeness \|", page)
-    assert re.search(r"one row per `\w+` \| Uniqueness \|", page)
+    assert page.index("## Failing rules") < page.index("## Rules by pattern")
+    assert re.search(r"`the column IS NOT NULL` \| \d+ \| \d+ \| Completeness \|", page), page
+    assert re.search(r"one row per `the column` \| \d+ \| \d+ \| Uniqueness \|", page), page
     assert re.search(r"reconcile_rentals_by_customer_month_revenue\.sql` \| Accuracy \| .* \| Critical \| business", page), page
 
 
@@ -140,10 +151,12 @@ def test_raci_follows_scope_and_letters(pipeline, tmp_path):
     generate(pipeline, out, FIX / "evidence", cfg)
     page = (out / "governance/data-ownership.md").read_text()
     assert "Datasets without an accountable owner: 8 of 9." in page, page
-    payment = next(r for r in page.splitlines() if r.startswith("| [public__payment]"))
-    assert payment.count("Finance analyst") == 2 and "Head of Retention" not in payment, payment
-    gold = next(r for r in page.splitlines() if r.startswith("| [gold__"))
-    assert "Head of Retention (Data owner)" in gold
+    # Columns only one or two rows fill are said in sentences after the table (EKOS RFC 0298 R9).
+    payment = "[public__payment](../target/silver/tables/public__payment.md) (Finance analyst (Data steward))"
+    assert f"Consulted is given for 1 of 10 rows only: {payment}." in page, page
+    assert f"Informed is given for 1 of 10 rows only: {payment}." in page, page
+    assert "Accountable is given for 1 of 10 rows only: [gold__rentals_by_customer_month]" in page
+    assert "public__payment](../target/silver/tables/public__payment.md) (Head of Retention" not in page
 
 
 def test_metadata_names_the_stores_and_the_11179_fields(docs):

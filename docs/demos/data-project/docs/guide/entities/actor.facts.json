@@ -1,0 +1,38 @@
+{
+  "page": "guide/entities/actor.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:ACTOR.actor_id",
+        "table:1a4e094f-36af-5189-a981-bb467ca183bc"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:ACTOR.actor_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "fk:7c4777d4-6863-5d50-8306-c17bd3fcf97b",
+        "table:1a4e094f-36af-5189-a981-bb467ca183bc"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:ACTOR"
+      ]
+    },
+    {
+      "block": "watch-out",
+      "facts": [
+        "column:ACTOR.first_name",
+        "column:ACTOR.last_name"
+      ]
+    }
+  ]
+}

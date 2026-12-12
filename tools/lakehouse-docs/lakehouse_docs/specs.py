@@ -27,7 +27,7 @@ from .lineage import Node, _resolve_jinja, dialect_of
 from .md import code, esc, m_id, m_label, manual, mermaid, slug, table
 from .models import Target
 from .project import Model, Snapshot, SourceTable, Test
-from .steps import Logic, Step, describe
+from .steps import PATTERN_MIN, Logic, Step, collapse_steps, describe
 
 if TYPE_CHECKING:
     from .pages import Site
@@ -198,7 +198,7 @@ class Processing:
         if test.name == "relationships":
             stmt = f"{code(m.name)}.{col} references {test.describe().removeprefix('relationships → ')}."
         elif test.name == "accepted_values":
-            stmt = f"{code(m.name)}.{col} takes only the values {', '.join(code(v) for v in test.args.get('values', []))}."
+            stmt = f"{code(m.name)}.{col} takes only the values {test.values_text()}."
         else:
             stmt = test.description or f"{code(m.name)}{'.' + col if col else ''}: {test.describe()}."
         impl = [f"{category} of {source}"] if src and test.rule in _SOURCE_RULES else [f"dbt test on {code(m.name)}"]
@@ -255,10 +255,12 @@ class Processing:
 
     @staticmethod
     def _test_rule(m: Model, test: Test) -> Rule | None:
-        """A claim from application code, or a test a person described: a business rule."""
+        """A test a person described: a business rule. A claim from application code is a
+        constraint the data is checked against (EKOS RFC 0298 R7): it goes to the requirements and
+        constraints page and the data-quality register, not to the business rules."""
         if test.rule in _CODE_RULES:
-            r = Rule("BR", f"code:{m.name}:{test.column}:{test.rule}",
-                     f"{code(m.name)}.{code(test.column or '')}: {test.describe()} (from application code).", "code assumption",
+            r = Rule("CON", f"code:{m.name}:{test.column}:{test.rule}",
+                     f"{code(m.name)}.{code(test.column or '')}: {test.shown()} (from application code).", "code assumption",
                      ["application code"], [(m, test)], evidence=test.evidence or "")
         elif test.description and not test.rule:
             r = Rule("BR", f"described:{m.name}:{test.column}:{test.name}", esc(test.description), "described test",
@@ -328,7 +330,7 @@ class Processing:
         return ", ".join(ids)
 
     def tests_on(self, m: Model, column: str) -> str:
-        return ", ".join(x.describe() + (" (warn)" if x.severity == "warn" else "") for x in m.all_tests() if x.column == column)
+        return ", ".join(x.shown() + (" (warn)" if x.severity == "warn" else "") for x in m.all_tests() if x.column == column)
 
     def result(self, m: Model, t: Test) -> str:
         r = self.s.test_result(m, t)
@@ -340,7 +342,7 @@ class Processing:
         for m, t in r.checked:
             if only is None or m is only:
                 res = self.s.test_result(m, t)
-                groups[(m.name, t.describe())][self.s.status_badge(res.get("status")) if res else "not run"] += 1
+                groups[(m.name, t.shown())][self.s.status_badge(res.get("status")) if res else "not run"] += 1
         lines = []
         for (model, test), results in sorted(groups.items()):
             n = sum(results.values())
@@ -473,6 +475,47 @@ def _gold_back_rows(pr: Processing) -> Rows:
     return rows, total, complete
 
 
+def _stm_shape(row: tuple[Any, ...]) -> tuple[str, str]:
+    """A row's expression with its own column replaced, and its type change: rows that differ only
+    by the column they map have one shape."""
+    target = re.sub(r"[\[\]`]", "", str(row[0]).split("](")[0])
+    col = target.rsplit(".", 1)[-1]
+    expr = str(row[2])
+    if col:
+        expr = re.sub(re.escape(col), "{c}", expr, flags=re.I)
+    ty = re.sub(r"\s+", " ", str(row[3]))
+    return expr, ty
+
+
+def _stm_pattern(rows: list[tuple[Any, ...]]) -> tuple[list[tuple[Any, ...]], str]:
+    """EKOS RFC 0298 R5: rows of one shape — the same expression on their own column, the same
+    type change — six or more times are counted in one line each; only the others are listed.
+    Each model's page keeps its full column mapping, and the twin's `stm.csv` holds every row."""
+    groups: dict[tuple[str, str], int] = {}
+    for r in rows:
+        if "incomplete" not in str(r[-1]):
+            k = _stm_shape(r)
+            groups[k] = groups.get(k, 0) + 1
+    common = {k for k, n in groups.items() if n >= PATTERN_MIN}
+    if not common:
+        return rows, ""
+    rest = [r for r in rows if "incomplete" in str(r[-1]) or _stm_shape(r) not in common]
+    lines = []
+    for (expr, ty), n in sorted(groups.items(), key=lambda x: (-x[1], x[0])):
+        if (expr, ty) not in common:
+            continue
+        if "WHEN 'Y' THEN TRUE" in expr and "boolean" in ty:
+            lines.append(f"- {n} Y/N flags become booleans (`Y` true, `N` false).")
+        elif expr.startswith("pass-through") or re.fullmatch(r'`\w+\."\{c\}"`', expr):
+            lines.append(f"- {n} columns are read unchanged: {ty}.")
+        else:
+            lines.append(f"- {n} columns are each {expr.replace('{c}', 'the column')}: {ty}.")
+    said = (f"Of {len(rows)} columns, {len(rows) - len(rest)} follow {len(lines)} pattern(s); the {len(rest)} others "
+            "are listed below. Each model's page shows every one of its columns with its source and transform.\n\n"
+            + "\n".join(lines) + "\n\n")
+    return rest, said
+
+
 def stm(pr: Processing) -> None:
     s = pr.s
     built = {
@@ -490,8 +533,14 @@ def stm(pr: Processing) -> None:
     }
     for key, (path, title) in STM_PAGES.items():
         h = ["Gold column", "Source column", "Transform chain (bronze → silver → gold)", "Type (source → gold)", "Rules"] if key == "gold-source" else head
+        rows = built[key][0]
+        body = intro[key] + " Rule ids: " + s.link(path, REQS, "requirements and constraints") + ", " + s.link(path, RULES, "business rules") + ".\n\n"
+        if key != "gold-source":
+            body_rows, said = _stm_pattern(rows)
+            body += said
+            rows = body_rows
         s.add(path, f"Source-to-target mapping: {title.lower()}", 52 + list(STM_PAGES).index(key),
-              intro[key] + " Rule ids: " + s.link(path, REQS, "requirements and constraints") + ", " + s.link(path, RULES, "business rules") + ".\n\n" + table(h, built[key][0]))
+              body + table(h, rows, none="Every column follows the patterns above."))
     summary = [(s.link(STM, path, title), built[k][1], built[k][2], built[k][1] - built[k][2]) for k, (path, title) in STM_PAGES.items()]
     body = (
         "One row per target column: where it comes from, the expression, the type conversion, the default, how NULLs are "
@@ -573,13 +622,14 @@ def _spec_page(pr: Processing, x: Spec) -> None:
     ]
     if res:
         info.append(("Last run", f"{s.status_badge(res.get('status'))} in {res.get('execution_time', 0):.1f}s"))
-    body = table(["", ""], info)
-    body += "\n## Logic\n\n" + "\n".join(f"{i}. {st.text}" + (" _(shown as SQL: no template)_" if st.raw else "") for i, st in enumerate(x.logic.steps, 1)) + "\n"
+    # EKOS RFC 0298 R1: a sentence on what the page covers comes first.
+    body = (f"How {output.split(' — ')[0]} is built from {len(inputs)} input(s), step by step, which rules check it "
+            "and what happens when a check fails. For engineers changing or reviewing the transformation.\n\n")
+    body += table(["", ""], info)
+    body += "\n## Logic\n\n" + "\n".join(f"{i}. {line}" for i, line in enumerate(collapse_steps(x.logic.steps), 1)) + "\n"
     cols = {(x.name, c.name) for c in (x.model.columns if x.model else [])}
     rules = [r for r in pr.rules if r.columns & cols or any(mm is x.model for mm, _ in r.checked)]
-    body += "\n## Business rules and constraints\n\n" + (table(["ID", "Rule", "Checked by"], [
-        (r.id, r.statement, pr.checked(r, x.model)) for r in sorted(rules, key=lambda r: _id_order(r.id))
-    ]) if rules else "_None._\n")
+    body += "\n## Business rules and constraints\n\n" + (_rules_by_pattern(pr, rules, x.model) if rules else "_None._\n")
     body += "\n## Error handling\n\n" + _error_lines(x, tests)
     outputs = [output]
     if x.model:
@@ -587,6 +637,42 @@ def _spec_page(pr: Processing, x: Spec) -> None:
     body += "\n## Outputs\n\n" + "\n".join(f"- {o}" for o in outputs) + "\n- no rejected-records table\n"
     body += "\n## Why\n\n" + manual(f"tr-{slug(x.name)}-why", "_Why this transformation exists, or a link to the architecture decision that decided it._")
     s.add(here, f"{x.tr} {x.name}", 400 + pr.specs.index(x), body)
+
+
+def _rule_shape(r: Rule) -> tuple[str, str, str]:
+    """Rules that differ only by the names they mention have one shape."""
+    s = re.sub(r"`[^`]*`|\"[^\"]*\"|'[^']*'", "_", r.statement)
+    s = re.sub(r"\b[A-Za-z0-9]*_[A-Za-z0-9_.]*\b|\b[A-Z][A-Z0-9]{2,}\b", "X", s)
+    return r.kind, r.category, s
+
+
+def _rules_by_pattern(pr: Processing, rules: list[Rule], model: Model | None) -> str:
+    """EKOS RFC 0298 R5: rules of one shape (a foreign key per column, a code list per column) are
+    said once with the count and the columns; the others stay a table."""
+    ordered = sorted(rules, key=lambda r: _id_order(r.id))
+    groups: dict[tuple[str, str, str], list[Rule]] = defaultdict(list)
+    for r in ordered:
+        groups[_rule_shape(r)].append(r)
+    singles = [r for r in ordered if len(groups[_rule_shape(r)]) < PATTERN_MIN]
+    out = table(["ID", "Rule", "Checked by"], [(r.id, r.statement, pr.checked(r, model)) for r in singles]) if singles else ""
+    lines = []
+    for (_kind, category, _), g in groups.items():
+        if len(g) < PATTERN_MIN:
+            continue
+        cols = sorted({c for r in g for _, c in r.columns}) if all(len(r.columns) == 1 for r in g) else []
+        status: Counter[str] = Counter()
+        for r in g:
+            for m, t in r.checked:
+                if model is None or m is model:
+                    res = pr.s.test_result(m, t)
+                    status[pr.s.status_badge(res.get("status")) if res else "not run"] += 1
+        checked = ", ".join(f"{k} {v}" for k, v in sorted(status.items())) or "no test"
+        on = f" on {', '.join(code(c) for c in cols)}" if cols else ""
+        lines.append(f"- **{len(g)} {category} rules** of one kind, like {g[0].statement.rstrip('.')}{on} "
+                     f"({g[0].id} to {g[-1].id}; tests: {checked}).")
+    if lines:
+        out += ("\n" if out else "") + "\n".join(lines) + "\n"
+    return out
 
 
 def _error_lines(x: Spec, tests: list[Test]) -> str:
@@ -649,11 +735,28 @@ def requirements(pr: Processing) -> None:
     if pr.req_warnings:
         body += "\n" + "\n".join(f"> ⚠ {esc(w)}" for w in pr.req_warnings) + "\n"
     body += "\n## Implemented constraints\n\nWhat the source and the pipeline enforce, with where each is checked and the last result.\n\n"
-    body += table(["ID", "Constraint", "Kind", "Enforced by", "Checked by", "Evidence"], [
-        (r.id, r.statement, r.category, "<br>".join(r.implemented),
-         pr.checked(r), r.evidence)
-        for r in sorted(cons, key=lambda r: _id_order(r.id))
-    ])
+    # EKOS RFC 0298 R5: a kind of constraint with many members (one per table or column) is one
+    # row with its count; each is on its transformation specification and in the twin.
+    by_kind: dict[str, list[Rule]] = defaultdict(list)
+    for r in cons:
+        by_kind[r.category].append(r)
+    common = {k for k, rs in by_kind.items() if len(rs) >= PATTERN_MIN}
+    if common:
+        rows = []
+        for k in sorted(common, key=lambda k: (-len(by_kind[k]), k)):
+            rs = sorted(by_kind[k], key=lambda r: _id_order(r.id))
+            rows.append((k, len(rs), f"{rs[0].id} to {rs[-1].id}", "<br>".join(sorted({i for r in rs for i in r.implemented})[:3])))
+        body += table(["Kind", "Constraints", "Ids", "Enforced by"], rows)
+        body += ("\nEach of these is listed with its columns and last result on the "
+                 + s.link(REQS, TR_INDEX, "transformation specification") + " of the table it constrains; "
+                 "`_model/requirements.yaml` holds every one.\n\n")
+    rest = [r for r in cons if r.category not in common]
+    if rest or not common:
+        body += table(["ID", "Constraint", "Kind", "Enforced by", "Checked by", "Evidence"], [
+            (r.id, r.statement, r.category, "<br>".join(r.implemented),
+             pr.checked(r), r.evidence)
+            for r in sorted(rest, key=lambda r: _id_order(r.id))
+        ])
     s.add(REQS, "Requirements and implemented constraints", 13, body)
 
 

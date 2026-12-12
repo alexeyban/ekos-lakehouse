@@ -1,0 +1,54 @@
+{
+  "page": "guide/entities/staff.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:STAFF.staff_id",
+        "table:e10afe2a-2751-5d04-a071-cbed8bf44a6a"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:STAFF.active",
+        "column:STAFF.address_id",
+        "column:STAFF.staff_id",
+        "column:STAFF.store_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:STAFF.address_id",
+        "column:STAFF.store_id",
+        "fk:14e934fa-0d69-5cb9-890f-85aead971bbf",
+        "fk:298a1c47-1b52-529f-a1f5-669f5668a53e",
+        "fk:421fd26a-13a2-5c0d-8555-90c86444b7f6",
+        "fk:434e1430-3df6-59e9-98fb-e40735e602e8",
+        "fk:7112cf05-966a-5c3e-906e-edd2e9f060d4",
+        "fk:8a1cba93-04df-5f10-add9-c8919400274b",
+        "fk:a4bb3aa2-37c4-5524-bf0a-e5d5d408f245",
+        "fk:d1b7bb03-1da5-59ec-bb78-43e4e98ba001",
+        "fk:ff832180-8bc3-5ff3-96ff-a39886964f2f",
+        "table:e10afe2a-2751-5d04-a071-cbed8bf44a6a"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:STAFF"
+      ]
+    },
+    {
+      "block": "watch-out",
+      "facts": [
+        "column:STAFF.address_id",
+        "column:STAFF.email",
+        "column:STAFF.first_name",
+        "column:STAFF.last_name",
+        "column:STAFF.password"
+      ]
+    }
+  ]
+}

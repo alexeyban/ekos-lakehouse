@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.9f3fce
+version: 2.9b6807
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Area OTHER
@@ -40,18 +40,22 @@ erDiagram
   }
 ```
 
-| table | class | scope | rows | description |
-|---|---|---|---|---|
-| [ACTOR](../../../source/data-model/other/actor.md) | business | in | 200 |  |
-| [ADDRESS](../../../source/data-model/other/address.md) | business | in | 1003 |  |
-| [CATEGORY](../../../source/data-model/other/category.md) | business | in | 16 |  |
-| [CITY](../../../source/data-model/other/city.md) | business | in | 600 |  |
-| [COUNTRY](../../../source/data-model/other/country.md) | business | in | 109 |  |
-| [CUSTOMER](../../../source/data-model/other/customer.md) | business | in | 999 |  |
-| [FILM](../../../source/data-model/other/film.md) | business | in | 1000 |  |
-| [INVENTORY](../../../source/data-model/other/inventory.md) | business | in | 4581 |  |
-| [LANGUAGE](../../../source/data-model/other/language.md) | business | in | 6 |  |
-| [PAYMENT](../../../source/data-model/other/payment.md) | business | in | 51061 |  |
-| [RENTAL](../../../source/data-model/other/rental.md) | business | in | 51805 |  |
-| [STAFF](../../../source/data-model/other/staff.md) | business | in | 1500 |  |
-| [STORE](../../../source/data-model/other/store.md) | business | in | 500 |  |
+class: business (all 13 rows).
+
+scope: in (all 13 rows).
+
+| table | rows |
+|---|---|
+| [ACTOR](../../../source/data-model/other/actor.md) | 200 |
+| [ADDRESS](../../../source/data-model/other/address.md) | 1003 |
+| [CATEGORY](../../../source/data-model/other/category.md) | 16 |
+| [CITY](../../../source/data-model/other/city.md) | 600 |
+| [COUNTRY](../../../source/data-model/other/country.md) | 109 |
+| [CUSTOMER](../../../source/data-model/other/customer.md) | 999 |
+| [FILM](../../../source/data-model/other/film.md) | 1000 |
+| [INVENTORY](../../../source/data-model/other/inventory.md) | 4581 |
+| [LANGUAGE](../../../source/data-model/other/language.md) | 6 |
+| [PAYMENT](../../../source/data-model/other/payment.md) | 51061 |
+| [RENTAL](../../../source/data-model/other/rental.md) | 51805 |
+| [STAFF](../../../source/data-model/other/staff.md) | 1500 |
+| [STORE](../../../source/data-model/other/store.md) | 500 |

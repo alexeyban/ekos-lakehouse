@@ -1,0 +1,46 @@
+{
+  "page": "guide/entities/address.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:ADDRESS.address_id",
+        "table:dfab8964-185f-535c-b98d-699330c9a5f3"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:ADDRESS.address_id",
+        "column:ADDRESS.city_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:ADDRESS.city_id",
+        "fk:2798b405-ab9f-5c3c-b414-e3b36485eb64",
+        "fk:421fd26a-13a2-5c0d-8555-90c86444b7f6",
+        "fk:759304ac-8b6c-5e5d-91ce-a702a63a27bf",
+        "fk:ac2fb0eb-ff3a-503e-b71e-18cc62096cb2",
+        "table:dfab8964-185f-535c-b98d-699330c9a5f3"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:ADDRESS"
+      ]
+    },
+    {
+      "block": "watch-out",
+      "facts": [
+        "column:ADDRESS.address",
+        "column:ADDRESS.address2",
+        "column:ADDRESS.address_id",
+        "column:ADDRESS.phone",
+        "column:ADDRESS.postal_code"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+$ ekos-lakehouse lakehouse docs check --readability --reader-eval project/reader-eval.yaml
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T17:45:55Z at ledger 913d3335960f, ledger now 913d3335960f; twin repo
+architecture/application/Architecture.md
+  R1   no sentence under the title before the first section
+  R5   10 items render the same way ("payment_p0_0 → payment_p0_0"): say it once with the count and list the exceptions
+architecture/application/SequenceDiagrams.md
+  R1   no sentence under the title before the first section
+architecture/capacity.md
+  R5   6 items render the same way ("[_](_) | full | 0 | table size | +0 rows per run"): say it once with the count and list the exceptions (×2)
+architecture/decisions/ADR-007-load-pattern-full-load-no-delete-detection.md
+  R5   14 items render the same way ("[_](_) | about 0 rows"): say it once with the count and list the exceptions
+architecture/decisions/risks.md
+  R1   no sentence under the title before the first section
+architecture/decisions/tech-debt.md
+  R1   no sentence under the title before the first section
+architecture/index.md
+  R1   no sentence under the title before the first section
+business/glossary.md
+  R1   no sentence under the title before the first section
+business/index.md
+  R1   no sentence under the title before the first section
+coverage.md
+  R1   the page opens with 5 word(s) of prose; it should say what it covers and for whom
+  R13  column "state" has one value ("generated") in 21 rows: say it once above the table
+  R9   column "missing" is empty in 21 of 21 rows: drop it and state its few values in a sentence (×2)
+governance/data-classification.md
+  R5   11 items render the same way ("[_](_) | silver | Internal | —"): say it once with the count and list the exceptions
+  R8   "Restricted: 0" shown; a zero or not-applicable count is left out (×2)
+governance/data-dictionary.md
+  R11  table has 8 columns (max 7) (×2)
+governance/data-ownership.md
+  R5   16 items render the same way ("[_](_) | dataset (silver)"): say it once with the count and list the exceptions
+governance/index.md
+  R1   the page opens with a table, not a sentence
+guide/areas/film.md                          ok      1 min read
+guide/areas/other.md                         ok      1 min read
+guide/attention.md                           ok      1 min read
+guide/entities/actor.md                      ok      1 min read
+guide/entities/address.md                    ok      1 min read
+guide/entities/category.md                   ok      1 min read
+guide/entities/city.md                       ok      1 min read
+guide/entities/country.md                    ok      1 min read
+guide/entities/customer.md                   ok      1 min read
+guide/entities/film.md                       ok      1 min read
+guide/entities/film_actor.md                 ok      1 min read
+guide/entities/film_category.md              ok      1 min read
+guide/entities/film_embedding.md             ok      1 min read
+guide/entities/inventory.md                  ok      1 min read
+guide/entities/language.md                   ok      1 min read
+guide/entities/payment.md                    ok      1 min read
+guide/entities/rental.md                     ok      1 min read
+guide/entities/staff.md                      ok      1 min read
+guide/entities/store.md                      ok      1 min read
+guide/index.md                               ok      1 min read
+guide/processes/document-flow-1.md           ok      1 min read
+guide/questions.md                           ok      1 min read
+index.md
+  R8   "Other dbt models (e.g. Pentaho translations): 0" shown; a zero or not-applicable count is left out
+lineage/index.md
+  R12  diagram has 50 nodes (max 25): split it by area or process
+lineage/stm/bronze-to-silver.md
+  R5   10 items render the same way ("[_](_) | _ | _ (same) | X fails the _ test | not_null | X"): say it once with the count and list the exceptions
+lineage/stm/source-to-bronze.md
+  R5   6 items render the same way ("_ | [_](_) | pass-through | _ (same) | source default | X X in the source | X"): say it once with the count and list the exceptions
+operations/index.md
+  R1   the page opens with a table, not a sentence
+operations/pipeline-catalog.md
+  R11  table has 8 columns (max 7)
+operations/sla.md
+  R1   no sentence under the title before the first section
+quality/data-quality-rules.md
+  R11  table has 8 columns (max 7) (×5)
+quality/reconciliation.md
+  R5   14 items render the same way ("[_](_) | | one row_"): say it once with the count and list the exceptions
+source/conceptual-model.md
+  R12  diagram has 40 nodes (max 25): split it by area or process
+  R8   "line tables folded into their header: 0" shown; a zero or not-applicable count is left out
+source/data-dictionary.md
+  R8   "with a business name or description: 0" shown; a zero or not-applicable count is left out (×2)
+source/data-model/film/index.md
+  R1   the page opens with 5 word(s) of prose; it should say what it covers and for whom
+source/data-model/other/customer.md
+  R5   6 items render the same way ("[_](_) | payment_p0_0.customer_id → customer.customer_id | X X"): say it once with the count and list the exceptions
+source/data-model/other/index.md
+  R1   the page opens with 5 word(s) of prose; it should say what it covers and for whom
+source/data-model/other/rental.md
+  R5   6 items render the same way ("[_](_) | payment_p0_0.rental_id → rental.rental_id"): say it once with the count and list the exceptions
+source/data-model/other/staff.md
+  R5   6 items render the same way ("[_](_) | payment_p0_0.staff_id → staff.staff_id | X X"): say it once with the count and list the exceptions
+source/data-model/payment/index.md
+  R1   the page opens with 5 word(s) of prose; it should say what it covers and for whom
+  R12  diagram has 30 nodes (max 25): split it by area or process
+source/er-diagram.md
+  R12  ER diagram lists 61 non-key attribute(s): show keys only
+source/findings/index.md
+  R1   no sentence under the title before the first section
+source/logic/public._group_concat.md
+  R8   "language: sql · fidelity: signature · statements recovered: 0" shown; a zero count is left out
+source/logic/public.film_in_stock.md
+  R8   "language: sql · fidelity: signature · statements recovered: 0" shown; a zero count is left out
+source/logic/public.film_not_in_stock.md
+  R8   "language: sql · fidelity: signature · statements recovered: 0" shown; a zero count is left out
+source/logic/public.last_day.md
+  R8   "language: sql · fidelity: signature · statements recovered: 0" shown; a zero count is left out
+source/logical-model/film.md
+  R12  ER diagram lists 4 non-key attribute(s): show keys only
+source/logical-model/other.md
+  R12  ER diagram lists 50 non-key attribute(s): show keys only
+source/logical-model/payment.md
+  R12  diagram has 30 nodes (max 25): split it by area or process
+source/overview.md
+  R8   "conflicts: 0" shown; a zero or not-applicable count is left out (×3)
+  R9   column "Detail" is empty in 9 of 10 rows: drop it and state its few values in a sentence (×2)
+source/scope.md
+  R5   10 items render the same way ("[_](_) | 0.0 | 0 table(s) point to it; 0 row(s) when profiled"): say it once with the count and list the exceptions
+source/systems.md
+  R11  table has 10 columns (max 7)
+target/bronze.md
+  R5   7 items render the same way ("_ | _ | exact | same | 0"): say it once with the count and list the exceptions
+target/gold/marts/rentals_by_customer_month.md
+  R1   no sentence under the title before the first section
+target/gold/marts/revenue_by_customer_month.md
+  R1   no sentence under the title before the first section
+target/history-strategy.md
+  R5   14 items render the same way ("_ | full | — | kept as last loaded"): say it once with the count and list the exceptions
+target/logical-model.md
+  R12  ER diagram lists 61 non-key attribute(s): show keys only (×2)
+target/physical-model.md
+  R11  table has 8 columns (max 7)
+target/silver/er-diagram.md
+  R12  ER diagram lists 61 non-key attribute(s): show keys only
+target/transformations/index.md
+  R5   14 items render the same way ("[_](_) | [_](_) | silver | pass-through"): say it once with the count and list the exceptions
+summary: 263 pages (22 in guide/), 58 warnings, 0 failures — score 80/100
+by rule: R1 17, R5 15, R8 9, R9 2, R11 5, R12 9, R13 1
+  reader pass q1 (guide/entities/rental.md): answered
+  reader pass q2 (guide/questions.md): answered
+  reader pass q3 (guide/processes/document-flow-1.md): answered
+  reader pass q4 (guide/entities/customer.md): answered
+  reader pass q5 (source/scope.md): answered
+ok: no finding

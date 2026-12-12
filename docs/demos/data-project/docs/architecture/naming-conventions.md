@@ -6,10 +6,10 @@ doc_id: REF-NAMING
 purpose: "The conventions the generators apply and the objects that break them."
 owner: "Data Architect"
 status: generated
-version: 1.631668
+version: 2.631668
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Naming conventions

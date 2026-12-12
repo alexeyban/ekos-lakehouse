@@ -7,10 +7,10 @@ doc_id: DM-SRC-DICT
 purpose: "Every source column with its business name, meaning and allowed values."
 owner: "Data Steward"
 status: generated
-version: 1.5fef50
+version: 2.5fef50
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Source data dictionary

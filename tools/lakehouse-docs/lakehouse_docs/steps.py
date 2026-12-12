@@ -10,6 +10,7 @@ pivot, filter, standardization, pass-through.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -314,3 +315,50 @@ def describe(sql: str, dialect: str) -> Logic:
     if not r.logic.types - {"pass-through"}:
         r.logic.types.add("pass-through")
     return r.logic
+
+
+# ── EKOS RFC 0298 R5: pattern first, then exceptions ─────────────────────────────────────────────
+
+PATTERN_MIN = 6   # more than five steps of one shape are said once
+
+
+def _shape(step: Step) -> tuple[str, str] | None:
+    """A step's shape with its own column replaced, and that column: steps that differ only by the
+    column they compute have one shape. `None` for a step that names no column first."""
+    m = re.match(r"(\(\w+\) )?`([^`]+)` = (.*)", step.text)
+    if not m or step.raw:
+        return None
+    col = m.group(2)
+    rest = re.sub(rf'"{re.escape(col)}"|\b{re.escape(col)}\b', "{c}", m.group(3))
+    return (m.group(1) or "") + "{c} = " + rest, col
+
+
+_FLAG = re.compile(r"CASE \"?\{c\}\"? WHEN 'Y' THEN TRUE WHEN 'N' THEN FALSE END", re.I)
+
+
+def collapse_steps(steps: list[Step]) -> list[str]:
+    """Steps as list lines: a shape six or more columns share becomes one line with the count and
+    the columns; the other steps stay as they are (EKOS RFC 0298 R5)."""
+    shapes = [_shape(s) for s in steps]
+    count: dict[str, list[str]] = {}
+    for sh in shapes:
+        if sh:
+            count.setdefault(sh[0], []).append(sh[1])
+    out: list[str] = []
+    said: set[str] = set()
+    for st, sh in zip(steps, shapes):
+        if sh and len(count[sh[0]]) >= PATTERN_MIN:
+            if sh[0] in said:
+                continue
+            said.add(sh[0])
+            cols = count[sh[0]]
+            names = ", ".join(f"`{c}`" for c in cols)
+            if _FLAG.search(sh[0]):
+                out.append(f"{len(cols)} Y/N flags become booleans (`Y` true, `N` false): {names}.")
+            else:
+                stage = (re.match(r"\((\w+)\) ", sh[0]) or [None, None])[1]
+                how = re.sub(r"^\(\w+\) \{c\} = ", "", sh[0]).rstrip(".").replace("{c}", "the column")
+                out.append(f"{len(cols)} columns are each {how}" + (f" ({stage})" if stage else "") + f": {names}.")
+            continue
+        out.append(st.text + (" _(shown as SQL: no template)_" if st.raw else ""))
+    return out

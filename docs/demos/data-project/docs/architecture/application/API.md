@@ -6,10 +6,10 @@ doc_id: SA-C4-3
 purpose: "The components of the platform and the application code, and their responsibilities."
 owner: "Solution Architect"
 status: generated
-version: 1.31fd98
+version: 2.31fd98
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 # API
 

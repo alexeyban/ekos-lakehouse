@@ -656,7 +656,12 @@ class Site:
     def silver_model(self, m: Model) -> None:
         p, here = self.p, self.model_page(m)
         t = p.table_by_model(m.name)
-        body = (m.description + "\n\n") if m.description else ""
+        # EKOS RFC 0298 R1: a sentence on what the page covers comes first.
+        origin = f"the source table {code(t.qualified)}" if t else "its inputs"
+        body = (f"The silver table {code(m.relation)} holds {origin} cleaned and typed for use: "
+                f"{len(m.columns)} column(s) checked by {len(m.all_tests())} test(s). Below: where each column comes from, "
+                "how it is checked and the SQL that builds it.\n\n")
+        body += (m.description + "\n\n") if m.description else ""
         info = [("Relation", code(m.relation)), ("File", code(m.path)), ("Materialized", m.materialized)]
         if t:
             info.insert(0, ("Source", self.link(here, self.source_page(t), t.qualified)))
@@ -675,7 +680,7 @@ class Site:
         lin = {r[0]: r for r in self._column_lineage_rows(here, m)}
         body += "\n## Columns\n\n" + table(
             ["Column", "Type", "Description", "Tests", "From source", "Transform"],
-            [(code(c.name), code(c.data_type), c.description, ", ".join(x.describe() for x in c.tests), lin[code(c.name)][1], lin[code(c.name)][2]) for c in m.columns],
+            [(code(c.name), code(c.data_type), c.description, ", ".join(x.shown() for x in c.tests), lin[code(c.name)][1], lin[code(c.name)][2]) for c in m.columns],
         )
         body += "\n## Tests\n\n" + self._tests_table(m)
         body += "\n## SQL\n\n```sql\n" + m.sql.strip() + "\n```\n"
@@ -686,7 +691,7 @@ class Site:
         for t in m.all_tests():
             r = self.test_result(m, t)
             res = self.status_badge(r.get("status")) + (f" ({r.get('failures')} rows)" if r and r.get("failures") else "") if r else "—"
-            rows.append((code(t.column) if t.column else "_model_", t.describe(), t.rule or "", t.evidence or "", res))
+            rows.append((code(t.column) if t.column else "_model_", t.shown(), t.rule or "", t.evidence or "", res))
         return table(["Column", "Test", "Rule", "Evidence", "Last result"], rows)
 
     def gold_overview(self) -> None:
@@ -981,7 +986,7 @@ class Site:
                     if col and col.pii_candidate:
                         pii.append(col.pii_candidate + (f" ({masked[s]})" if s in masked else " ⚠️ unmasked"))
                 steps = [code(e.transform) for e in self.lin.up.get(Node(m.layer, m.name, c.name), []) if e.transform != "pass-through"]
-                allowed = ", ".join(code(v) for v in target.allowed(m, c.name))
+                allowed = target.allowed_text(m, c.name)
                 rows.append((code(c.name), code(c.data_type or (sc.iceberg_type if sc else "")), target.logical_type(m, c.name, keys),
                              c.description or (sc.comment if sc and sc.comment else ""),
                              "required" if sc and sc.not_null else "", allowed, ", ".join(srcs), "<br>".join(steps) or "pass-through",
@@ -1029,18 +1034,22 @@ class Site:
         if cfg.sla:
             body += table(["Measure", "Target"], sorted(cfg.sla.items()))
         body += manual("sla", "_Freshness targets per layer, availability window, support hours, RPO/RTO (Iceberg snapshots retain history until expiry)._")
-        body += "\n## Data contracts (generated)\n\nWhat each silver table guarantees to its consumers, derived from the source constraints it is tested against. A change that would break a contract arrives as a proposal, not as a silent change.\n\n"
+        body += ("\n## Data contracts (generated)\n\nWhat each silver table guarantees to its consumers, derived from the source constraints it is tested against. "
+                 "A change that would break a contract arrives as a proposal, not as a silent change. Every contract has this form "
+                 "(EKOS RFC 0298 R5: said once; each table's own values are below and its tests on its page):\n\n```yaml\n"
+                 f"relation: <silver table>\nsource: <source table>\ngrain: <its key, or every source row>\nrefresh: {p.settings.get('bronze_schedule')} (<load mode>)\n"
+                 "not_null: <columns tested not null>\nreferences: <relationships tests>\naccepted_values: <value lists, with labels>\n"
+                 "schema_change_policy: additive changes automatic; breaking changes by approved proposal\n```\n\n")
+        rows = []
         for m in sorted(p.silver, key=lambda x: x.name):
             t = p.table_by_model(m.name)
             if not t:
                 continue
-            nn = [c.name for c in m.columns if any(x.name == "not_null" for x in c.tests)]
-            fk = [x.describe() for c in m.columns for x in c.tests if x.name == "relationships"]
-            av = [f"{c.name} ∈ {x.args.get('values')}" for c in m.columns for x in c.tests if x.name == "accepted_values"]
-            body += f"### {self.link(here, self.model_page(m), m.name)}\n\n```yaml\n"
-            body += f"relation: {m.relation}\nsource: {t.qualified}\ngrain: {t.primary_key or 'every source row'}\nrefresh: {p.settings.get('bronze_schedule')} ({t.mode})\n"
-            body += f"not_null: {nn}\n" + (f"references: {fk}\n" if fk else "") + (f"accepted_values: {av}\n" if av else "")
-            body += "schema_change_policy: additive changes automatic; breaking changes by approved proposal\n```\n\n"
+            nn = sum(1 for c in m.columns if any(x.name == "not_null" for x in c.tests))
+            fk = sum(1 for c in m.columns for x in c.tests if x.name == "relationships")
+            av = sum(1 for c in m.columns for x in c.tests if x.name == "accepted_values")
+            rows.append((self.link(here, self.model_page(m), m.name), t.qualified, ", ".join(t.primary_key) or "every source row", t.mode, nn, fk, av))
+        body += table(["Silver table", "Source", "Grain", "Refresh", "Not null", "References", "Value lists"], rows)
         self.add(here, "SLAs and data contracts", 82, body)
 
     def schema_changes(self) -> None:

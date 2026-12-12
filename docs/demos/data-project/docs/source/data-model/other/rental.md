@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.0a30e7
+version: 2.291596
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # RENTAL
@@ -21,21 +21,20 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 51805 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `rental_id` | integer | PK | yes |  |  | 0 | 51805 |
-| `rental_date` | timestamp with time zone |  | yes |  |  | 0 | 51458 |
-| `inventory_id` | integer |  | yes |  |  | 0 | 4580 |
-| `customer_id` | integer |  | yes |  |  | 0 | 995 |
-| `return_date` | timestamp with time zone |  |  |  |  | 238 | 51307 |
-| `staff_id` | integer |  | yes |  |  | 0 | 2 |
-| `last_update` | timestamp with time zone |  | yes |  |  | 0 | 29295 |
-| `uuid` | uuid |  | yes |  |  | 0 | 51805 |
+8 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `rental_id` | integer | PK | yes | default `nextval('rental_rental_id_seq'::regclass)`; 0 null(s), 51805 distinct when profiled |
+| `rental_date` | timestamp with time zone |  | yes | 0 null(s), 51458 distinct when profiled |
+| `inventory_id` | integer | → [INVENTORY](../../../source/data-model/other/inventory.md) | yes | 0 null(s), 4580 distinct when profiled |
+| `customer_id` | integer | → [CUSTOMER](../../../source/data-model/other/customer.md) | yes | 0 null(s), 995 distinct when profiled |
+| `return_date` | timestamp with time zone |  |  | 238 null(s), 51307 distinct when profiled |
+| `staff_id` | integer | → [STAFF](../../../source/data-model/other/staff.md) | yes | 0 null(s), 2 distinct when profiled |
+| `last_update` | timestamp with time zone |  | yes | default `now()`; 0 null(s), 29295 distinct when profiled |
+| `uuid` | uuid |  | yes | default `uuidv7()`; 0 null(s), 51805 distinct when profiled |
 
 ## Keys and references
 
@@ -49,14 +48,16 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 **Declared — referenced by**
 
-| table | columns | on delete |
-|---|---|---|
-| [PAYMENT_P2022_01](../../../source/data-model/payment/payment_p2022_01.md) | payment_p2022_01.rental_id → rental.rental_id | NO ACTION |
-| [PAYMENT_P2022_02](../../../source/data-model/payment/payment_p2022_02.md) | payment_p2022_02.rental_id → rental.rental_id | NO ACTION |
-| [PAYMENT_P2022_03](../../../source/data-model/payment/payment_p2022_03.md) | payment_p2022_03.rental_id → rental.rental_id | NO ACTION |
-| [PAYMENT_P2022_04](../../../source/data-model/payment/payment_p2022_04.md) | payment_p2022_04.rental_id → rental.rental_id | NO ACTION |
-| [PAYMENT_P2022_05](../../../source/data-model/payment/payment_p2022_05.md) | payment_p2022_05.rental_id → rental.rental_id | NO ACTION |
-| [PAYMENT_P2022_06](../../../source/data-model/payment/payment_p2022_06.md) | payment_p2022_06.rental_id → rental.rental_id | NO ACTION |
+on delete: NO ACTION (all 6 rows).
+
+| table | columns |
+|---|---|
+| [PAYMENT_P2022_01](../../../source/data-model/payment/payment_p2022_01.md) | payment_p2022_01.rental_id → rental.rental_id |
+| [PAYMENT_P2022_02](../../../source/data-model/payment/payment_p2022_02.md) | payment_p2022_02.rental_id → rental.rental_id |
+| [PAYMENT_P2022_03](../../../source/data-model/payment/payment_p2022_03.md) | payment_p2022_03.rental_id → rental.rental_id |
+| [PAYMENT_P2022_04](../../../source/data-model/payment/payment_p2022_04.md) | payment_p2022_04.rental_id → rental.rental_id |
+| [PAYMENT_P2022_05](../../../source/data-model/payment/payment_p2022_05.md) | payment_p2022_05.rental_id → rental.rental_id |
+| [PAYMENT_P2022_06](../../../source/data-model/payment/payment_p2022_06.md) | payment_p2022_06.rental_id → rental.rental_id |
 
 ```mermaid
 erDiagram
@@ -83,18 +84,17 @@ erDiagram
 
 _Declared by code only: no usage statistics were read for this source, so a writer outside the code would not show here._
 
-| actor | name | declared | observed | window |
-|---|---|---|---|---|
-| routine | `last_updated` | write |  |  |
-| routine | [public.get_customer_balance](../../../source/logic/public.get_customer_balance.md) | read |  |  |
-| routine | [public.inventory_held_by_customer](../../../source/logic/public.inventory_held_by_customer.md) | read |  |  |
-| routine | [public.inventory_in_stock](../../../source/logic/public.inventory_in_stock.md) | read |  |  |
-| routine | `rental_by_category` | read |  |  |
-| routine | `sales_by_film_category` | read |  |  |
-| routine | `sales_by_store` | read |  |  |
+| actor | name | declared |
+|---|---|---|
+| routine | `last_updated` | write |
+| routine | [public.get_customer_balance](../../../source/logic/public.get_customer_balance.md) | read |
+| routine | [public.inventory_held_by_customer](../../../source/logic/public.inventory_held_by_customer.md) | read |
+| routine | [public.inventory_in_stock](../../../source/logic/public.inventory_in_stock.md) | read |
+| routine | `rental_by_category` | read |
+| routine | `sales_by_film_category` | read |
+| routine | `sales_by_store` | read |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.rental.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

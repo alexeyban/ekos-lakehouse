@@ -1,0 +1,32 @@
+{
+  "page": "guide/entities/film_embedding.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:FILM_EMBEDDING.film_id",
+        "table:4f81492b-803c-5a88-9fc2-68f6a14bb108"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:FILM_EMBEDDING.film_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:FILM_EMBEDDING.film_id",
+        "fk:3bb1d78a-101b-5639-8c44-723bb9f12eca",
+        "table:4f81492b-803c-5a88-9fc2-68f6a14bb108"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:FILM_EMBEDDING"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "page": "guide/entities/customer.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:CUSTOMER.customer_id",
+        "table:fe670992-5a87-5a37-8379-e4059a9933ed"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:CUSTOMER.activebool",
+        "column:CUSTOMER.address_id",
+        "column:CUSTOMER.create_date",
+        "column:CUSTOMER.customer_id",
+        "column:CUSTOMER.store_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:CUSTOMER.address_id",
+        "column:CUSTOMER.store_id",
+        "fk:0c0428f2-2437-5047-8371-4948b83c96b1",
+        "fk:25abf2d3-08b1-5119-b006-d5c671ff8af1",
+        "fk:2798b405-ab9f-5c3c-b414-e3b36485eb64",
+        "fk:3bbc6df0-61d3-535f-a2cd-cd56fda6ed01",
+        "fk:73008621-1fc5-53bb-a1de-9c00ab21dd35",
+        "fk:7a41af93-0c44-58eb-991e-bdb4e30c2bb0",
+        "fk:ab3cc0b6-8a47-5a3b-9109-419d337425ed",
+        "fk:d4563331-21d4-5cd2-8542-67134895e9ea",
+        "fk:d4d123ff-216c-5a85-9b01-b19743af871a",
+        "table:fe670992-5a87-5a37-8379-e4059a9933ed"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:CUSTOMER"
+      ]
+    },
+    {
+      "block": "watch-out",
+      "facts": [
+        "column:CUSTOMER.address_id",
+        "column:CUSTOMER.email",
+        "column:CUSTOMER.first_name",
+        "column:CUSTOMER.last_name"
+      ]
+    }
+  ]
+}

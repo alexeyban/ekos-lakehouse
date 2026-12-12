@@ -1,0 +1,27 @@
+{
+  "page": "guide/processes/document-flow-1.md",
+  "blocks": [
+    {
+      "block": "chain",
+      "facts": [
+        "table:1dd91129-639f-5000-abd4-89ffa4766ddf",
+        "table:24bdb8e2-4576-51cb-b543-a11a60b7f508"
+      ]
+    },
+    {
+      "block": "steps",
+      "facts": [
+        "column:PAYMENT.rental_id",
+        "table:1dd91129-639f-5000-abd4-89ffa4766ddf",
+        "table:24bdb8e2-4576-51cb-b543-a11a60b7f508"
+      ]
+    },
+    {
+      "block": "marts",
+      "facts": [
+        "mart:gold__rentals_by_customer_month",
+        "mart:gold__revenue_by_customer_month"
+      ]
+    }
+  ]
+}

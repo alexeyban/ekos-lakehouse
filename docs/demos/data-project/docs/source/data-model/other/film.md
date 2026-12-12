@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.616440
+version: 2.3cda54
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # FILM
@@ -24,25 +24,25 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `film_id` | integer | PK | yes |  |  | 0 | 1000 |
-| `title` | text |  | yes |  |  | 0 | 1000 |
-| `description` | text |  |  |  |  | 0 | 1000 |
-| `release_year` | year |  |  |  |  | 0 | 19 |
-| `language_id` | integer |  | yes |  |  | 0 | 6 |
-| `original_language_id` | integer |  |  |  |  | 1000 |  |
-| `rental_duration` | smallint |  | yes |  |  | 0 | 5 |
-| `rental_rate` | numeric(4,2) |  | yes |  |  | 0 | 3 |
-| `length` | smallint |  |  |  |  | 0 | 140 |
-| `replacement_cost` | numeric(5,2) |  | yes |  |  | 0 | 21 |
-| `rating` | mpaa_rating |  |  |  |  | 0 | 5 |
-| `last_update` | timestamp with time zone |  | yes |  |  | 0 | 1000 |
-| `special_features` | text[] |  |  |  |  | 0 | 15 |
-| `fulltext` | tsvector |  | yes |  |  | 0 | 1000 |
-| `length_hours` | numeric(4,2) |  |  |  |  |  |  |
+15 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `film_id` | integer | PK | yes | default `nextval('film_film_id_seq'::regclass)`; 0 null(s), 1000 distinct when profiled |
+| `title` | text |  | yes | 0 null(s), 1000 distinct when profiled |
+| `description` | text |  |  | 0 null(s), 1000 distinct when profiled |
+| `release_year` | year |  |  | 0 null(s), 19 distinct when profiled |
+| `language_id` | integer | → [LANGUAGE](../../../source/data-model/other/language.md) | yes | 0 null(s), 6 distinct when profiled |
+| `original_language_id` | integer | → [LANGUAGE](../../../source/data-model/other/language.md) |  |  |
+| `rental_duration` | smallint |  | yes | default `3`; 0 null(s), 5 distinct when profiled |
+| `rental_rate` | numeric(4,2) |  | yes | default `4.99`; 0 null(s), 3 distinct when profiled |
+| `length` | smallint |  |  | 0 null(s), 140 distinct when profiled |
+| `replacement_cost` | numeric(5,2) |  | yes | default `19.99`; 0 null(s), 21 distinct when profiled |
+| `rating` | mpaa_rating |  |  | default `'G'::mpaa_rating`; 0 null(s), 5 distinct when profiled |
+| `last_update` | timestamp with time zone |  | yes | default `now()`; 0 null(s), 1000 distinct when profiled |
+| `special_features` | text[] |  |  | 0 null(s), 15 distinct when profiled |
+| `fulltext` | tsvector |  | yes | 0 null(s), 1000 distinct when profiled |
+| `length_hours` | numeric(4,2) |  |  | default `round(((length)::numeric / 60.0), 2)` |
 
 ## Keys and references
 
@@ -83,16 +83,16 @@ erDiagram
 
 _Declared by code only: no usage statistics were read for this source, so a writer outside the code would not show here._
 
-| actor | name | declared | observed | window |
-|---|---|---|---|---|
-| routine | `film_fulltext_trigger` | write |  |  |
-| routine | `last_updated` | write |  |  |
-| routine | `actor_info` | read |  |  |
-| routine | `film_list` | read |  |  |
-| routine | `nicer_but_slower_film_list` | read |  |  |
-| routine | [public.get_customer_balance](../../../source/logic/public.get_customer_balance.md) | read |  |  |
-| routine | `rental_by_category` | read |  |  |
-| routine | `sales_by_film_category` | read |  |  |
+| actor | name | declared |
+|---|---|---|
+| routine | `film_fulltext_trigger` | write |
+| routine | `last_updated` | write |
+| routine | `actor_info` | read |
+| routine | `film_list` | read |
+| routine | `nicer_but_slower_film_list` | read |
+| routine | [public.get_customer_balance](../../../source/logic/public.get_customer_balance.md) | read |
+| routine | `rental_by_category` | read |
+| routine | `sales_by_film_category` | read |
 
 ## Notes
 

@@ -1,0 +1,34 @@
+{
+  "page": "guide/entities/city.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:CITY.city_id",
+        "table:9c2acc3b-b9fa-5aef-8451-117fb2106b9d"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:CITY.city_id",
+        "column:CITY.country_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:CITY.country_id",
+        "fk:517b4a7e-3266-58cd-8d41-80c7dfcf33ed",
+        "fk:ac2fb0eb-ff3a-503e-b71e-18cc62096cb2",
+        "table:9c2acc3b-b9fa-5aef-8451-117fb2106b9d"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:CITY"
+      ]
+    }
+  ]
+}

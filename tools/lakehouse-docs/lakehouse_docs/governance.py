@@ -90,7 +90,8 @@ def _expression(t: Test) -> str:
     if t.name == "unique":
         return f"one row per {code(col)}"
     if t.name == "accepted_values":
-        return code(f"{col} IN ({', '.join(repr(v) for v in t.args.get('values', []))})")
+        # EKOS RFC 0298 R2: each code with its label, never a bare list.
+        return f"{code(col)} is one of {t.values_text()}"
     if t.name == "relationships":
         to = re.search(r"ref\('([^']+)'\)", str(t.args.get("to", "")))
         return code(f"{col} IN (SELECT {t.args.get('field', '')} FROM {to.group(1) if to else t.args.get('to', '')})")
@@ -189,6 +190,21 @@ def _dataset(site: Site, here: str, r: DqRule) -> str:
     return site.link(here, r.page, r.dataset) if r.page else code(r.dataset)
 
 
+_PATTERN_MIN = 6
+
+
+def _shape(r: DqRule) -> tuple[str, str, str, str]:
+    """A rule's check with its own column and the names it mentions replaced: (check, dimension,
+    severity, kind). Rules that differ only by their column have one shape."""
+    e = r.expression
+    if r.column:
+        e = re.sub(re.escape(r.column), "the column", e, flags=re.I)
+    e = re.sub(r" is one of .*", " is one of its listed values", e)
+    e = re.sub(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]*\b", "…", e)
+    e = re.sub(r"'[^']*'", "'…'", e)
+    return e, r.dimension, r.severity, r.kind
+
+
 def dq_page(site: Site, rules: list[DqRule]) -> None:
     here = DQ_PAGE
     body = site.evidence_note()
@@ -224,8 +240,27 @@ def dq_page(site: Site, rules: list[DqRule]) -> None:
         if r.layer not in ("source → bronze", "code"):
             by_ds[(r.layer, r.dataset)].append(r)
     order = {"silver": 1, "snapshot": 2, "gold": 3}
-    body += "\n## Rules by dataset\n"
-    for (layer, _), rs in sorted(by_ds.items(), key=lambda kv: (order.get(kv[0][0], 5), kv[0][1])):
+    # EKOS RFC 0298 R5: rules of one shape (the same check on their own column) are counted once;
+    # each dataset's page lists its own rules, and `_model/dq-rules.yaml` holds every one.
+    shapes: dict[tuple[str, str, str, str], list[DqRule]] = defaultdict(list)
+    for rs in by_ds.values():
+        for r in rs:
+            shapes[_shape(r)].append(r)
+    common = {k for k, v in shapes.items() if len(v) >= _PATTERN_MIN}
+    if common:
+        body += "\n## Rules by pattern\n\n"
+        prow = []
+        for k in sorted(common, key=lambda k: (-len(shapes[k]), k)):
+            rs = shapes[k]
+            results = Counter(site.status_badge(r.result) if r.result else "not run" for r in rs)
+            prow.append((k[0], len(rs), len({r.dataset for r in rs}), k[1], k[2], ", ".join(f"{v} {n}" for v, n in sorted(results.items()))))
+        body += table(["Check", "Rules", "Datasets", "Dimension", "Severity", "Results"], prow)
+        body += "\nEach dataset's page lists its own tests with their last results; `_model/dq-rules.yaml` holds every rule with its id.\n"
+    rest = {k: [r for r in rs if _shape(r) not in common] for k, rs in by_ds.items()}
+    rest = {k: v for k, v in rest.items() if v}
+    if rest:
+        body += "\n## Other rules by dataset\n"
+    for (layer, _), rs in sorted(rest.items(), key=lambda kv: (order.get(kv[0][0], 5), kv[0][1])):
         body += f"\n### {_dataset(site, here, rs[0])} ({layer or 'pipeline'})\n\n" + table(heads, [row(r, False) for r in rs])
     code_rules = [r for r in rules if r.layer == "code"]
     if code_rules:
@@ -494,9 +529,13 @@ def _tables_evidence(site: Site, tables: list[SourceTable]) -> str:
 
 def adr_pages(site: Site, adrs: list[Adr]) -> None:
     for a in adrs:
-        body = f"- **Status:** {a.status}\n- **Kind:** {a.kind}\n\n## Context\n\n{a.context}\n\n## Decision\n\n{a.decision}\n\n"
-        body += "## Alternatives\n\n" + manual(f"{a.id.lower()}-alternatives", "_The options considered and why they were not taken._")
-        body += "\n## Rationale\n\n" + manual(f"{a.id.lower()}-rationale", "_Why this option: the forces that decided it._")
+        # EKOS RFC 0298 R1: what the record is, in a sentence, before its fields.
+        body = (f"This decision record says what was decided about the {a.kind}, why, and what follows from it.\n\n"
+                f"- **Status:** {a.status}\n- **Kind:** {a.kind}\n\n## Context\n\n{a.context}\n\n## Decision\n\n{a.decision}\n\n")
+        # An ADR keeps all its sections (RFC 0296): an empty one says so in a sentence, which the
+        # decision's owner replaces (EKOS RFC 0298 R9: no prompt is shown).
+        body += "## Alternatives\n\n" + manual(f"{a.id.lower()}-alternatives", "Not recorded yet: the options considered and why they were not taken.")
+        body += "\n## Rationale\n\n" + manual(f"{a.id.lower()}-rationale", "Not recorded yet: why this option, the forces that decided it.")
         body += f"\n## Consequences\n\n{a.consequences}\n"
         if a.evidence:
             body += "\n## Evidence\n\n" + a.evidence

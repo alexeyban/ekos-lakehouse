@@ -6,13 +6,15 @@ doc_id: ADR
 purpose: "One record per decision - context, decision, alternatives, rationale, consequences, status."
 owner: "Solution Architect"
 status: generated
-version: 1.7b8f07
+version: 2.5d0a44
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # ADR-007 — Load pattern: full load, no delete detection
+
+This decision record says what was decided about the load pattern, why, and what follows from it.
 
 - **Status:** Accepted
 - **Kind:** load pattern
@@ -25,37 +27,33 @@ Each source table gets the cheapest load mode its catalog facts prove safe.
 
 14 tables load this way; the generator recorded the evidence for each.
 
-## Alternatives
-
-<!-- ekos:manual id="adr-007-alternatives" -->
-_The options considered and why they were not taken._
-<!-- /ekos:manual -->
-
-## Rationale
-
-<!-- ekos:manual id="adr-007-rationale" -->
-_Why this option: the forces that decided it._
-<!-- /ekos:manual -->
-
 ## Consequences
 
 A table changes pattern when its evidence changes (a trigger appears or disappears); the plan records it.
 
 ## Evidence
 
-| Table | Watermark | Evidence | Notes |
-|---|---|---|---|
-| [public.actor](../../source/tables/public.actor.md) |  | about 200 rows |  |
-| [public.address](../../source/tables/public.address.md) |  | about 1003 rows |  |
-| [public.category](../../source/tables/public.category.md) |  | about 16 rows |  |
-| [public.city](../../source/tables/public.city.md) |  | about 600 rows |  |
-| [public.country](../../source/tables/public.country.md) |  | about 109 rows |  |
-| [public.film](../../source/tables/public.film.md) |  | about 1000 rows |  |
-| [public.film_actor](../../source/tables/public.film_actor.md) |  | about 5462 rows |  |
-| [public.film_category](../../source/tables/public.film_category.md) |  | about 2367 rows |  |
-| [public.film_embedding](../../source/tables/public.film_embedding.md) |  | about 1000 rows |  |
-| [public.inventory](../../source/tables/public.inventory.md) |  | about 4581 rows |  |
-| [public.language](../../source/tables/public.language.md) |  | about 6 rows |  |
-| [public.payment](../../source/tables/public.payment.md) |  | about 51061 rows |  |
-| [public.staff](../../source/tables/public.staff.md) |  | about 1500 rows |  |
-| [public.store](../../source/tables/public.store.md) |  | about 500 rows |  |
+| Table | Evidence |
+|---|---|
+| [public.actor](../../source/data-model/other/actor.md) | about 200 rows |
+| [public.address](../../source/data-model/other/address.md) | about 1003 rows |
+| [public.category](../../source/data-model/other/category.md) | about 16 rows |
+| [public.city](../../source/data-model/other/city.md) | about 600 rows |
+| [public.country](../../source/data-model/other/country.md) | about 109 rows |
+| [public.film](../../source/data-model/other/film.md) | about 1000 rows |
+| [public.film_actor](../../source/data-model/film/film_actor.md) | about 5462 rows |
+| [public.film_category](../../source/data-model/film/film_category.md) | about 2367 rows |
+| [public.film_embedding](../../source/data-model/film/film_embedding.md) | about 1000 rows |
+| [public.inventory](../../source/data-model/other/inventory.md) | about 4581 rows |
+| [public.language](../../source/data-model/other/language.md) | about 6 rows |
+| [public.payment](../../source/data-model/other/payment.md) | about 51061 rows |
+| [public.staff](../../source/data-model/other/staff.md) | about 1500 rows |
+| [public.store](../../source/data-model/other/store.md) | about 500 rows |
+
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
+<!-- ekos:manual id="adr-007-alternatives" -->
+<!-- The options considered and why they were not taken. -->
+<!-- /ekos:manual -->
+<!-- ekos:manual id="adr-007-rationale" -->
+<!-- Why this option: the forces that decided it. -->
+<!-- /ekos:manual -->

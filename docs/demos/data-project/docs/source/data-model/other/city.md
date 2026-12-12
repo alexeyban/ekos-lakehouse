@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.76a3eb
+version: 2.7adcc4
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # CITY
@@ -21,17 +21,16 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 600 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `city_id` | integer | PK | yes |  |  | 0 | 600 |
-| `city` | text |  | yes |  |  | 0 | 599 |
-| `country_id` | integer |  | yes |  |  | 0 | 109 |
-| `last_update` | timestamp with time zone |  | yes |  |  | 0 | 600 |
+4 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `city_id` | integer | PK | yes | default `nextval('city_city_id_seq'::regclass)`; 0 null(s), 600 distinct when profiled |
+| `city` | text |  | yes | 0 null(s), 599 distinct when profiled |
+| `country_id` | integer | → [COUNTRY](../../../source/data-model/other/country.md) | yes | 0 null(s), 109 distinct when profiled |
+| `last_update` | timestamp with time zone |  | yes | default `now()`; 0 null(s), 600 distinct when profiled |
 
 ## Keys and references
 
@@ -65,15 +64,14 @@ erDiagram
 
 _Declared by code only: no usage statistics were read for this source, so a writer outside the code would not show here._
 
-| actor | name | declared | observed | window |
-|---|---|---|---|---|
-| routine | `last_updated` | write |  |  |
-| routine | `customer_list` | read |  |  |
-| routine | `sales_by_store` | read |  |  |
-| routine | `staff_list` | read |  |  |
+| actor | name | declared |
+|---|---|---|
+| routine | `last_updated` | write |
+| routine | `customer_list` | read |
+| routine | `sales_by_store` | read |
+| routine | `staff_list` | read |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.city.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

@@ -1,0 +1,47 @@
+{
+  "page": "guide/entities/rental.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:RENTAL.rental_id",
+        "table:1dd91129-639f-5000-abd4-89ffa4766ddf"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:RENTAL.customer_id",
+        "column:RENTAL.inventory_id",
+        "column:RENTAL.rental_date",
+        "column:RENTAL.rental_id",
+        "column:RENTAL.return_date",
+        "column:RENTAL.staff_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:RENTAL.customer_id",
+        "column:RENTAL.inventory_id",
+        "column:RENTAL.staff_id",
+        "fk:0c0428f2-2437-5047-8371-4948b83c96b1",
+        "fk:3d2b6f8c-886e-5e74-8030-45b6783e95bf",
+        "fk:434e1430-3df6-59e9-98fb-e40735e602e8",
+        "fk:4c2a678d-e3fd-5312-a77f-5d359f21d209",
+        "fk:6ed041a4-a991-50b0-b8a3-aa8323520fa6",
+        "fk:88241438-cab3-5b82-b12e-0c7e1dc867ca",
+        "fk:9aa8b251-a063-578e-9624-8271f52d9f6e",
+        "fk:dd531f58-0362-5601-9217-b948bab29d35",
+        "fk:f6b407e0-4ef9-5663-93e0-f4f3ae7cb1ca",
+        "table:1dd91129-639f-5000-abd4-89ffa4766ddf"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:RENTAL"
+      ]
+    }
+  ]
+}

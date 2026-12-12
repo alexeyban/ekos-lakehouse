@@ -402,3 +402,23 @@ def test_every_publisher_takes_a_composed_tree_unchanged(tmp_path, monkeypatch, 
         fc.calls.clear()
         assert run(cf, c, monkeypatch) == 0
         assert [x for x in fc.calls if not x.startswith("attach")] == []
+
+
+def test_the_guide_comes_first_and_details_fold_in_confluence(tmp_path):
+    """EKOS RFC 0298 H5: the reader layer is the first child of the home in every wiki, and a
+    collapsed `<details>` footer becomes Confluence's expand macro."""
+    d = tmp_path / "docs"
+    (d / "guide").mkdir(parents=True)
+    (d / "business").mkdir()
+    (d / "index.md").write_text("---\ntitle: Home\norder: 0\n---\n\n# Home\n\nStart.\n")
+    (d / "business/index.md").write_text("---\ntitle: Business\norder: 1\n---\n\n# Business\n\nB.\n")
+    (d / "guide/index.md").write_text(
+        "---\ntitle: Guide\norder: 50\n---\n\n# Guide\n\nRead this first.\n\n"
+        "<details><summary>Provenance</summary>\n\n- ledger commit: `abc`\n\n</details>\n")
+    tree = load_tree(d)
+    assert [p.path for p in tree.ordered()][:2] == ["index.md", "guide/index.md"]
+    xml = cf.to_storage(tree, tree.pages["guide/index.md"], {p: p for p in tree.pages}, "code", "mermaid", {}, tmp_path)
+    assert '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">Provenance</ac:parameter><ac:rich-text-body>' in xml, xml
+    assert "<code>abc</code>" in xml and "</ac:rich-text-body></ac:structured-macro>" in xml
+    assert "<details>" not in xml
+    ET.fromstring(f"<root xmlns:ac='a' xmlns:ri='r'>{xml}</root>")

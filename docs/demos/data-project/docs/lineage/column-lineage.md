@@ -6,10 +6,10 @@ doc_id: PR-STM
 purpose: "One row per target column - source, expression, type conversion, defaults, null handling, rules."
 owner: "Data Engineer"
 status: generated
-version: 1.ae403e
+version: 2.ae403e
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Column lineage (moved)

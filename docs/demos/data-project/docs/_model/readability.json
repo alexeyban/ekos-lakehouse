@@ -1,0 +1,2267 @@
+{
+  "pages": 263,
+  "guide_pages": 22,
+  "warnings": 58,
+  "failures": 0,
+  "score": 80,
+  "by_rule": {
+    "R1": 17,
+    "R11": 5,
+    "R12": 9,
+    "R13": 1,
+    "R5": 15,
+    "R8": 9,
+    "R9": 2
+  },
+  "findings": [
+    {
+      "page": "architecture/application/Architecture.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "architecture/application/Architecture.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "10 items render the same way (\"payment_p0_0 → payment_p0_0\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "architecture/application/SequenceDiagrams.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "architecture/capacity.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 2,
+      "detail": "6 items render the same way (\"[_](_) | full | 0 | table size | +0 rows per run\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "architecture/decisions/ADR-007-load-pattern-full-load-no-delete-detection.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "14 items render the same way (\"[_](_) | about 0 rows\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "architecture/decisions/risks.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "architecture/decisions/tech-debt.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "architecture/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "business/glossary.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "business/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "coverage.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "the page opens with 5 word(s) of prose; it should say what it covers and for whom"
+    },
+    {
+      "page": "coverage.md",
+      "rule": "R13",
+      "severity": "warn",
+      "count": 1,
+      "detail": "column \"state\" has one value (\"generated\") in 21 rows: say it once above the table"
+    },
+    {
+      "page": "coverage.md",
+      "rule": "R9",
+      "severity": "warn",
+      "count": 2,
+      "detail": "column \"missing\" is empty in 21 of 21 rows: drop it and state its few values in a sentence"
+    },
+    {
+      "page": "governance/data-classification.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "11 items render the same way (\"[_](_) | silver | Internal | —\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "governance/data-classification.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 2,
+      "detail": "\"Restricted: 0\" shown; a zero or not-applicable count is left out"
+    },
+    {
+      "page": "governance/data-dictionary.md",
+      "rule": "R11",
+      "severity": "warn",
+      "count": 2,
+      "detail": "table has 8 columns (max 7)"
+    },
+    {
+      "page": "governance/data-ownership.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "16 items render the same way (\"[_](_) | dataset (silver)\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "governance/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "the page opens with a table, not a sentence"
+    },
+    {
+      "page": "index.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 1,
+      "detail": "\"Other dbt models (e.g. Pentaho translations): 0\" shown; a zero or not-applicable count is left out"
+    },
+    {
+      "page": "lineage/index.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "diagram has 50 nodes (max 25): split it by area or process"
+    },
+    {
+      "page": "lineage/stm/bronze-to-silver.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "10 items render the same way (\"[_](_) | _ | _ (same) | X fails the _ test | not_null | X\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "lineage/stm/source-to-bronze.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "6 items render the same way (\"_ | [_](_) | pass-through | _ (same) | source default | X X in the source | X\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "operations/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "the page opens with a table, not a sentence"
+    },
+    {
+      "page": "operations/pipeline-catalog.md",
+      "rule": "R11",
+      "severity": "warn",
+      "count": 1,
+      "detail": "table has 8 columns (max 7)"
+    },
+    {
+      "page": "operations/sla.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "quality/data-quality-rules.md",
+      "rule": "R11",
+      "severity": "warn",
+      "count": 5,
+      "detail": "table has 8 columns (max 7)"
+    },
+    {
+      "page": "quality/reconciliation.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "14 items render the same way (\"[_](_) | | one row_\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "source/conceptual-model.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "diagram has 40 nodes (max 25): split it by area or process"
+    },
+    {
+      "page": "source/conceptual-model.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 1,
+      "detail": "\"line tables folded into their header: 0\" shown; a zero or not-applicable count is left out"
+    },
+    {
+      "page": "source/data-dictionary.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 2,
+      "detail": "\"with a business name or description: 0\" shown; a zero or not-applicable count is left out"
+    },
+    {
+      "page": "source/data-model/film/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "the page opens with 5 word(s) of prose; it should say what it covers and for whom"
+    },
+    {
+      "page": "source/data-model/other/customer.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "6 items render the same way (\"[_](_) | payment_p0_0.customer_id → customer.customer_id | X X\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "source/data-model/other/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "the page opens with 5 word(s) of prose; it should say what it covers and for whom"
+    },
+    {
+      "page": "source/data-model/other/rental.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "6 items render the same way (\"[_](_) | payment_p0_0.rental_id → rental.rental_id\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "source/data-model/other/staff.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "6 items render the same way (\"[_](_) | payment_p0_0.staff_id → staff.staff_id | X X\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "source/data-model/payment/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "the page opens with 5 word(s) of prose; it should say what it covers and for whom"
+    },
+    {
+      "page": "source/data-model/payment/index.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "diagram has 30 nodes (max 25): split it by area or process"
+    },
+    {
+      "page": "source/er-diagram.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "ER diagram lists 61 non-key attribute(s): show keys only"
+    },
+    {
+      "page": "source/findings/index.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "source/logic/public._group_concat.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 1,
+      "detail": "\"language: sql · fidelity: signature · statements recovered: 0\" shown; a zero count is left out"
+    },
+    {
+      "page": "source/logic/public.film_in_stock.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 1,
+      "detail": "\"language: sql · fidelity: signature · statements recovered: 0\" shown; a zero count is left out"
+    },
+    {
+      "page": "source/logic/public.film_not_in_stock.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 1,
+      "detail": "\"language: sql · fidelity: signature · statements recovered: 0\" shown; a zero count is left out"
+    },
+    {
+      "page": "source/logic/public.last_day.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 1,
+      "detail": "\"language: sql · fidelity: signature · statements recovered: 0\" shown; a zero count is left out"
+    },
+    {
+      "page": "source/logical-model/film.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "ER diagram lists 4 non-key attribute(s): show keys only"
+    },
+    {
+      "page": "source/logical-model/other.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "ER diagram lists 50 non-key attribute(s): show keys only"
+    },
+    {
+      "page": "source/logical-model/payment.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "diagram has 30 nodes (max 25): split it by area or process"
+    },
+    {
+      "page": "source/overview.md",
+      "rule": "R8",
+      "severity": "warn",
+      "count": 3,
+      "detail": "\"conflicts: 0\" shown; a zero or not-applicable count is left out"
+    },
+    {
+      "page": "source/overview.md",
+      "rule": "R9",
+      "severity": "warn",
+      "count": 2,
+      "detail": "column \"Detail\" is empty in 9 of 10 rows: drop it and state its few values in a sentence"
+    },
+    {
+      "page": "source/scope.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "10 items render the same way (\"[_](_) | 0.0 | 0 table(s) point to it; 0 row(s) when profiled\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "source/systems.md",
+      "rule": "R11",
+      "severity": "warn",
+      "count": 1,
+      "detail": "table has 10 columns (max 7)"
+    },
+    {
+      "page": "target/bronze.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "7 items render the same way (\"_ | _ | exact | same | 0\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "target/gold/marts/rentals_by_customer_month.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "target/gold/marts/revenue_by_customer_month.md",
+      "rule": "R1",
+      "severity": "warn",
+      "count": 1,
+      "detail": "no sentence under the title before the first section"
+    },
+    {
+      "page": "target/history-strategy.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "14 items render the same way (\"_ | full | — | kept as last loaded\"): say it once with the count and list the exceptions"
+    },
+    {
+      "page": "target/logical-model.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 2,
+      "detail": "ER diagram lists 61 non-key attribute(s): show keys only"
+    },
+    {
+      "page": "target/physical-model.md",
+      "rule": "R11",
+      "severity": "warn",
+      "count": 1,
+      "detail": "table has 8 columns (max 7)"
+    },
+    {
+      "page": "target/silver/er-diagram.md",
+      "rule": "R12",
+      "severity": "warn",
+      "count": 1,
+      "detail": "ER diagram lists 61 non-key attribute(s): show keys only"
+    },
+    {
+      "page": "target/transformations/index.md",
+      "rule": "R5",
+      "severity": "warn",
+      "count": 1,
+      "detail": "14 items render the same way (\"[_](_) | [_](_) | silver | pass-through\"): say it once with the count and list the exceptions"
+    }
+  ],
+  "measures": [
+    {
+      "page": "architecture/application/API.md",
+      "guide": false,
+      "words": 107,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/application/Architecture.md",
+      "guide": false,
+      "words": 1367,
+      "minutes": 6,
+      "findings": 2
+    },
+    {
+      "page": "architecture/application/README.md",
+      "guide": false,
+      "words": 70,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/application/SequenceDiagrams.md",
+      "guide": false,
+      "words": 352,
+      "minutes": 2,
+      "findings": 1
+    },
+    {
+      "page": "architecture/capacity.md",
+      "guide": false,
+      "words": 50,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "architecture/components.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/consumers.md",
+      "guide": false,
+      "words": 22,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/containers.md",
+      "guide": false,
+      "words": 25,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/data-flow.md",
+      "guide": false,
+      "words": 38,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/data-lifecycle.md",
+      "guide": false,
+      "words": 30,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions.md",
+      "guide": false,
+      "words": 16,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-001-load-engine-trino-connectors.md",
+      "guide": false,
+      "words": 66,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-002-change-capture-watermark-key-set-diff.md",
+      "guide": false,
+      "words": 69,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-003-transforms-dbt-trino.md",
+      "guide": false,
+      "words": 53,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-004-orchestrator-dagster-generated-project.md",
+      "guide": false,
+      "words": 52,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-005-catalog-polaris-iceberg-rest.md",
+      "guide": false,
+      "words": 54,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-006-gold-authorship-draft-check-approve.md",
+      "guide": false,
+      "words": 56,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/ADR-007-load-pattern-full-load-no-delete-detection.md",
+      "guide": false,
+      "words": 76,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "architecture/decisions/ADR-008-load-pattern-incremental-on-a-watermark-deletes-by-key-set-diff.md",
+      "guide": false,
+      "words": 79,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/index.md",
+      "guide": false,
+      "words": 56,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/conflicts.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/glossary.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/identity.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/index.md",
+      "guide": false,
+      "words": 42,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/pii.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/scope.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/review-decisions/write-behaviour.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/decisions/risks.md",
+      "guide": false,
+      "words": 103,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "architecture/decisions/tech-debt.md",
+      "guide": false,
+      "words": 85,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "architecture/deployment.md",
+      "guide": false,
+      "words": 31,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/index.md",
+      "guide": false,
+      "words": 121,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "architecture/integration-patterns.md",
+      "guide": false,
+      "words": 14,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/naming-conventions.md",
+      "guide": false,
+      "words": 19,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/nfr.md",
+      "guide": false,
+      "words": 91,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/security.md",
+      "guide": false,
+      "words": 162,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/system-context.md",
+      "guide": false,
+      "words": 35,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "architecture/technology-stack.md",
+      "guide": false,
+      "words": 23,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "business/business-rules.md",
+      "guide": false,
+      "words": 52,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "business/glossary.md",
+      "guide": false,
+      "words": 72,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "business/index.md",
+      "guide": false,
+      "words": 27,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "business/requirements.md",
+      "guide": false,
+      "words": 69,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "coverage.md",
+      "guide": false,
+      "words": 64,
+      "minutes": 1,
+      "findings": 3
+    },
+    {
+      "page": "governance/data-classification.md",
+      "guide": false,
+      "words": 116,
+      "minutes": 1,
+      "findings": 2
+    },
+    {
+      "page": "governance/data-dictionary.md",
+      "guide": false,
+      "words": 148,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "governance/data-ownership.md",
+      "guide": false,
+      "words": 53,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "governance/index.md",
+      "guide": false,
+      "words": 1,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "governance/metadata.md",
+      "guide": false,
+      "words": 141,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "governance/pii-and-security.md",
+      "guide": false,
+      "words": 75,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/areas/film.md",
+      "guide": true,
+      "words": 66,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/areas/other.md",
+      "guide": true,
+      "words": 96,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/attention.md",
+      "guide": true,
+      "words": 160,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/actor.md",
+      "guide": true,
+      "words": 156,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/address.md",
+      "guide": true,
+      "words": 184,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/category.md",
+      "guide": true,
+      "words": 134,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/city.md",
+      "guide": true,
+      "words": 140,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/country.md",
+      "guide": true,
+      "words": 133,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/customer.md",
+      "guide": true,
+      "words": 190,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/film.md",
+      "guide": true,
+      "words": 150,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/film_actor.md",
+      "guide": true,
+      "words": 142,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/film_category.md",
+      "guide": true,
+      "words": 142,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/film_embedding.md",
+      "guide": true,
+      "words": 136,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/inventory.md",
+      "guide": true,
+      "words": 147,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/language.md",
+      "guide": true,
+      "words": 133,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/payment.md",
+      "guide": true,
+      "words": 144,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/rental.md",
+      "guide": true,
+      "words": 153,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/staff.md",
+      "guide": true,
+      "words": 197,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/entities/store.md",
+      "guide": true,
+      "words": 157,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/index.md",
+      "guide": true,
+      "words": 110,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/processes/document-flow-1.md",
+      "guide": true,
+      "words": 102,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "guide/questions.md",
+      "guide": true,
+      "words": 83,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "index.md",
+      "guide": false,
+      "words": 336,
+      "minutes": 2,
+      "findings": 1
+    },
+    {
+      "page": "lineage/column-lineage.md",
+      "guide": false,
+      "words": 14,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "lineage/index.md",
+      "guide": false,
+      "words": 145,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "lineage/source-to-target-mapping.md",
+      "guide": false,
+      "words": 79,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "lineage/stm/bronze-to-silver.md",
+      "guide": false,
+      "words": 82,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "lineage/stm/gold-to-source.md",
+      "guide": false,
+      "words": 30,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "lineage/stm/silver-to-gold.md",
+      "guide": false,
+      "words": 27,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "lineage/stm/source-to-bronze.md",
+      "guide": false,
+      "words": 87,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "operations/backup-recovery.md",
+      "guide": false,
+      "words": 97,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/changelog.md",
+      "guide": false,
+      "words": 15,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/ci-cd.md",
+      "guide": false,
+      "words": 58,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/error-handling.md",
+      "guide": false,
+      "words": 150,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/index.md",
+      "guide": false,
+      "words": 1,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "operations/monitoring.md",
+      "guide": false,
+      "words": 57,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/pipeline-catalog.md",
+      "guide": false,
+      "words": 47,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "operations/runbook.md",
+      "guide": false,
+      "words": 12,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/runbooks/bronze.md",
+      "guide": false,
+      "words": 17,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/runbooks/index.md",
+      "guide": false,
+      "words": 24,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/runbooks/maintenance.md",
+      "guide": false,
+      "words": 12,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/schema-changes.md",
+      "guide": false,
+      "words": 41,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "operations/sla.md",
+      "guide": false,
+      "words": 63,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "quality/code-quality.md",
+      "guide": false,
+      "words": 44,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "quality/data-quality-rules.md",
+      "guide": false,
+      "words": 225,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "quality/data-tests.md",
+      "guide": false,
+      "words": 61,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "quality/health.md",
+      "guide": false,
+      "words": 47,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "quality/index.md",
+      "guide": false,
+      "words": 29,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "quality/reconciliation.md",
+      "guide": false,
+      "words": 63,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/conceptual-model.md",
+      "guide": false,
+      "words": 121,
+      "minutes": 1,
+      "findings": 2
+    },
+    {
+      "page": "source/data-dictionary.md",
+      "guide": false,
+      "words": 44,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/data-dictionary/film.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-dictionary/other.md",
+      "guide": false,
+      "words": 31,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-dictionary/payment.md",
+      "guide": false,
+      "words": 100,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/film/film_actor.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/film/film_category.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/film/film_embedding.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/film/index.md",
+      "guide": false,
+      "words": 7,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/data-model/index.md",
+      "guide": false,
+      "words": 32,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/actor.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/address.md",
+      "guide": false,
+      "words": 117,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/category.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/city.md",
+      "guide": false,
+      "words": 117,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/country.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/customer.md",
+      "guide": false,
+      "words": 117,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/data-model/other/film.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/index.md",
+      "guide": false,
+      "words": 17,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/data-model/other/inventory.md",
+      "guide": false,
+      "words": 117,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/language.md",
+      "guide": false,
+      "words": 118,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/payment.md",
+      "guide": false,
+      "words": 124,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/other/rental.md",
+      "guide": false,
+      "words": 124,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/data-model/other/staff.md",
+      "guide": false,
+      "words": 117,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/data-model/other/store.md",
+      "guide": false,
+      "words": 117,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/index.md",
+      "guide": false,
+      "words": 30,
+      "minutes": 1,
+      "findings": 2
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_01.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_02.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_03.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_04.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_05.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_06.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_07.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_08.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_09.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_10.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_11.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2022_12.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_01.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_02.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_03.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_04.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_05.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_06.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_07.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_08.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_09.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_10.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_11.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2023_12.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_01.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_02.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_03.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_04.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_05.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_06.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_07.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_08.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_09.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_10.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_11.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2024_12.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_01.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_02.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_03.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_04.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_05.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_06.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_07.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_08.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_09.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_10.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_11.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2025_12.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_01.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_02.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_03.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_04.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_05.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_06.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/data-model/payment/payment_p2026_07.md",
+      "guide": false,
+      "words": 99,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/er-diagram.md",
+      "guide": false,
+      "words": 33,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/findings/index.md",
+      "guide": false,
+      "words": 55,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/history/index.md",
+      "guide": false,
+      "words": 15,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/index.md",
+      "guide": false,
+      "words": 41,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/lifecycles/index.md",
+      "guide": false,
+      "words": 52,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logic/index.md",
+      "guide": false,
+      "words": 23,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logic/public._group_concat.md",
+      "guide": false,
+      "words": 44,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/logic/public.film_in_stock.md",
+      "guide": false,
+      "words": 61,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/logic/public.film_not_in_stock.md",
+      "guide": false,
+      "words": 61,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/logic/public.get_customer_balance.md",
+      "guide": false,
+      "words": 63,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logic/public.inventory_held_by_customer.md",
+      "guide": false,
+      "words": 50,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logic/public.inventory_in_stock.md",
+      "guide": false,
+      "words": 53,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logic/public.last_day.md",
+      "guide": false,
+      "words": 50,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/logic/public.last_updated.md",
+      "guide": false,
+      "words": 43,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logic/public.rewards_report.md",
+      "guide": false,
+      "words": 67,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logical-model.md",
+      "guide": false,
+      "words": 98,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/logical-model/film.md",
+      "guide": false,
+      "words": 39,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/logical-model/other.md",
+      "guide": false,
+      "words": 39,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/logical-model/payment.md",
+      "guide": false,
+      "words": 77,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/overview.md",
+      "guide": false,
+      "words": 164,
+      "minutes": 1,
+      "findings": 2
+    },
+    {
+      "page": "source/physical-model.md",
+      "guide": false,
+      "words": 48,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/scope.md",
+      "guide": false,
+      "words": 180,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/systems.md",
+      "guide": false,
+      "words": 51,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "source/tables/public.actor.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.address.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.category.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.city.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.country.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.customer.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.film.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.film_actor.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.film_category.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.film_embedding.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.inventory.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.language.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.payment.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.rental.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.staff.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "source/tables/public.store.md",
+      "guide": false,
+      "words": 36,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/bronze.md",
+      "guide": false,
+      "words": 70,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/conceptual-model.md",
+      "guide": false,
+      "words": 35,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/gold/dimensional-model.md",
+      "guide": false,
+      "words": 50,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/gold/index.md",
+      "guide": false,
+      "words": 37,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/gold/marts/rentals_by_customer_month.md",
+      "guide": false,
+      "words": 62,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/gold/marts/revenue_by_customer_month.md",
+      "guide": false,
+      "words": 50,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/history-strategy.md",
+      "guide": false,
+      "words": 60,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/index.md",
+      "guide": false,
+      "words": 11,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/logical-model.md",
+      "guide": false,
+      "words": 71,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/physical-model.md",
+      "guide": false,
+      "words": 74,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/silver/er-diagram.md",
+      "guide": false,
+      "words": 24,
+      "minutes": 1,
+      "findings": 1
+    },
+    {
+      "page": "target/silver/index.md",
+      "guide": false,
+      "words": 31,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__actor.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__address.md",
+      "guide": false,
+      "words": 45,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__category.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__city.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__country.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__customer.md",
+      "guide": false,
+      "words": 45,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__film.md",
+      "guide": false,
+      "words": 45,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__film_actor.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__film_category.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__film_embedding.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__inventory.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__language.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__payment.md",
+      "guide": false,
+      "words": 50,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__rental.md",
+      "guide": false,
+      "words": 45,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__staff.md",
+      "guide": false,
+      "words": 45,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/silver/tables/public__store.md",
+      "guide": false,
+      "words": 40,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-001-gold__rentals_by_customer_month.md",
+      "guide": false,
+      "words": 136,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-002-gold__revenue_by_customer_month.md",
+      "guide": false,
+      "words": 116,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-003-public__actor.md",
+      "guide": false,
+      "words": 109,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-004-public__address.md",
+      "guide": false,
+      "words": 113,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-005-public__category.md",
+      "guide": false,
+      "words": 108,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-006-public__city.md",
+      "guide": false,
+      "words": 109,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-007-public__country.md",
+      "guide": false,
+      "words": 108,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-008-public__customer.md",
+      "guide": false,
+      "words": 162,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-009-public__film.md",
+      "guide": false,
+      "words": 120,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-010-public__film_actor.md",
+      "guide": false,
+      "words": 108,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-011-public__film_category.md",
+      "guide": false,
+      "words": 108,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-012-public__film_embedding.md",
+      "guide": false,
+      "words": 108,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-013-public__inventory.md",
+      "guide": false,
+      "words": 109,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-014-public__language.md",
+      "guide": false,
+      "words": 108,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-015-public__payment.md",
+      "guide": false,
+      "words": 112,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-016-public__rental.md",
+      "guide": false,
+      "words": 159,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-017-public__staff.md",
+      "guide": false,
+      "words": 116,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/TR-018-public__store.md",
+      "guide": false,
+      "words": 109,
+      "minutes": 1,
+      "findings": 0
+    },
+    {
+      "page": "target/transformations/index.md",
+      "guide": false,
+      "words": 46,
+      "minutes": 1,
+      "findings": 1
+    }
+  ]
+}

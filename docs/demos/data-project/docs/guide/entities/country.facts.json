@@ -1,0 +1,31 @@
+{
+  "page": "guide/entities/country.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:COUNTRY.country_id",
+        "table:30d83cf4-9b5f-5916-8067-61c224692032"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:COUNTRY.country_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "fk:517b4a7e-3266-58cd-8d41-80c7dfcf33ed",
+        "table:30d83cf4-9b5f-5916-8067-61c224692032"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:COUNTRY"
+      ]
+    }
+  ]
+}

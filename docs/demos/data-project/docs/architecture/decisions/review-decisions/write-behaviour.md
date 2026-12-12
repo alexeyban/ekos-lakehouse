@@ -7,13 +7,15 @@ doc_id: ADR
 purpose: "One record per decision - context, decision, alternatives, rationale, consequences, status."
 owner: "Solution Architect"
 status: generated
-version: 1.1a66b9
+version: 2.07cdbd
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Review decision — write-behaviour
+
+This record says what the `write-behaviour` review decided, who signed it and what follows from it.
 
 - **Status:** Proposed
 - **Kind:** review decision (RFC 0213)

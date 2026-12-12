@@ -6,10 +6,10 @@ doc_id: OPS-RB
 purpose: "One runbook per pipeline - run time, freshness, retries, idempotency, recovery."
 owner: "Platform Engineer"
 status: generated
-version: 1.ca4182
+version: 2.f38276
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Runbook — Load and build
@@ -36,8 +36,7 @@ ekos_docs_profile: data-project@1
 | schema_pending | review the branch `ekos/change/<table>/<id>`; merging is the approval |
 | diverged (reconciliation) | check the watermark; `lakehouse reload --table …` if it missed updates |
 
-## Alert recipients
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="runbook-bronze-recipients" -->
-_Who is paged when this pipeline fails, and the escalation path._
+<!-- Who is paged when this pipeline fails, and the escalation path. -->
 <!-- /ekos:manual -->

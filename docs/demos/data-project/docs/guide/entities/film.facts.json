@@ -1,0 +1,42 @@
+{
+  "page": "guide/entities/film.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:FILM.film_id",
+        "table:c1e8714c-4279-5f2e-ad0e-94e32cefee5d"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:FILM.film_id",
+        "column:FILM.language_id",
+        "column:FILM.original_language_id",
+        "column:FILM.rental_rate",
+        "column:FILM.replacement_cost"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:FILM.language_id",
+        "column:FILM.original_language_id",
+        "fk:22f3cad8-a67a-5016-ac7b-ab18a6a060e4",
+        "fk:3bb1d78a-101b-5639-8c44-723bb9f12eca",
+        "fk:47140bad-ac02-5b96-a804-b5a5f3db1b9e",
+        "fk:aa384c51-65ba-5ade-9393-1514126a3df0",
+        "fk:c2e15ac6-881b-5159-bfee-d786ef47dabb",
+        "fk:fd3dcdd9-a297-57b5-b239-524fa052c8a3",
+        "table:c1e8714c-4279-5f2e-ad0e-94e32cefee5d"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:FILM"
+      ]
+    }
+  ]
+}

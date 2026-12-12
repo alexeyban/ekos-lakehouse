@@ -7,13 +7,15 @@ doc_id: ADR
 purpose: "One record per decision - context, decision, alternatives, rationale, consequences, status."
 owner: "Solution Architect"
 status: generated
-version: 1.3accbe
+version: 2.7d4cff
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Review decision — identity
+
+This record says what the `identity` review decided, who signed it and what follows from it.
 
 - **Status:** Proposed
 - **Kind:** review decision (RFC 0213)

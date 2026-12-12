@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.3fe387
+version: 2.7ba76f
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # PAYMENT_P2023_04
@@ -21,20 +21,21 @@ Area [PAYMENT](../../../source/data-model/payment/index.md) · class **business*
 
 726 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `payment_id` | integer | PK | yes |  |  | 0 | 726 |
-| `customer_id` | integer |  | yes |  |  | 0 | 445 |
-| `staff_id` | integer |  | yes |  |  | 0 | 2 |
-| `rental_id` | integer |  | yes |  |  | 0 | 726 |
-| `amount` | numeric(5,2) |  | yes |  |  | 0 | 3 |
-| `payment_date` | timestamp with time zone | PK | yes |  |  | 0 | 726 |
-| `uuid` | uuid |  | yes |  |  | 0 | 726 |
+7 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+required: yes (all 7 rows).
+
+| column | type | key | notes |
+|---|---|---|---|
+| `payment_id` | integer | PK | default `nextval('payment_payment_id_seq'::regclass)`; 0 null(s), 726 distinct when profiled |
+| `customer_id` | integer |  | 0 null(s), 445 distinct when profiled |
+| `staff_id` | integer |  | 0 null(s), 2 distinct when profiled |
+| `rental_id` | integer |  | 0 null(s), 726 distinct when profiled |
+| `amount` | numeric(5,2) |  | 0 null(s), 3 distinct when profiled |
+| `payment_date` | timestamp with time zone | PK | 0 null(s), 726 distinct when profiled |
+| `uuid` | uuid |  | default `uuidv7()`; 0 null(s), 726 distinct when profiled |
 
 ## Keys and references
 
@@ -54,8 +55,7 @@ _None._
 - evidence: 0 citation(s)
 - status: **hypothesis**
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.payment_p2023_04.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

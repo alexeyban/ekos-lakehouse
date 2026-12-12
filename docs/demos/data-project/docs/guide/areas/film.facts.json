@@ -1,0 +1,13 @@
+{
+  "page": "guide/areas/film.md",
+  "blocks": [
+    {
+      "block": "core",
+      "facts": [
+        "table:4f81492b-803c-5a88-9fc2-68f6a14bb108",
+        "table:8063fd3c-c661-55fb-bc63-a1c92e8eef16",
+        "table:cf2cfa01-38a3-5612-83db-81769ffa8f35"
+      ]
+    }
+  ]
+}

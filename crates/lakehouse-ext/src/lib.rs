@@ -1133,6 +1133,26 @@ impl EkosExtension for LakehouseExtension {
                                         .help("A finding when fewer Must artifacts are generated"),
                                 )
                                 .arg(
+                                    clap::Arg::new("readability")
+                                        .long("readability")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("EKOS RFC 0298: also run the readability rules R1–R15 (warnings)"),
+                                )
+                                .arg(
+                                    clap::Arg::new("strict")
+                                        .long("strict")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .requires("readability")
+                                        .help("With --readability: every warning is a failure"),
+                                )
+                                .arg(
+                                    clap::Arg::new("reader-eval")
+                                        .long("reader-eval")
+                                        .value_name("FILE")
+                                        .value_parser(clap::value_parser!(std::path::PathBuf))
+                                        .help("EKOS RFC 0298: newcomer questions, each answered near the top of a page"),
+                                )
+                                .arg(
                                     clap::Arg::new("json")
                                         .long("json")
                                         .action(clap::ArgAction::SetTrue)

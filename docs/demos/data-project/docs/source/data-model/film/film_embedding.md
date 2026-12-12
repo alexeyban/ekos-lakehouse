@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.bf9c42
+version: 2.61ad6a
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # FILM_EMBEDDING
@@ -21,16 +21,15 @@ Area [FILM](../../../source/data-model/film/index.md) · class **business** (pro
 
 1000 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `film_id` | integer | PK | yes |  |  | 0 | 1000 |
-| `embedding` | vector(20) |  | yes |  |  | 0 | 1000 |
-| `last_update` | timestamp with time zone |  | yes |  |  | 0 | 1000 |
+3 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `film_id` | integer | PK → [FILM](../../../source/data-model/other/film.md) | yes | 0 null(s), 1000 distinct when profiled |
+| `embedding` | vector(20) |  | yes | 0 null(s), 1000 distinct when profiled |
+| `last_update` | timestamp with time zone |  | yes | default `now()`; 0 null(s), 1000 distinct when profiled |
 
 ## Keys and references
 
@@ -65,8 +64,7 @@ _Declared by code only: no usage statistics were read for this source, so a writ
 |---|---|---|---|---|
 | routine | `last_updated` | write |  |  |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.film_embedding.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

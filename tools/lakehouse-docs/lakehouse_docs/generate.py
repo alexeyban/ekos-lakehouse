@@ -17,7 +17,7 @@ from pathlib import Path
 from . import config, lineage, project, twin
 from .ids import FILE as IDS_FILE
 from .ids import Ids
-from .md import keep_manual
+from .md import keep_manual, settle_manual
 from .pages import Site
 
 
@@ -29,9 +29,20 @@ class Result:
     warnings: list[str]
 
 
-def generate(pipeline: Path, out: Path, evidence: Path | None, cfg_path: Path | None, with_twin: bool = True) -> Result:
+def _labels(path: Path | None) -> dict[str, dict[str, dict[str, str]]]:
+    """`--labels`: code labels the ledger holds (table → column → code → label, lower case)."""
+    if path is None or not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return {str(t).lower(): {str(c).lower(): {str(k): str(v) for k, v in (vals or {}).items()}
+                             for c, vals in (cols or {}).items()}
+            for t, cols in (raw or {}).items()}
+
+
+def generate(pipeline: Path, out: Path, evidence: Path | None, cfg_path: Path | None, with_twin: bool = True,
+             labels: Path | None = None) -> Result:
     cfg = config.load(cfg_path)
-    p = project.load(pipeline, evidence)
+    p = project.load(pipeline, evidence, _labels(labels))
     lin = lineage.build(p)
     # Stable TR/BR/REQ/CON ids live beside the pages, in a folder the composer and the
     # publishers skip (EKOS RFC 0294).
@@ -45,7 +56,7 @@ def generate(pipeline: Path, out: Path, evidence: Path | None, cfg_path: Path | 
     for page in pages:
         target = out / page.path
         target.parent.mkdir(parents=True, exist_ok=True)
-        text = keep_manual(page.render(), target)
+        text = settle_manual(keep_manual(page.render(), target))
         produced.add(target.resolve())
         if target.exists() and target.read_text(encoding="utf-8") == text:
             res.unchanged.append(page.path)

@@ -1,0 +1,39 @@
+{
+  "page": "guide/entities/payment.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:PAYMENT.payment_date",
+        "column:PAYMENT.payment_id",
+        "table:24bdb8e2-4576-51cb-b543-a11a60b7f508"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:PAYMENT.amount",
+        "column:PAYMENT.customer_id",
+        "column:PAYMENT.payment_date",
+        "column:PAYMENT.payment_id",
+        "column:PAYMENT.rental_id",
+        "column:PAYMENT.staff_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:PAYMENT.customer_id",
+        "column:PAYMENT.rental_id",
+        "column:PAYMENT.staff_id",
+        "table:24bdb8e2-4576-51cb-b543-a11a60b7f508"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:PAYMENT"
+      ]
+    }
+  ]
+}

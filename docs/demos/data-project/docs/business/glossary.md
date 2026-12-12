@@ -6,10 +6,10 @@ doc_id: BUS-GLOSS
 purpose: "Business terms, from the source application model and the target marts, and where each is implemented."
 owner: "Data Steward"
 status: generated
-version: 1.0ebe6f
+version: 2.7fccb2
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Glossary
@@ -31,12 +31,11 @@ Business terms, where each is defined and how it is implemented. A term used in 
 | **payments** (measure) | count of payment.payment_id | mart [revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) | `count over 'payment.payment_id'` |
 | **revenue** (measure) | sum of payment.amount | mart [revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) | `sum over 'payment.amount'` |
 
-### Additional terms
-
-<!-- ekos:manual id="glossary-extra" -->
-_Terms the business uses that are not yet in a mart description._
-<!-- /ekos:manual -->
-
 ## Terms of the source application
 
 0 business term(s) from the application model's column names, each with the columns it names and the code that states it.
+
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
+<!-- ekos:manual id="glossary-extra" -->
+<!-- Terms the business uses that are not yet in a mart description. -->
+<!-- /ekos:manual -->

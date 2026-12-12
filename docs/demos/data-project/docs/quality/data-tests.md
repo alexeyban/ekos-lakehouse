@@ -6,10 +6,10 @@ doc_id: DQ-RULES
 purpose: "Every rule with id, dimension, threshold, severity, kind and last result."
 owner: "Data Steward"
 status: generated
-version: 1.32dedc
+version: 2.721ace
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Data quality tests
@@ -30,23 +30,25 @@ Every data-quality rule, the fact it comes from and its last result. Rules are g
 
 ## Coverage
 
-| Model | Layer | Tests | Key | Not null | Relationships | Documented columns |
-|---|---|---|---|---|---|---|
-| [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) | gold | 1 | ✅ | — | — | 4/4 |
-| [gold__revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) | gold | 1 | ✅ | — | — | 4/4 |
-| [public__actor](../target/silver/tables/public__actor.md) | silver | 5 | ✅ | ✅ | — | 0/4 |
-| [public__address](../target/silver/tables/public__address.md) | silver | 8 | ✅ | ✅ | ✅ | 0/8 |
-| [public__category](../target/silver/tables/public__category.md) | silver | 4 | ✅ | ✅ | — | 0/3 |
-| [public__city](../target/silver/tables/public__city.md) | silver | 6 | ✅ | ✅ | ✅ | 0/4 |
-| [public__country](../target/silver/tables/public__country.md) | silver | 4 | ✅ | ✅ | — | 0/3 |
-| [public__customer](../target/silver/tables/public__customer.md) | silver | 11 | ✅ | ✅ | ✅ | 0/11 |
-| [public__film](../target/silver/tables/public__film.md) | silver | 12 | ✅ | ✅ | ✅ | 0/15 |
-| [public__film_actor](../target/silver/tables/public__film_actor.md) | silver | 6 | ✅ | ✅ | ✅ | 0/3 |
-| [public__film_category](../target/silver/tables/public__film_category.md) | silver | 6 | ✅ | ✅ | ✅ | 0/3 |
-| [public__film_embedding](../target/silver/tables/public__film_embedding.md) | silver | 5 | ✅ | ✅ | ✅ | 0/3 |
-| [public__inventory](../target/silver/tables/public__inventory.md) | silver | 7 | ✅ | ✅ | ✅ | 0/4 |
-| [public__language](../target/silver/tables/public__language.md) | silver | 4 | ✅ | ✅ | — | 0/3 |
-| [public__payment](../target/silver/tables/public__payment.md) | silver | 8 | ✅ | ✅ | — | 0/7 |
-| [public__rental](../target/silver/tables/public__rental.md) | silver | 11 | ✅ | ✅ | ✅ | 0/8 |
-| [public__staff](../target/silver/tables/public__staff.md) | silver | 11 | ✅ | ✅ | ✅ | 0/11 |
-| [public__store](../target/silver/tables/public__store.md) | silver | 6 | ✅ | ✅ | ✅ | 0/4 |
+Key: ✅ (all 18 rows).
+
+| Model | Layer | Tests | Not null | Relationships | Documented columns |
+|---|---|---|---|---|---|
+| [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) | gold | 1 | — | — | 4/4 |
+| [gold__revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) | gold | 1 | — | — | 4/4 |
+| [public__actor](../target/silver/tables/public__actor.md) | silver | 5 | ✅ | — | 0/4 |
+| [public__address](../target/silver/tables/public__address.md) | silver | 8 | ✅ | ✅ | 0/8 |
+| [public__category](../target/silver/tables/public__category.md) | silver | 4 | ✅ | — | 0/3 |
+| [public__city](../target/silver/tables/public__city.md) | silver | 6 | ✅ | ✅ | 0/4 |
+| [public__country](../target/silver/tables/public__country.md) | silver | 4 | ✅ | — | 0/3 |
+| [public__customer](../target/silver/tables/public__customer.md) | silver | 11 | ✅ | ✅ | 0/11 |
+| [public__film](../target/silver/tables/public__film.md) | silver | 12 | ✅ | ✅ | 0/15 |
+| [public__film_actor](../target/silver/tables/public__film_actor.md) | silver | 6 | ✅ | ✅ | 0/3 |
+| [public__film_category](../target/silver/tables/public__film_category.md) | silver | 6 | ✅ | ✅ | 0/3 |
+| [public__film_embedding](../target/silver/tables/public__film_embedding.md) | silver | 5 | ✅ | ✅ | 0/3 |
+| [public__inventory](../target/silver/tables/public__inventory.md) | silver | 7 | ✅ | ✅ | 0/4 |
+| [public__language](../target/silver/tables/public__language.md) | silver | 4 | ✅ | — | 0/3 |
+| [public__payment](../target/silver/tables/public__payment.md) | silver | 8 | ✅ | — | 0/7 |
+| [public__rental](../target/silver/tables/public__rental.md) | silver | 11 | ✅ | ✅ | 0/8 |
+| [public__staff](../target/silver/tables/public__staff.md) | silver | 11 | ✅ | ✅ | 0/11 |
+| [public__store](../target/silver/tables/public__store.md) | silver | 6 | ✅ | ✅ | 0/4 |

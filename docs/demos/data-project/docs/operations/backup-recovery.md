@@ -6,10 +6,10 @@ doc_id: OPS-BR
 purpose: "The recovery mechanisms that exist and the commands that restore."
 owner: "Platform Engineer"
 status: generated
-version: 1.4916ef
+version: 2.131f34
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Backup and recovery
@@ -30,8 +30,7 @@ ALTER TABLE iceberg.<schema>.<table> EXECUTE rollback_to_snapshot(<snapshot_id>)
 
 Bronze can also be rebuilt from the source: `ekos-lakehouse lakehouse reload --table <schema.table>` reloads it in full on the next run, and silver and gold are rebuilt from bronze by `dbt build`. The pipeline code is in Git.
 
-## RTO, RPO and disaster recovery
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="backup-dr" -->
-_Recovery time and point objectives, backups of the object storage and catalog database, the DR scenarios and their tests._
+<!-- Recovery time and point objectives, backups of the object storage and catalog database, the DR scenarios and their tests. -->
 <!-- /ekos:manual -->

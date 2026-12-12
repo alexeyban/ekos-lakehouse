@@ -112,7 +112,13 @@ def test_manual_sections_survive_and_reruns_are_noops(pipeline, tmp_path):
     out = tmp_path / "d"
     generate(pipeline, out, FIX / "evidence", None)
     page = out / "source/tables/public.customer.md"
-    page.write_text(page.read_text().replace("_Business meaning of this table, known quirks, data owner._", "Owned by CRM."))
+    # An unfilled section waits at the end of the page as a comment (EKOS RFC 0298 §4.5).
+    first = page.read_text()
+    assert "_Business meaning" not in first
+    page.write_text(first.replace("<!-- Business meaning of this table, known quirks, data owner. -->", "Owned by CRM."))
+    res = generate(pipeline, out, FIX / "evidence", None)
+    assert "Owned by CRM." in page.read_text()
+    assert res.written == ["source/tables/public.customer.md"], "the note moves to its place"
     res = generate(pipeline, out, FIX / "evidence", None)
     assert "Owned by CRM." in page.read_text()
     assert res.written == []
@@ -210,13 +216,14 @@ def test_the_target_models_have_types_cardinality_and_history(docs):
 
 def test_the_dictionary_shows_allowed_values_only_from_tests_and_enums(docs):
     d = (docs / "governance/data-dictionary.md").read_text()
-    assert "| Logical type |" in d and "| Allowed values |" in d and "| Transformation |" in d
-    # accepted_values in the fixture's silver YAML reach the page; nothing else fills the column.
+    assert "| Logical type |" in d and "| Transformation |" in d
+    # accepted_values in the fixture's silver YAML reach the page; nothing else fills the column,
+    # so (EKOS RFC 0298 R9) the column leaves the table and its one value is said in a sentence.
     rating = next(r for r in d.splitlines() if r.startswith("| `rating` |"))
-    assert "| code |" in rating and "`G`, `PG`, `PG-13`, `R`, `NC-17`" in rating, rating
-    rows = [r for r in d.splitlines() if r.startswith("| `")]
-    filled = [r for r in rows if r.split("|")[6].strip()]
-    assert all("`rating`" in r or "accepted" in r or "`" in r.split("|")[6] for r in filled)
+    assert "| code |" in rating, rating
+    assert "rows only: `rating` (`G`, `PG`, `PG-13`, `R`, `NC-17` (label unknown))" in d, d
+    said = [line for line in d.splitlines() if line.startswith("Allowed values is given for")]
+    assert said and all("`rating` (" in line for line in said), said
 
 
 def test_a_mart_kind_overrides_the_dimensional_rule(pipeline, tmp_path):

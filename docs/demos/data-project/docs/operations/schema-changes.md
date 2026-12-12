@@ -6,10 +6,10 @@ doc_id: OPS-CHG
 purpose: "Source schema changes detected at run time and the pipeline's change log."
 owner: "Data Engineer"
 status: generated
-version: 1.79ac1a
+version: 2.79ac1a
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Schema changes

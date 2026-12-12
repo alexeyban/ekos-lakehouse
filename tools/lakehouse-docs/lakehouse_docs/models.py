@@ -109,6 +109,15 @@ class Target:
             values = list(sc.enum_labels) if sc else []
         return values
 
+    def allowed_text(self, m: Model, column: str) -> str:
+        """The allowed values for people: each code with its label (EKOS RFC 0298 R2)."""
+        c = m.column(column)
+        for t in c.tests if c else []:
+            if t.name == "accepted_values":
+                return t.values_text()
+        values = self.allowed(m, column)
+        return ", ".join(f"`{v}`" for v in values) + " (label unknown)" if values else ""
+
     def logical_type(self, m: Model, column: str, keys: set[str]) -> str:
         # The column's own name, then its sources' (`revenue` = sum(payment.amount)).
         name = " ".join([column.lower()] + [r.name.lower() for r in self.roots(m, column)])
@@ -390,7 +399,17 @@ def naming(t: Target) -> None:
     for s in p.snapshots:
         if not s.name.endswith("_history"):
             breaks.append((code(s.name), "snapshot", "no `_history` suffix"))
-    body += "\n## Objects that break a convention\n\n" + (table(["Object", "Convention", "How"], breaks) if breaks else "None.\n")
+    # EKOS RFC 0298 R5: a convention broken the same way many times is one row with examples.
+    groups: dict[tuple[str, str], list[str]] = {}
+    for obj, conv, how in breaks:
+        groups.setdefault((conv, how), []).append(obj)
+    rows = []
+    for (conv, how), objs in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        if len(objs) >= 6:
+            rows.append((f"{len(objs)} {conv}s, e.g. {', '.join(objs[:3])}", conv, how))
+        else:
+            rows += [(o, conv, how) for o in objs]
+    body += "\n## Objects that break a convention\n\n" + (table(["Object", "Convention", "How"], rows) if rows else "None.\n")
     t.s.add(here, "Naming conventions", 25, body)
 
 

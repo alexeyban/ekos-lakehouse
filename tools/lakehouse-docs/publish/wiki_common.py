@@ -106,6 +106,9 @@ def load_tree(docs: Path, root_title: str | None = None) -> Tree:
         if any(part.startswith(("_", ".")) for part in Path(rel).parts):
             continue
         pages[rel] = _parse(f, rel)
+    # EKOS RFC 0298 H5: the reader layer comes first in every wiki.
+    if "guide/index.md" in pages:
+        pages["guide/index.md"].order = min(pages["guide/index.md"].order, -1)
     if "index.md" not in pages:
         pages["index.md"] = Page("index.md", root_title or docs.name, 0, "", synthetic=True)
     if root_title:

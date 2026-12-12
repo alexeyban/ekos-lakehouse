@@ -6,10 +6,10 @@ doc_id: OPS-RB
 purpose: "One runbook per pipeline - run time, freshness, retries, idempotency, recovery."
 owner: "Platform Engineer"
 status: generated
-version: 1.ac025b
+version: 2.dc67a2
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Runbooks
@@ -36,14 +36,10 @@ ekos-lakehouse lakehouse reload --table <schema.table>   # full reload on the ne
 
 Schedules: bronze `0 * * * *`, maintenance `0 3 * * *`.
 
-## Contacts and escalation
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="runbook-contacts" -->
-_On-call rotation, escalation path, source-system DBA contact._
+<!-- On-call rotation, escalation path, source-system DBA contact. -->
 <!-- /ekos:manual -->
-
-## Known issues
-
 <!-- ekos:manual id="runbook-known-issues" -->
-_Recurring incidents and their fixes._
+<!-- Recurring incidents and their fixes. -->
 <!-- /ekos:manual -->

@@ -1123,6 +1123,7 @@ mod assistant {
                         boolean: false,
                         values: vec!["CO".into(), "VO".into(), "RE".into(), "DR".into()],
                         references: None,
+                        ..Default::default()
                     });
                 }
             }

@@ -1,0 +1,32 @@
+{
+  "page": "guide/entities/category.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:CATEGORY.category_id",
+        "table:f6e597da-be94-5117-8896-e16f89457403"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:CATEGORY.category_id",
+        "column:CATEGORY.name"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "fk:d9c48c62-9f01-56f5-a60d-e7e22c523ec5",
+        "table:f6e597da-be94-5117-8896-e16f89457403"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:CATEGORY"
+      ]
+    }
+  ]
+}

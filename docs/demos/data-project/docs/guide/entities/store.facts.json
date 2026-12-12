@@ -1,0 +1,42 @@
+{
+  "page": "guide/entities/store.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:STORE.store_id",
+        "table:08ba5699-d016-5cf6-91ff-a55c5e61aa38"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:STORE.address_id",
+        "column:STORE.store_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:STORE.address_id",
+        "fk:298a1c47-1b52-529f-a1f5-669f5668a53e",
+        "fk:759304ac-8b6c-5e5d-91ce-a702a63a27bf",
+        "fk:7c650ad8-a962-51c6-9279-47479e71afd9",
+        "fk:ab3cc0b6-8a47-5a3b-9109-419d337425ed",
+        "table:08ba5699-d016-5cf6-91ff-a55c5e61aa38"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:STORE"
+      ]
+    },
+    {
+      "block": "watch-out",
+      "facts": [
+        "column:STORE.address_id"
+      ]
+    }
+  ]
+}

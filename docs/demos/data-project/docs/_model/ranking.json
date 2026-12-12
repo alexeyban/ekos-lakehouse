@@ -1,0 +1,714 @@
+{
+  "ekos_ranking": 1,
+  "tables": [
+    {
+      "class": "business",
+      "reasons": [
+        "read by the mart(s) gold__rentals_by_customer_month",
+        "2 table(s) point to it",
+        "999 row(s) when profiled"
+      ],
+      "score": 7.08,
+      "table": "CUSTOMER",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "read by the mart(s) gold__rentals_by_customer_month",
+        "1 table(s) point to it",
+        "51805 row(s) when profiled"
+      ],
+      "score": 6.79,
+      "table": "RENTAL",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "read by the mart(s) gold__revenue_by_customer_month",
+        "51061 row(s) when profiled"
+      ],
+      "score": 5.78,
+      "table": "PAYMENT",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "4 table(s) point to it",
+        "1000 row(s) when profiled"
+      ],
+      "score": 2.82,
+      "table": "FILM",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "3 table(s) point to it",
+        "1003 row(s) when profiled"
+      ],
+      "score": 2.5,
+      "table": "ADDRESS",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "3 table(s) point to it",
+        "500 row(s) when profiled"
+      ],
+      "score": 2.45,
+      "table": "STORE",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "2 table(s) point to it",
+        "1500 row(s) when profiled"
+      ],
+      "score": 2.11,
+      "table": "STAFF",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1 table(s) point to it",
+        "4581 row(s) when profiled"
+      ],
+      "score": 1.61,
+      "table": "INVENTORY",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1 table(s) point to it",
+        "600 row(s) when profiled"
+      ],
+      "score": 1.46,
+      "table": "CITY",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1 table(s) point to it",
+        "200 row(s) when profiled"
+      ],
+      "score": 1.38,
+      "table": "ACTOR",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1 table(s) point to it",
+        "109 row(s) when profiled"
+      ],
+      "score": 1.34,
+      "table": "COUNTRY",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1 table(s) point to it",
+        "16 row(s) when profiled"
+      ],
+      "score": 1.2,
+      "table": "CATEGORY",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1 table(s) point to it",
+        "6 row(s) when profiled"
+      ],
+      "score": 1.13,
+      "table": "LANGUAGE",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "5462 row(s) when profiled"
+      ],
+      "score": 0.62,
+      "table": "FILM_ACTOR",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "2367 row(s) when profiled"
+      ],
+      "score": 0.56,
+      "table": "FILM_CATEGORY",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "1000 row(s) when profiled"
+      ],
+      "score": 0.5,
+      "table": "FILM_EMBEDDING",
+      "tier": 1
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "723 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_01",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "2401 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_02",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "2713 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_03",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "2547 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_04",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "2677 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_05",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "2654 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_06",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "2334 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_07",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "83 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_08",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "718 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_09",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "694 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_10",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "736 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_11",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "790 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2022_12",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "722 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_01",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "704 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_02",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "720 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_03",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "726 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_04",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "753 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_05",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "714 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_06",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "733 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_07",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "756 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_08",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "732 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_09",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "782 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_10",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "723 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_11",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "804 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2023_12",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "750 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_01",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "771 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_02",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "770 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_03",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "745 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_04",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "782 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_05",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "775 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_06",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "738 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_07",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "735 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_08",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "613 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_09",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "774 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_10",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "762 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_11",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "710 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2024_12",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "747 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_01",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "653 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_02",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "751 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_03",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "722 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_04",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "798 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_05",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "752 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_06",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "802 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_07",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "805 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_08",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "693 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_09",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "777 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_10",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "677 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_11",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "739 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2025_12",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "761 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_01",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "700 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_02",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "803 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_03",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "696 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_04",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "782 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_05",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "727 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_06",
+      "tier": 3
+    },
+    {
+      "class": "business",
+      "reasons": [
+        "a partition: its rows are its parent table's",
+        "812 row(s) when profiled"
+      ],
+      "score": 0.0,
+      "table": "PAYMENT_P2026_07",
+      "tier": 3
+    }
+  ]
+}

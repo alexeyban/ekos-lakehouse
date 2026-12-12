@@ -6,10 +6,10 @@ doc_id: GOV-CLASS
 purpose: "Public, Internal, Confidential or Restricted per column, table and source."
 owner: "Data Protection Officer"
 status: generated
-version: 1.a83594
+version: 2.204722
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Data classification
@@ -29,44 +29,46 @@ Four levels: **Public**, **Internal**, **Confidential**, **Restricted**. A colum
 
 | Table | Class | Columns above the default |
 |---|---|---|
-| [public.actor](../source/tables/public.actor.md) | Confidential | `first_name`, `last_name` |
-| [public.address](../source/tables/public.address.md) | Confidential | `address_id`, `address`, `address2`, `postal_code`, `phone` |
-| [public.category](../source/tables/public.category.md) | Internal | — |
-| [public.city](../source/tables/public.city.md) | Internal | — |
-| [public.country](../source/tables/public.country.md) | Internal | — |
-| [public.customer](../source/tables/public.customer.md) | Confidential | `first_name`, `last_name`, `email`, `address_id` |
-| [public.film](../source/tables/public.film.md) | Internal | — |
-| [public.film_actor](../source/tables/public.film_actor.md) | Internal | — |
-| [public.film_category](../source/tables/public.film_category.md) | Internal | — |
-| [public.film_embedding](../source/tables/public.film_embedding.md) | Internal | — |
-| [public.inventory](../source/tables/public.inventory.md) | Internal | — |
-| [public.language](../source/tables/public.language.md) | Internal | — |
-| [public.payment](../source/tables/public.payment.md) | Internal | — |
-| [public.rental](../source/tables/public.rental.md) | Internal | — |
-| [public.staff](../source/tables/public.staff.md) | Confidential | `first_name`, `last_name`, `address_id`, `email`, `password` |
-| [public.store](../source/tables/public.store.md) | Confidential | `address_id` |
+| [public.actor](../source/data-model/other/actor.md) | Confidential | `first_name`, `last_name` |
+| [public.address](../source/data-model/other/address.md) | Confidential | `address_id`, `address`, `address2`, `postal_code`, `phone` |
+| [public.category](../source/data-model/other/category.md) | Internal | — |
+| [public.city](../source/data-model/other/city.md) | Internal | — |
+| [public.country](../source/data-model/other/country.md) | Internal | — |
+| [public.customer](../source/data-model/other/customer.md) | Confidential | `first_name`, `last_name`, `email`, `address_id` |
+| [public.film](../source/data-model/other/film.md) | Internal | — |
+| [public.film_actor](../source/data-model/film/film_actor.md) | Internal | — |
+| [public.film_category](../source/data-model/film/film_category.md) | Internal | — |
+| [public.film_embedding](../source/data-model/film/film_embedding.md) | Internal | — |
+| [public.inventory](../source/data-model/other/inventory.md) | Internal | — |
+| [public.language](../source/data-model/other/language.md) | Internal | — |
+| [public.payment](../source/data-model/other/payment.md) | Internal | — |
+| [public.rental](../source/data-model/other/rental.md) | Internal | — |
+| [public.staff](../source/data-model/other/staff.md) | Confidential | `first_name`, `last_name`, `address_id`, `email`, `password` |
+| [public.store](../source/data-model/other/store.md) | Confidential | `address_id` |
 
 ## Columns not at the default
 
-| Column | Class | Why |
-|---|---|---|
-| `public.actor.first_name` | Confidential | classifier candidate `personname`, *pending review* |
-| `public.actor.last_name` | Confidential | classifier candidate `personname`, *pending review* |
-| `public.address.address` | Confidential | classifier candidate `postaladdress`, *pending review* |
-| `public.address.address2` | Confidential | classifier candidate `postaladdress`, *pending review* |
-| `public.address.address_id` | Confidential | classifier candidate `postaladdress`, *pending review* |
-| `public.address.phone` | Confidential | classifier candidate `phone`, *pending review* |
-| `public.address.postal_code` | Confidential | classifier candidate `postaladdress`, *pending review* |
-| `public.customer.address_id` | Confidential | classifier candidate `postaladdress`, *pending review* |
-| `public.customer.email` | Confidential | classifier candidate `email`, *pending review* |
-| `public.customer.first_name` | Confidential | classifier candidate `personname`, *pending review* |
-| `public.customer.last_name` | Confidential | classifier candidate `personname`, *pending review* |
-| `public.staff.address_id` | Confidential | classifier candidate `postaladdress`, *pending review* |
-| `public.staff.email` | Confidential | classifier candidate `email`, *pending review* |
-| `public.staff.first_name` | Confidential | classifier candidate `personname`, *pending review* |
-| `public.staff.last_name` | Confidential | classifier candidate `personname`, *pending review* |
-| `public.staff.password` | Confidential | classifier candidate `credential`, *pending review* |
-| `public.store.address_id` | Confidential | classifier candidate `postaladdress`, *pending review* |
+Class: Confidential (all 17 rows).
+
+| Column | Why |
+|---|---|
+| `public.actor.first_name` | classifier candidate `personname`, *pending review* |
+| `public.actor.last_name` | classifier candidate `personname`, *pending review* |
+| `public.address.address` | classifier candidate `postaladdress`, *pending review* |
+| `public.address.address2` | classifier candidate `postaladdress`, *pending review* |
+| `public.address.address_id` | classifier candidate `postaladdress`, *pending review* |
+| `public.address.phone` | classifier candidate `phone`, *pending review* |
+| `public.address.postal_code` | classifier candidate `postaladdress`, *pending review* |
+| `public.customer.address_id` | classifier candidate `postaladdress`, *pending review* |
+| `public.customer.email` | classifier candidate `email`, *pending review* |
+| `public.customer.first_name` | classifier candidate `personname`, *pending review* |
+| `public.customer.last_name` | classifier candidate `personname`, *pending review* |
+| `public.staff.address_id` | classifier candidate `postaladdress`, *pending review* |
+| `public.staff.email` | classifier candidate `email`, *pending review* |
+| `public.staff.first_name` | classifier candidate `personname`, *pending review* |
+| `public.staff.last_name` | classifier candidate `personname`, *pending review* |
+| `public.staff.password` | classifier candidate `credential`, *pending review* |
+| `public.store.address_id` | classifier candidate `postaladdress`, *pending review* |
 
 ## Silver and gold datasets
 
@@ -91,8 +93,7 @@ Four levels: **Public**, **Internal**, **Confidential**, **Restricted**. A colum
 | [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) | gold | Confidential | `customer_email` |
 | [gold__revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) | gold | Internal | — |
 
-## Handling per class
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="classification-handling" -->
-_What each class allows: who may read it, where it may be copied, how long it is kept._
+<!-- What each class allows: who may read it, where it may be copied, how long it is kept. -->
 <!-- /ekos:manual -->

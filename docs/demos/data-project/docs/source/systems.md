@@ -6,10 +6,10 @@ doc_id: DA-SRC
 purpose: "Every source system with its technology, data, connection, refresh, volume and limitations."
 owner: "Data Architect"
 status: generated
-version: 1.3c4c3e
+version: 2.5777fb
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Source systems
@@ -22,8 +22,7 @@ Every system data comes from. Volume is counted from the recorded runs (rows onl
 
 The rental OLTP database of the store front-ends. Public sample data (PostgreSQL License).
 
-## Owner and availability
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="source-systems-owner" -->
-_Per system: owner, contact, availability window, maintenance windows._
+<!-- Per system: owner, contact, availability window, maintenance windows. -->
 <!-- /ekos:manual -->

@@ -72,7 +72,10 @@ def test_every_dataset_has_a_file_with_11179_fields(pipeline, docs):
 def test_the_registers_and_stm_match_the_pages(docs):
     dq = yaml.safe_load((docs / "_model/dq-rules.yaml").read_text())["rules"]
     page = (docs / "quality/data-quality-rules.md").read_text()
-    assert dq and all(f"| {r['id']} |" in page for r in dq)
+    from test_governance import dq_patterns, dq_rows
+    listed = dq_rows(page)
+    assert set(listed) <= {r["id"] for r in dq}
+    assert dq and len(listed) + dq_patterns(page) == len(dq), "each rule is listed or counted in a pattern"
     rows = list(csv.DictReader((docs / "_model/stm.csv").open()))
     gold = [r for r in rows if r["layer_pair"] == "silver-gold"]
     assert {r["target"].rsplit(".", 1)[1] for r in gold} == {"customer", "customer_email", "month", "rentals", "revenue"}

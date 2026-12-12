@@ -6,10 +6,10 @@ doc_id: PR-ERR
 purpose: "Rejected and quarantined records, warnings and behaviour on test failure, per pipeline."
 owner: "Data Engineer"
 status: generated
-version: 1.4a2c2c
+version: 2.a37683
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Error handling
@@ -32,34 +32,35 @@ A source row deleted between loads becomes a tombstone (`_ekos_op = 'delete'`) w
 
 ## Silver, gold and translated models
 
-| Transformation | Rows dropped | Masked columns | Tests that stop the build | Tests that warn |
-|---|---|---|---|---|
-| [TR-001 gold__rentals_by_customer_month](../target/transformations/TR-001-gold__rentals_by_customer_month.md) | rows where `rental.return_date` is NULL | — | 1 | 0 |
-| [TR-002 gold__revenue_by_customer_month](../target/transformations/TR-002-gold__revenue_by_customer_month.md) | none | — | 1 | 0 |
-| [TR-003 public__actor](../target/transformations/TR-003-public__actor.md) | none | — | 5 | 0 |
-| [TR-004 public__address](../target/transformations/TR-004-public__address.md) | none | — | 8 | 0 |
-| [TR-005 public__category](../target/transformations/TR-005-public__category.md) | none | — | 4 | 0 |
-| [TR-006 public__city](../target/transformations/TR-006-public__city.md) | none | — | 6 | 0 |
-| [TR-007 public__country](../target/transformations/TR-007-public__country.md) | none | — | 4 | 0 |
-| [TR-008 public__customer](../target/transformations/TR-008-public__customer.md) | older versions of each customer_id; rows deleted in the source (tombstones) | — | 11 | 0 |
-| [TR-009 public__film](../target/transformations/TR-009-public__film.md) | none | — | 12 | 0 |
-| [TR-010 public__film_actor](../target/transformations/TR-010-public__film_actor.md) | none | — | 6 | 0 |
-| [TR-011 public__film_category](../target/transformations/TR-011-public__film_category.md) | none | — | 6 | 0 |
-| [TR-012 public__film_embedding](../target/transformations/TR-012-public__film_embedding.md) | none | — | 5 | 0 |
-| [TR-013 public__inventory](../target/transformations/TR-013-public__inventory.md) | none | — | 7 | 0 |
-| [TR-014 public__language](../target/transformations/TR-014-public__language.md) | none | — | 4 | 0 |
-| [TR-015 public__payment](../target/transformations/TR-015-public__payment.md) | none | — | 8 | 0 |
-| [TR-016 public__rental](../target/transformations/TR-016-public__rental.md) | older versions of each rental_id; rows deleted in the source (tombstones) | — | 11 | 0 |
-| [TR-017 public__staff](../target/transformations/TR-017-public__staff.md) | none | — | 11 | 0 |
-| [TR-018 public__store](../target/transformations/TR-018-public__store.md) | none | — | 6 | 0 |
+Tests that warn: 0 (all 18 rows).
+
+| Transformation | Rows dropped | Tests that stop the build |
+|---|---|---|
+| [TR-001 gold__rentals_by_customer_month](../target/transformations/TR-001-gold__rentals_by_customer_month.md) | rows where `rental.return_date` is NULL | 1 |
+| [TR-002 gold__revenue_by_customer_month](../target/transformations/TR-002-gold__revenue_by_customer_month.md) | none | 1 |
+| [TR-003 public__actor](../target/transformations/TR-003-public__actor.md) | none | 5 |
+| [TR-004 public__address](../target/transformations/TR-004-public__address.md) | none | 8 |
+| [TR-005 public__category](../target/transformations/TR-005-public__category.md) | none | 4 |
+| [TR-006 public__city](../target/transformations/TR-006-public__city.md) | none | 6 |
+| [TR-007 public__country](../target/transformations/TR-007-public__country.md) | none | 4 |
+| [TR-008 public__customer](../target/transformations/TR-008-public__customer.md) | older versions of each customer_id; rows deleted in the source (tombstones) | 11 |
+| [TR-009 public__film](../target/transformations/TR-009-public__film.md) | none | 12 |
+| [TR-010 public__film_actor](../target/transformations/TR-010-public__film_actor.md) | none | 6 |
+| [TR-011 public__film_category](../target/transformations/TR-011-public__film_category.md) | none | 6 |
+| [TR-012 public__film_embedding](../target/transformations/TR-012-public__film_embedding.md) | none | 5 |
+| [TR-013 public__inventory](../target/transformations/TR-013-public__inventory.md) | none | 7 |
+| [TR-014 public__language](../target/transformations/TR-014-public__language.md) | none | 4 |
+| [TR-015 public__payment](../target/transformations/TR-015-public__payment.md) | none | 8 |
+| [TR-016 public__rental](../target/transformations/TR-016-public__rental.md) | older versions of each rental_id; rows deleted in the source (tombstones) | 11 |
+| [TR-017 public__staff](../target/transformations/TR-017-public__staff.md) | none | 11 |
+| [TR-018 public__store](../target/transformations/TR-018-public__store.md) | none | 6 |
 
 ## On test failure
 
 - A test with the default severity (`error`) fails `dbt build`: the models downstream of it are skipped in that run, the run is recorded with `lakehouse run-report`, and the table's health becomes `failing`.
 - A test with `severity: warn` (claims from application code) is recorded and the build continues.
 
-## Escalation
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="error-handling-escalation" -->
-_Who is told when a load or a test fails, and how records are corrected at the source._
+<!-- Who is told when a load or a test fails, and how records are corrected at the source. -->
 <!-- /ekos:manual -->

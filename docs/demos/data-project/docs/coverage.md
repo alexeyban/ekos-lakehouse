@@ -6,22 +6,23 @@ doc_id: COVERAGE
 purpose: "Which standard deliverables exist, which are partial, missing or need a person."
 owner: "Data Architect"
 status: generated
-version: 1.59c643
+version: 2.ead7cc
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Documentation coverage
 
-**Must: 20 of 20 generated.**
+**Must: 21 of 21 generated.**
 
-Every artifact of the `data-project@1` profile at level `auto`: whether EKOS generated it from evidence, whether a person has to write it, and what is still missing.
+Every artifact of the `data-project@2` profile at level `auto`: whether EKOS generated it from evidence, whether a person has to write it, and what is still missing.
 
 ## Must
 
 | id | artifact | owner | state | page | missing |
 |---|---|---|---|---|---|
+| `GUIDE` | Guide for readers | Data Architect | generated | [guide/index.md](guide/index.md) |  |
 | `BUS-OVW` | Business overview | Data Owner | generated | [business/index.md](business/index.md) |  |
 | `BUS-GLOSS` | Glossary | Data Steward | generated | [business/glossary.md](business/glossary.md) |  |
 | `DA-SRC` | Source systems inventory | Data Architect | generated | [source/systems.md](source/systems.md) |  |

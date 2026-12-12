@@ -9,12 +9,13 @@ database. It runs the pipeline twice, then documents the whole project with one 
 ekos-lakehouse lakehouse docs generate
 ```
 
-That command produced everything in [`docs/`](docs/index.md): 240 pages to the standard
-data-project deliverables (EKOS RFC 0292–0297), plus a machine-readable twin in
-[`docs/_model/`](docs/_model/). No language model was called. Every figure in this README comes
+That command produced everything in [`docs/`](docs/index.md): 263 pages to the standard
+data-project deliverables (EKOS RFC 0292–0297), a guide for people on top of them (EKOS RFC 0298),
+plus a machine-readable twin in [`docs/_model/`](docs/_model/). No language model was called. Every figure in this README comes
 from the run recorded in [`transcript/`](transcript/), on 2026-12-12, on one laptop.
 
-**Start reading here:** [the home page](docs/index.md) · [what was generated](docs/coverage.md) ·
+**Start reading here:** [the guide](docs/guide/index.md) · [the rental entity](docs/guide/entities/rental.md) ·
+[the home page](docs/index.md) · [what was generated](docs/coverage.md) ·
 [source ER diagram](docs/source/er-diagram.md) · [a transformation spec](docs/target/transformations/TR-002-gold__revenue_by_customer_month.md) ·
 [source-to-target mapping](docs/lineage/source-to-target-mapping.md) ·
 [data-quality rules](docs/quality/data-quality-rules.md) · [containers (C4)](docs/architecture/containers.md) ·
@@ -24,13 +25,13 @@ from the run recorded in [`transcript/`](transcript/), on 2026-12-12, on one lap
 
 | | |
 |---|---|
-| Must-have deliverables | **20 of 20 generated**. All 51 deliverables the default level asks for are generated; 9 more belong to higher levels or to sources this project lacks ([coverage](docs/coverage.md)) |
-| Pages | 240 Markdown pages, 1,935 links, 0 broken; 60 pages with diagrams, all of which render |
+| Must-have deliverables | **21 of 21 generated** (the guide is the 21st). All 51 deliverables the default level asks for are generated; 9 more belong to higher levels or to sources this project lacks ([coverage](docs/coverage.md)) |
+| Pages | 263 Markdown pages (22 of them the guide), 1,908 links, 0 broken; 87 diagrams on 48 pages, all of which render |
 | Source estate | 71 tables, 8 views, 9 routines, 16 triggers, 37 foreign keys, from the live catalog; each count equals the database's own |
 | Target | 16 bronze and 16 silver tables, 2 gold marts; 18 transformation specs (`TR-nnn`) from the SQL itself |
 | Quality and governance | 142 data-quality rules (`DQ-nnn`), 11 business rules, 196 source-to-target mapping rows, 8 decision records, 17 PII candidates |
 | Measured | load and build: median 58.8 s over 2 runs; 137 of 137 dbt checks passed; 16 of 16 tables reconciled with the source; lineage 110/110 columns; lint 23/23 files |
-| Twin (`_model/`) | 146 files: one YAML per dataset (71 source, 16 bronze, 16 silver, 2 gold), `stm.csv`, the rule registers, ids, coverage, a hash manifest and 34 OpenLineage files, all valid against the published OpenLineage schemas |
+| Twin (`_model/`) | 147 files, `ranking.json` among them: one YAML per dataset (71 source, 16 bronze, 16 silver, 2 gold), `stm.csv`, the rule registers, ids, coverage, a hash manifest and 34 OpenLineage files, all valid against the published OpenLineage schemas |
 | Time | 1.1 s to generate everything into an empty folder; a second run writes nothing |
 
 <table><tr>
@@ -40,6 +41,28 @@ from the run recorded in [`transcript/`](transcript/), on 2026-12-12, on one lap
 </tr><tr><td>System context</td><td>Containers, from the declared compose file</td><td>Source ER diagram</td></tr></table>
 
 (GitHub draws every diagram in the pages itself; these three are pictures of them.)
+
+## Readable by people (EKOS RFC 0298)
+
+The pages above are complete; RFC 0298 makes them readable. [`guide/`](docs/guide/index.md)
+starts from who is reading — analyst, engineer, data steward, architect — and what they came to
+do. It describes the 16 core entities ([why these](docs/source/scope.md)): what one row is, the
+fields that matter, relationships in sentences, where each goes in the lakehouse and what to
+watch out for. It also has the [document flow](docs/guide/processes/document-flow-1.md) EKOS
+found from the references between the tables that record events (rental → payment), the
+[questions the marts answer](docs/guide/questions.md) and [what needs a person](docs/guide/attention.md).
+The reference follows the same rules: one page per source table, repeated items said once with
+the count, empty columns and unfilled sections out of sight.
+
+`lakehouse docs check --readability` checks fifteen rules (a lead sentence, labelled codes, one
+page per subject, patterns, no blanks, size budgets, small diagrams, …) and `--reader-eval` asks
+the five questions in [`project/reader-eval.yaml`](project/reader-eval.yaml), each passing when
+the named page answers it within 40 lines ([22](transcript/22-readability.txt)):
+
+| | before | after |
+|---|---|---|
+| Readability warnings | 566 | 58 |
+| Reader questions answered | 0 of 5 | 5 of 5 |
 
 ## How it works
 
@@ -200,7 +223,7 @@ figure), and leaves the stack running as compose project `ekos-dpdemo`. The drif
 | [`docs/`](docs/index.md) | the generated documentation, as `lakehouse docs generate` wrote it (with the two hand-written notes) |
 | [`docs/_model/`](docs/_model/) | the twin: datasets, mapping, registers, OpenLineage, manifest |
 | [`pipeline/`](pipeline/) | the pipeline repository the docs describe (bronze SQL, dbt, Dagster, marts, proposals, collected evidence; without its git history and dbt's build output) |
-| [`project/`](project/) | `ekos.toml` and `lakehouse-docs.toml` |
+| [`project/`](project/) | `ekos.toml`, `lakehouse-docs.toml` and the reader eval (`reader-eval.yaml`) |
 | [`transcript/`](transcript/) | the output of every step |
 | [`run.sh`](run.sh) | the whole demo, from nothing |
 

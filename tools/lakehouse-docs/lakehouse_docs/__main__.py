@@ -25,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--config", type=Path, help="lakehouse-docs.toml; default: <project>/lakehouse-docs.toml")
     g.add_argument("--strict", action="store_true", help="exit 1 when lineage has unresolved columns")
     g.add_argument("--no-twin", action="store_true", help="write no machine-readable twin (`_model/`) and remove an old one")
+    g.add_argument("--labels", type=Path, help="code labels from the EKOS ledger (JSON: table → column → code → label)")
 
     c = sub.add_parser("collect", help="save ekos-lakehouse --json outputs and dbt artifacts")
     common(c)
@@ -55,7 +56,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"collect {k:<14} {v}")
     if args.cmd in ("generate", "all"):
         cfg = args.config or (project / "lakehouse-docs.toml")
-        res = generate(pipeline, out, evidence, cfg if cfg.exists() else None, with_twin=not args.no_twin)
+        res = generate(pipeline, out, evidence, cfg if cfg.exists() else None, with_twin=not args.no_twin,
+                       labels=getattr(args, "labels", None))
         print(f"wrote {len(res.written)} file(s), {len(res.unchanged)} unchanged, {len(res.removed)} removed → {out}")
         for w in res.warnings:
             print(f"warning: {w}", file=sys.stderr)

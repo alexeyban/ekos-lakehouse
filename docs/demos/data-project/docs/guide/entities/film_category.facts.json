@@ -1,0 +1,36 @@
+{
+  "page": "guide/entities/film_category.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:FILM_CATEGORY.category_id",
+        "column:FILM_CATEGORY.film_id",
+        "table:8063fd3c-c661-55fb-bc63-a1c92e8eef16"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:FILM_CATEGORY.category_id",
+        "column:FILM_CATEGORY.film_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:FILM_CATEGORY.category_id",
+        "column:FILM_CATEGORY.film_id",
+        "fk:aa384c51-65ba-5ade-9393-1514126a3df0",
+        "fk:d9c48c62-9f01-56f5-a60d-e7e22c523ec5",
+        "table:8063fd3c-c661-55fb-bc63-a1c92e8eef16"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:FILM_CATEGORY"
+      ]
+    }
+  ]
+}

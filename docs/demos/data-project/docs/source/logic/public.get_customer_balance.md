@@ -7,16 +7,18 @@ doc_id: SRC-LOGIC
 purpose: "Routines, views and triggers of the source and what they read and write."
 owner: "Data Architect"
 status: generated
-version: 1.d5846b
+version: 2.a53d29
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # public.get_customer_balance()
 
+A plpgsql function of the source database: it reads 4 table(s) and writes none, returns `numeric`. Below: where it is defined, the tables it uses and its statements in order.
+
 - defined in: `postgres://pagila/public/function/get_customer_balance(p_customer_id integer, p_effective_date timestamp with time zone)`
-- language: plpgsql · fidelity: statements · statements recovered: 4 · unrecovered: 0
+- language: plpgsql · fidelity: statements · statements recovered: 4
 - arguments: `p_customer_id integer, p_effective_date timestamp with time zone`
 - returns: `numeric`
 
@@ -24,10 +26,10 @@ ekos_docs_profile: data-project@1
 
 ## Statements
 
-| line | statement | condition | reads | writes |
-|---|---|---|---|---|
-| 16 | `sql` |  | film, inventory, rental |  |
-| 23 | `sql` |  | film, inventory, rental |  |
-| 31 | `sql` |  | payment |  |
-| 36 | `return` |  |  |  |
+| line | statement | reads |
+|---|---|---|
+| 16 | `sql` | film, inventory, rental |
+| 23 | `sql` | film, inventory, rental |
+| 31 | `sql` | payment |
+| 36 | `return` |  |
 

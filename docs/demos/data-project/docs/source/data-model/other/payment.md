@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.737534
+version: 2.8e5630
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # PAYMENT
@@ -21,20 +21,21 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 51061 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `payment_id` | integer | PK | yes |  |  | 0 | 51061 |
-| `customer_id` | integer |  | yes |  |  | 0 | 993 |
-| `staff_id` | integer |  | yes |  |  | 0 | 2 |
-| `rental_id` | integer |  | yes |  |  | 0 | 51051 |
-| `amount` | numeric(5,2) |  | yes |  |  | 0 | 18 |
-| `payment_date` | timestamp with time zone | PK | yes |  |  | 0 | 50788 |
-| `uuid` | uuid |  | yes |  |  | 0 | 51061 |
+7 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+required: yes (all 7 rows).
+
+| column | type | key | notes |
+|---|---|---|---|
+| `payment_id` | integer | PK | default `nextval('payment_payment_id_seq'::regclass)`; 0 null(s), 51061 distinct when profiled |
+| `customer_id` | integer |  | 0 null(s), 993 distinct when profiled |
+| `staff_id` | integer |  | 0 null(s), 2 distinct when profiled |
+| `rental_id` | integer |  | 0 null(s), 51051 distinct when profiled |
+| `amount` | numeric(5,2) |  | 0 null(s), 18 distinct when profiled |
+| `payment_date` | timestamp with time zone | PK | 0 null(s), 50788 distinct when profiled |
+| `uuid` | uuid |  | default `uuidv7()`; 0 null(s), 51061 distinct when profiled |
 
 ## Keys and references
 
@@ -58,15 +59,14 @@ _None._
 
 _Declared by code only: no usage statistics were read for this source, so a writer outside the code would not show here._
 
-| actor | name | declared | observed | window |
-|---|---|---|---|---|
-| routine | [public.get_customer_balance](../../../source/logic/public.get_customer_balance.md) | read |  |  |
-| routine | `rental_by_category` | read |  |  |
-| routine | `sales_by_film_category` | read |  |  |
-| routine | `sales_by_store` | read |  |  |
+| actor | name | declared |
+|---|---|---|
+| routine | [public.get_customer_balance](../../../source/logic/public.get_customer_balance.md) | read |
+| routine | `rental_by_category` | read |
+| routine | `sales_by_film_category` | read |
+| routine | `sales_by_store` | read |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.payment.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

@@ -131,6 +131,10 @@ class Confluence:
         self._req("DELETE", f"/content/{page_id}")
 
 
+DETAILS_OPEN = re.compile(r"^<details>\s*<summary>(.*?)</summary>\s*$", re.M)
+DETAILS_CLOSE = re.compile(r"^</details>\s*$", re.M)
+
+
 def to_storage(tree: Tree, page: Page, titles: dict[str, str], mermaid_mode: str, macro: str,
                attachments: dict[str, bytes], cache: Path) -> str:
     blocks: dict[str, str] = {}
@@ -161,6 +165,12 @@ def to_storage(tree: Tree, page: Page, titles: dict[str, str], mermaid_mode: str
         return token(f'<ac:structured-macro ac:name="code"><ac:parameter ac:name="language">{lang}</ac:parameter><ac:plain-text-body>{cdata(m.group(3).rstrip(chr(10)))}</ac:plain-text-body></ac:structured-macro>')
 
     body = FENCE.sub(fence, body)
+    # EKOS RFC 0298 R14: a collapsed `<details>` block (provenance, "for engineers") is Confluence's
+    # expand macro; what is inside stays Markdown.
+    body = DETAILS_OPEN.sub(lambda m: token(
+        '<ac:structured-macro ac:name="expand"><ac:parameter ac:name="title">'
+        f'{html.escape(m.group(1).strip())}</ac:parameter><ac:rich-text-body>'), body)
+    body = DETAILS_CLOSE.sub(lambda _m: token("</ac:rich-text-body></ac:structured-macro>"), body)
     xhtml = markdown.markdown(body, extensions=["tables", "sane_lists"], output_format="xhtml")
 
     def link(m: re.Match[str]) -> str:

@@ -15,6 +15,7 @@ use ekos_compiler_core::TwinPublish;
 use ekos_semantic::workflow::{Step, StepState};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The publishers, as lakehouse-docs ships them.
@@ -460,6 +461,35 @@ fn generator_python(s: &DocsSettings) -> Result<String, String> {
 /// Run lakehouse-docs on the pipeline repository into `<state>/lakehouse/docs/staging`, for the
 /// composer. `None`, with the reason printed, when there is no pipeline yet or no interpreter for
 /// it: the documentation then covers the source only.
+/// Table → column → code → label (lower-case names).
+type Labels = BTreeMap<String, BTreeMap<String, BTreeMap<String, String>>>;
+
+/// Table → column → code → label, from the ledger's application model (lower-case names); `None`
+/// without a ledger or without labels.
+fn code_labels(ctx: &CommandContext<'_>) -> anyhow::Result<Option<Labels>> {
+    let Ok(store) = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd) else {
+        return Ok(None);
+    };
+    Ok(labels_of(&crate::facts::ledger_facts(store.as_ref())?.code))
+}
+
+/// Pure: the labels of every coded column that has some.
+fn labels_of(code: &crate::facts::CodeFactsByTable) -> Option<Labels> {
+    let out: BTreeMap<_, BTreeMap<_, _>> = code
+        .iter()
+        .map(|(t, cols)| {
+            let with: BTreeMap<String, BTreeMap<String, String>> = cols
+                .iter()
+                .filter(|(_, f)| !f.labels.is_empty())
+                .map(|(c, f)| (c.clone(), f.labels.clone()))
+                .collect();
+            (t.clone(), with)
+        })
+        .filter(|(_, cols)| !cols.is_empty())
+        .collect();
+    (!out.is_empty()).then_some(out)
+}
+
 fn stage_lakehouse_docs(
     ctx: &CommandContext<'_>,
     settings: &crate::settings::Settings,
@@ -510,6 +540,13 @@ fn stage_lakehouse_docs(
     let evidence = pipeline.join("docs").join("_evidence");
     if evidence.is_dir() {
         args.extend(["--evidence".into(), evidence.display().to_string()]);
+    }
+    // EKOS RFC 0298 R2: the code labels the ledger holds, for a pipeline generated before its
+    // tests carried them.
+    if let Some(labels) = code_labels(ctx)? {
+        let file = dir.join("labels.json");
+        std::fs::write(&file, serde_json::to_string(&labels)?)?;
+        args.extend(["--labels".into(), file.display().to_string()]);
     }
     let o = std::process::Command::new(&python)
         .args(&args)
@@ -700,7 +737,12 @@ pub fn cmd(
             let config = estate_config(&settings, ctx);
             ekos::commands::docs_project::generate(&config, ctx.cwd, &out, level, &includes, None)?;
             // EKOS RFC 0297: the check runs after every generation; the page shows its result.
-            let report = ekos::commands::docs_check::check(&config, ctx.cwd, None, None)?;
+            // RFC 0298: with the readability rules, as warnings.
+            let opts = ekos::commands::docs_check::Options {
+                readability: true,
+                ..Default::default()
+            };
+            let report = ekos::commands::docs_check::check(&config, ctx.cwd, None, &opts)?;
             ekos::commands::docs_check::print(&report);
             std::fs::write(
                 dir.join("check.json"),
@@ -709,9 +751,14 @@ pub fn cmd(
             Ok(())
         }
         Some(("check", m)) => {
-            let min = m.get_one::<f64>("min-must").copied();
+            let opts = ekos::commands::docs_check::Options {
+                min_must: m.get_one::<f64>("min-must").copied(),
+                readability: m.get_flag("readability"),
+                strict: m.get_flag("strict"),
+                reader_eval: m.get_one::<PathBuf>("reader-eval").cloned(),
+            };
             let config = estate_config(&settings, ctx);
-            let mut report = ekos::commands::docs_check::check(&config, ctx.cwd, None, min)?;
+            let mut report = ekos::commands::docs_check::check(&config, ctx.cwd, None, &opts)?;
             if m.get_flag("live") {
                 report.findings.extend(live_findings(&settings, ctx)?);
             }
@@ -824,6 +871,36 @@ pub fn cmd(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_labels_file_holds_only_coded_columns_with_labels() {
+        let mut code = crate::facts::CodeFactsByTable::new();
+        code.entry("c_order".into()).or_default().insert(
+            "docstatus".into(),
+            ekos_lakehouse_bronze::CodeFacts {
+                values: vec!["CO".into()],
+                labels: [("CO".to_string(), "Completed".to_string())].into(),
+                ..Default::default()
+            },
+        );
+        code.entry("c_order".into()).or_default().insert(
+            "issotrx".into(),
+            ekos_lakehouse_bronze::CodeFacts {
+                boolean: true,
+                ..Default::default()
+            },
+        );
+        code.entry("m_product".into()).or_default().insert(
+            "isactive".into(),
+            ekos_lakehouse_bronze::CodeFacts {
+                boolean: true,
+                ..Default::default()
+            },
+        );
+        let l = labels_of(&code).unwrap();
+        assert_eq!(l.len(), 1);
+        assert_eq!(l["c_order"]["docstatus"]["CO"], "Completed");
+        assert!(labels_of(&crate::facts::CodeFactsByTable::new()).is_none());
+    }
 
     /// The pipeline's own target catalog leaves the source estate; a pattern the project already
     /// names is not repeated.

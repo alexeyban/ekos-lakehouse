@@ -1,0 +1,37 @@
+{
+  "page": "guide/entities/inventory.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:INVENTORY.inventory_id",
+        "table:4418b0a7-8fdd-50b2-b40c-78ea54ce2780"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:INVENTORY.film_id",
+        "column:INVENTORY.inventory_id",
+        "column:INVENTORY.store_id"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "column:INVENTORY.film_id",
+        "column:INVENTORY.store_id",
+        "fk:22f3cad8-a67a-5016-ac7b-ab18a6a060e4",
+        "fk:4c2a678d-e3fd-5312-a77f-5d359f21d209",
+        "fk:7c650ad8-a962-51c6-9279-47479e71afd9",
+        "table:4418b0a7-8fdd-50b2-b40c-78ea54ce2780"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:INVENTORY"
+      ]
+    }
+  ]
+}

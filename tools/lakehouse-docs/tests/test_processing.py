@@ -51,8 +51,13 @@ def test_the_mapping_states_type_changes_masks_and_null_handling(docs):
     silver = (docs / "lineage/stm/bronze-to-silver.md").read_text()
     email = next(r for r in silver.splitlines() if "public__customer.email]" in r)
     assert "| masked |" in email and "'var:ekos_pii_key'" in email, email
-    cid = next(r for r in silver.splitlines() if "public__customer.customer_id]" in r)
-    assert "NULL fails the `not_null` test" in cid and "CON-" in cid, cid
+    # A column that passes through unchanged is counted, not listed (EKOS RFC 0298 R5); its
+    # model page still shows it with its tests.
+    assert not any("public__customer.customer_id]" in r for r in silver.splitlines())
+    assert re.search(r"Of \d+ columns, \d+ follow \d+ pattern\(s\)", silver) and "columns are read unchanged" in silver, silver
+    model = (docs / "target/silver/tables/public__customer.md").read_text()
+    cid = next(r for r in model.splitlines() if r.startswith("| `customer_id` |"))
+    assert "not_null" in cid, cid
 
 
 def test_every_model_and_snapshot_has_a_specification(docs):
@@ -78,8 +83,11 @@ def test_every_model_and_snapshot_has_a_specification(docs):
 def test_without_requirements_the_page_shows_only_constraints(docs):
     page = (docs / "business/requirements.md").read_text()
     assert "No stated requirements were provided" in page
-    ids = [r.split("|")[1].strip() for r in rows(page, "| ")[2:]]
-    assert ids and all(i.startswith("CON-") for i in ids), ids
+    # Kinds with many constraints are counted in one row each (EKOS RFC 0298 R5).
+    assert "| Kind | Constraints | Ids | Enforced by |" in page, page
+    listed = page.split("| ID | Constraint |", 1)[1] if "| ID | Constraint |" in page else ""
+    ids = [r.split("|")[1].strip() for r in listed.splitlines()[2:] if r.startswith("| ")]
+    assert all(i.startswith("CON-") for i in ids), ids
     assert "## Stated requirements" not in page
 
 
@@ -170,7 +178,8 @@ def test_the_catalog_lists_every_job_with_its_schedule_and_runs(docs):
     page = (docs / "operations/pipeline-catalog.md").read_text()
     bronze = next(r for r in page.splitlines() if r.startswith("| bronze loads |"))
     assert "`0 * * * *`" in bronze and "8 source table(s)" in bronze and "median 2.1s per table" in bronze, bronze
-    assert "bronze freshness" in bronze and "Data platform team" in bronze
+    assert "bronze freshness" in bronze
+    assert "Owner: Data platform team (#data-platform) (all 6 rows)." in page, "one owner for every job: said once"
     assert next(r for r in page.splitlines() if r.startswith("| Iceberg maintenance |")).count("`0 3 * * *`") == 1
     assert "silver --> gold" in page and "silver --> snap" in page
 

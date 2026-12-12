@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.b8a6f8
+version: 2.61ae2c
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # CUSTOMER
@@ -21,24 +21,23 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 999 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `customer_id` | integer | PK | yes |  |  | 0 | 999 |
-| `store_id` | integer |  | yes |  |  | 0 | 2 |
-| `first_name` | text |  | yes |  |  | 0 | 617 |
-| `last_name` | text |  | yes |  |  | 0 | 605 |
-| `email` | text |  |  |  |  | 0 | 999 |
-| `address_id` | integer |  | yes |  |  | 0 | 999 |
-| `activebool` | boolean |  | yes |  |  | 0 | 2 |
-| `create_date` | date |  | yes |  |  | 0 | 417 |
-| `last_update` | timestamp with time zone |  |  |  |  | 0 | 874 |
-| `active` | integer |  |  |  |  | 0 | 2 |
-| `uuid` | uuid |  | yes |  |  | 0 | 999 |
+11 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `customer_id` | integer | PK | yes | default `nextval('customer_customer_id_seq'::regclass)`; 0 null(s), 999 distinct when profiled |
+| `store_id` | integer | → [STORE](../../../source/data-model/other/store.md) | yes | 0 null(s), 2 distinct when profiled |
+| `first_name` | text |  | yes | ⚠️ may hold personal data (person name); 0 null(s), 617 distinct when profiled |
+| `last_name` | text |  | yes | ⚠️ may hold personal data (person name); 0 null(s), 605 distinct when profiled |
+| `email` | text |  |  | ⚠️ may hold personal data (email); 0 null(s), 999 distinct when profiled |
+| `address_id` | integer | → [ADDRESS](../../../source/data-model/other/address.md) | yes | ⚠️ may hold personal data (postal address); 0 null(s), 999 distinct when profiled |
+| `activebool` | boolean |  | yes | default `true`; 0 null(s), 2 distinct when profiled |
+| `create_date` | date |  | yes | default `CURRENT_DATE`; 0 null(s), 417 distinct when profiled |
+| `last_update` | timestamp with time zone |  |  | default `now()`; 0 null(s), 874 distinct when profiled |
+| `active` | integer |  |  | 0 null(s), 2 distinct when profiled |
+| `uuid` | uuid |  | yes | default `uuidv7()`; 0 null(s), 999 distinct when profiled |
 
 ## Keys and references
 
@@ -91,8 +90,7 @@ _Declared by code only: no usage statistics were read for this source, so a writ
 | routine | `last_updated` | write |  |  |
 | routine | `customer_list` | read |  |  |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.customer.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

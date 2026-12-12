@@ -117,6 +117,7 @@ class Test:
     description: str = ""     # the test's own description, when it has one
     warn_if: str = ""         # config.warn_if / error_if: dbt's failing-row thresholds (EKOS RFC 0296)
     error_if: str = ""
+    labels: dict[str, str] = field(default_factory=dict)  # meta.labels: code → label (EKOS RFC 0298)
 
     def describe(self) -> str:
         if self.name == "relationships":
@@ -129,6 +130,20 @@ class Test:
             cols = [str(c).strip('"') for c in self.args.get("columns", [])]
             return f"unique combination ({', '.join(cols)})"
         return self.name
+
+    def values_text(self) -> str:
+        """An accepted_values list for people: each code with its label (EKOS RFC 0298 R2)."""
+        values = [str(v) for v in self.args.get("values", []) or []]
+        known = [v for v in values if self.labels.get(v)]
+        if not known:
+            return ", ".join(f"`{v}`" for v in values) + " (label unknown)"
+        return ", ".join(f"`{v}` {self.labels[v]}" if self.labels.get(v) else f"`{v}` (label unknown)" for v in values)
+
+    def shown(self) -> str:
+        """What a page shows for the test; `describe()` stays the stable key ids are built from."""
+        if self.name == "accepted_values":
+            return f"accepted values {self.values_text()}"
+        return self.describe()
 
 
 @dataclass
@@ -376,10 +391,12 @@ def _tests(entries: list[Any] | None, column: str | None) -> list[Test]:
         args.update({k: v for k, v in body.items() if k not in ("config", "arguments", "meta")})
         cfg = body.get("config") or {}
         severity = str(cfg.get("severity") or body.get("severity") or "error").lower()
+        labels = meta.get("labels") if isinstance(meta.get("labels"), dict) else {}
         out.append(Test(name, column, meta.get("ekos_rule"), meta.get("evidence"),
                         {k: v for k, v in args.items() if k not in ("severity", "description", "warn_if", "error_if")},
                         severity, str(body.get("description") or cfg.get("description") or "").strip(),
-                        str(cfg.get("warn_if") or body.get("warn_if") or ""), str(cfg.get("error_if") or body.get("error_if") or "")))
+                        str(cfg.get("warn_if") or body.get("warn_if") or ""), str(cfg.get("error_if") or body.get("error_if") or ""),
+                        {str(k): str(v) for k, v in labels.items()}))
     return out
 
 
@@ -609,10 +626,26 @@ def load_evidence(d: Path | None) -> Evidence:
     return ev
 
 
-def load(root: Path, evidence_dir: Path | None) -> Project:
+def apply_labels(models: dict[str, Model], labels: dict[str, dict[str, dict[str, str]]]) -> None:
+    """Code labels from the ledger (`--labels`: table → column → code → label, names in lower
+    case) onto accepted_values tests that carry none: a pipeline generated before its tests
+    carried `meta.labels` (EKOS RFC 0298 R2)."""
+    if not labels:
+        return
+    for m in models.values():
+        table = m.name.rsplit("__", 1)[-1].lower()
+        cols = labels.get(table) or {}
+        for c in m.columns:
+            for t in c.tests:
+                if t.name == "accepted_values" and not t.labels and (c.name.lower() in cols):
+                    t.labels = dict(cols[c.name.lower()])
+
+
+def load(root: Path, evidence_dir: Path | None, labels: dict[str, dict[str, dict[str, str]]] | None = None) -> Project:
     root = root.resolve()
     settings, tables, refused, fmt = _load_lock(root)
     models, snapshots = _load_dbt(root)
+    apply_labels(models, labels or {})
     _gold_columns_from_sql(models)
     commits, head = _load_commits(root)
     if evidence_dir is None:

@@ -1,0 +1,33 @@
+{
+  "page": "guide/entities/language.md",
+  "blocks": [
+    {
+      "block": "what-it-is",
+      "facts": [
+        "column:LANGUAGE.language_id",
+        "table:77c60c37-41c2-53d0-8766-0fab759a2ed8"
+      ]
+    },
+    {
+      "block": "key-fields",
+      "facts": [
+        "column:LANGUAGE.language_id",
+        "column:LANGUAGE.name"
+      ]
+    },
+    {
+      "block": "relationships",
+      "facts": [
+        "fk:c2e15ac6-881b-5159-bfee-d786ef47dabb",
+        "fk:fd3dcdd9-a297-57b5-b239-524fa052c8a3",
+        "table:77c60c37-41c2-53d0-8766-0fab759a2ed8"
+      ]
+    },
+    {
+      "block": "lakehouse",
+      "facts": [
+        "load:LANGUAGE"
+      ]
+    }
+  ]
+}

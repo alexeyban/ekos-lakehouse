@@ -6,10 +6,10 @@ doc_id: PR-LIN
 purpose: "Lineage at system, dataset and column level, source to gold."
 owner: "Data Engineer"
 status: generated
-version: 1.047c20
+version: 2.f4976e
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # Lineage
@@ -138,22 +138,22 @@ flowchart LR
 
 | Source | Bronze | Silver | Read by |
 |---|---|---|---|
-| [public.actor](../source/tables/public.actor.md) | `bronze_public.actor` | [public__actor](../target/silver/tables/public__actor.md) |  |
-| [public.address](../source/tables/public.address.md) | `bronze_public.address` | [public__address](../target/silver/tables/public__address.md) |  |
-| [public.category](../source/tables/public.category.md) | `bronze_public.category` | [public__category](../target/silver/tables/public__category.md) |  |
-| [public.city](../source/tables/public.city.md) | `bronze_public.city` | [public__city](../target/silver/tables/public__city.md) |  |
-| [public.country](../source/tables/public.country.md) | `bronze_public.country` | [public__country](../target/silver/tables/public__country.md) |  |
-| [public.customer](../source/tables/public.customer.md) | `bronze_public.customer` | [public__customer](../target/silver/tables/public__customer.md) | [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) |
-| [public.film](../source/tables/public.film.md) | `bronze_public.film` | [public__film](../target/silver/tables/public__film.md) |  |
-| [public.film_actor](../source/tables/public.film_actor.md) | `bronze_public.film_actor` | [public__film_actor](../target/silver/tables/public__film_actor.md) |  |
-| [public.film_category](../source/tables/public.film_category.md) | `bronze_public.film_category` | [public__film_category](../target/silver/tables/public__film_category.md) |  |
-| [public.film_embedding](../source/tables/public.film_embedding.md) | `bronze_public.film_embedding` | [public__film_embedding](../target/silver/tables/public__film_embedding.md) |  |
-| [public.inventory](../source/tables/public.inventory.md) | `bronze_public.inventory` | [public__inventory](../target/silver/tables/public__inventory.md) |  |
-| [public.language](../source/tables/public.language.md) | `bronze_public.language` | [public__language](../target/silver/tables/public__language.md) |  |
-| [public.payment](../source/tables/public.payment.md) | `bronze_public.payment` | [public__payment](../target/silver/tables/public__payment.md) | [gold__revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) |
-| [public.rental](../source/tables/public.rental.md) | `bronze_public.rental` | [public__rental](../target/silver/tables/public__rental.md) | [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) |
-| [public.staff](../source/tables/public.staff.md) | `bronze_public.staff` | [public__staff](../target/silver/tables/public__staff.md) |  |
-| [public.store](../source/tables/public.store.md) | `bronze_public.store` | [public__store](../target/silver/tables/public__store.md) |  |
+| [public.actor](../source/data-model/other/actor.md) | `bronze_public.actor` | [public__actor](../target/silver/tables/public__actor.md) |  |
+| [public.address](../source/data-model/other/address.md) | `bronze_public.address` | [public__address](../target/silver/tables/public__address.md) |  |
+| [public.category](../source/data-model/other/category.md) | `bronze_public.category` | [public__category](../target/silver/tables/public__category.md) |  |
+| [public.city](../source/data-model/other/city.md) | `bronze_public.city` | [public__city](../target/silver/tables/public__city.md) |  |
+| [public.country](../source/data-model/other/country.md) | `bronze_public.country` | [public__country](../target/silver/tables/public__country.md) |  |
+| [public.customer](../source/data-model/other/customer.md) | `bronze_public.customer` | [public__customer](../target/silver/tables/public__customer.md) | [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) |
+| [public.film](../source/data-model/other/film.md) | `bronze_public.film` | [public__film](../target/silver/tables/public__film.md) |  |
+| [public.film_actor](../source/data-model/film/film_actor.md) | `bronze_public.film_actor` | [public__film_actor](../target/silver/tables/public__film_actor.md) |  |
+| [public.film_category](../source/data-model/film/film_category.md) | `bronze_public.film_category` | [public__film_category](../target/silver/tables/public__film_category.md) |  |
+| [public.film_embedding](../source/data-model/film/film_embedding.md) | `bronze_public.film_embedding` | [public__film_embedding](../target/silver/tables/public__film_embedding.md) |  |
+| [public.inventory](../source/data-model/other/inventory.md) | `bronze_public.inventory` | [public__inventory](../target/silver/tables/public__inventory.md) |  |
+| [public.language](../source/data-model/other/language.md) | `bronze_public.language` | [public__language](../target/silver/tables/public__language.md) |  |
+| [public.payment](../source/data-model/other/payment.md) | `bronze_public.payment` | [public__payment](../target/silver/tables/public__payment.md) | [gold__revenue_by_customer_month](../target/gold/marts/revenue_by_customer_month.md) |
+| [public.rental](../source/data-model/other/rental.md) | `bronze_public.rental` | [public__rental](../target/silver/tables/public__rental.md) | [gold__rentals_by_customer_month](../target/gold/marts/rentals_by_customer_month.md) |
+| [public.staff](../source/data-model/other/staff.md) | `bronze_public.staff` | [public__staff](../target/silver/tables/public__staff.md) |  |
+| [public.store](../source/data-model/other/store.md) | `bronze_public.store` | [public__store](../target/silver/tables/public__store.md) |  |
 
 ## How lineage is derived
 

@@ -228,6 +228,28 @@ fn test(name: &str, args: Option<Value>, rule: &str, evidence: &str) -> Value {
     Value::Mapping(t)
 }
 
+/// EKOS RFC 0298 R2: the labels the application model gives a list's codes, in the test's
+/// `meta.labels`, so documentation shows `CO` Completed rather than a bare `CO`.
+fn with_labels(mut v: Value, labels: &BTreeMap<String, String>) -> Value {
+    if labels.is_empty() {
+        return v;
+    }
+    if let Some(meta) = v
+        .as_mapping_mut()
+        .and_then(|m| m.values_mut().next())
+        .and_then(|b| b.get_mut("config"))
+        .and_then(|c| c.get_mut("meta"))
+        .and_then(Value::as_mapping_mut)
+    {
+        let map: Mapping = labels
+            .iter()
+            .map(|(k, l)| (Value::from(k.as_str()), Value::from(l.as_str())))
+            .collect();
+        meta.insert("labels".into(), Value::Mapping(map));
+    }
+    v
+}
+
 /// A test that reports instead of failing the build: a claim the database does not enforce.
 fn warn(mut v: Value) -> Value {
     if let Some(cfg) = v
@@ -364,12 +386,18 @@ fn model_yaml(t: &TablePlan, plan: &Plan, s: &SilverSettings, report: &mut Silve
                 && f.check.is_none()
                 && let Some(arg) = typed_values_arg(&c.values, &m.iceberg_type)
             {
-                col_tests.entry(m.column.clone()).or_default().push(warn(test(
-                    "accepted_values",
-                    Some(arg),
-                    "code-list",
-                    "the application model's list (code-declared; the dictionary can add values)",
-                )));
+                col_tests
+                    .entry(m.column.clone())
+                    .or_default()
+                    .push(with_labels(
+                        warn(test(
+                            "accepted_values",
+                            Some(arg),
+                            "code-list",
+                            "the application model's list (code-declared; the dictionary can add values)",
+                        )),
+                        &c.labels,
+                    ));
             }
         }
         if let Some(class) = &f.pii_candidate
@@ -1202,6 +1230,7 @@ mod tests {
         set(order, "DOCSTATUS", &|f| {
             f.code = Some(CodeFacts {
                 values: vec!["CO".into(), "DR".into()],
+                labels: [("CO".to_string(), "Completed".to_string())].into(),
                 ..Default::default()
             })
         });
@@ -1305,6 +1334,9 @@ mod tests {
         let doc = &col("DOCSTATUS")["data_tests"][1]["accepted_values"];
         assert_eq!(doc["config"]["meta"]["ekos_rule"], "code-list");
         assert_eq!(doc["config"]["severity"], "warn");
+        // EKOS RFC 0298 R2: the code's label travels with it; a code without one has none.
+        assert_eq!(doc["config"]["meta"]["labels"]["CO"], "Completed");
+        assert!(doc["config"]["meta"]["labels"].get("DR").is_none());
         let rel = &col("C_BPARTNER_ID")["data_tests"][1]["relationships"];
         assert_eq!(rel["config"]["meta"]["ekos_rule"], "code-reference");
         assert_eq!(rel["config"]["severity"], "warn");

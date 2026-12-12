@@ -388,6 +388,19 @@ pub fn code_facts(
                 .and_then(|v| v.as_object())
                 .map(|m| m.keys().cloned().collect())
                 .unwrap_or_default(),
+            labels: c
+                .get("values")
+                .and_then(|v| v.as_object())
+                .map(|m| {
+                    m.iter()
+                        .filter_map(|(k, v)| {
+                            v.as_str()
+                                .filter(|l| !l.trim().is_empty())
+                                .map(|l| (k.clone(), l.trim().to_string()))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
             references: c
                 .get("references")
                 .and_then(|v| v.as_str())

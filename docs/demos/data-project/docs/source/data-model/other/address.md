@@ -7,10 +7,10 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 1.714934
+version: 2.b83b31
 last_updated: 2026-12-12T06:14:56Z
 ledger_commit: 913d3335960f
-ekos_docs_profile: data-project@1
+ekos_docs_profile: data-project@2
 ---
 
 # ADDRESS
@@ -21,21 +21,20 @@ Area [OTHER](../../../source/data-model/other/index.md) · class **business** (p
 
 1003 row(s) when profiled.
 
-
 ## Columns
 
-| column | type | key | not null | business name | references (code) | nulls | distinct |
-|---|---|---|---|---|---|---|---|
-| `address_id` | integer | PK | yes |  |  | 0 | 1003 |
-| `address` | text |  | yes |  |  | 0 | 1000 |
-| `address2` | text |  |  |  |  | 4 | 1 |
-| `district` | text |  | yes |  |  | 0 | 378 |
-| `city_id` | integer |  | yes |  |  | 0 | 599 |
-| `postal_code` | text |  |  |  |  | 0 | 994 |
-| `phone` | text |  | yes |  |  | 0 | 1002 |
-| `last_update` | timestamp with time zone |  | yes |  |  | 0 | 1003 |
+8 column(s). *Values* lists a coded column's values with their labels; *→* is the table a column points to — declared by the database, or *(code)* when only the application's code says so. Counts come from the profile; no value is ever read from a row.
 
-*references (code)* is the table the application model's code says a column points to; *Keys and references* below lists the constraints the database declares, then the references inferred from code and data. Counts come from the profile; no value is ever shown.
+| column | type | key | required | notes |
+|---|---|---|---|---|
+| `address_id` | integer | PK | yes | ⚠️ may hold personal data (postal address); default `nextval('address_address_id_seq'::regclass)`; 0 null(s), 1003 distinct when profiled |
+| `address` | text |  | yes | ⚠️ may hold personal data (postal address); 0 null(s), 1000 distinct when profiled |
+| `address2` | text |  |  | ⚠️ may hold personal data (postal address); 4 null(s), 1 distinct when profiled |
+| `district` | text |  | yes | 0 null(s), 378 distinct when profiled |
+| `city_id` | integer | → [CITY](../../../source/data-model/other/city.md) | yes | 0 null(s), 599 distinct when profiled |
+| `postal_code` | text |  |  | ⚠️ may hold personal data (postal address); 0 null(s), 994 distinct when profiled |
+| `phone` | text |  | yes | ⚠️ may hold personal data (phone); 0 null(s), 1002 distinct when profiled |
+| `last_update` | timestamp with time zone |  | yes | default `now()`; 0 null(s), 1003 distinct when profiled |
 
 ## Keys and references
 
@@ -73,15 +72,14 @@ erDiagram
 
 _Declared by code only: no usage statistics were read for this source, so a writer outside the code would not show here._
 
-| actor | name | declared | observed | window |
-|---|---|---|---|---|
-| routine | `last_updated` | write |  |  |
-| routine | `customer_list` | read |  |  |
-| routine | `sales_by_store` | read |  |  |
-| routine | `staff_list` | read |  |  |
+| actor | name | declared |
+|---|---|---|
+| routine | `last_updated` | write |
+| routine | `customer_list` | read |
+| routine | `sales_by_store` | read |
+| routine | `staff_list` | read |
 
-## Notes
-
+<!-- Sections for people to fill in: write between a pair of markers below; the next generation moves the text to its place on the page. -->
 <!-- ekos:manual id="table.address.notes" -->
-_Business notes about this table._
+<!-- Business notes about this table. -->
 <!-- /ekos:manual -->

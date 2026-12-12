@@ -867,7 +867,7 @@ rules:
 - id: CON-057
   kind: CON
   category: allowed values
-  statement: public__film.rating takes only the values G, PG, PG-13, R, NC-17.
+  statement: public__film.rating takes only the values G, PG, PG-13, R, NC-17 (label unknown).
   implemented:
   - allowed values of public.film
   evidence: the labels of enum type mpaa_rating
