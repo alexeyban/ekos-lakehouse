@@ -1,0 +1,22 @@
+$ ekos-lakehouse lakehouse status     # after the second run
+table                                    bronze           silver           gold            
+gold.rentals_by_customer_month           -                -                healthy         
+gold.revenue_by_customer_month           -                -                healthy         
+public.actor                             healthy          healthy          -               
+public.address                           healthy          healthy          -               
+public.category                          healthy          healthy          -               
+public.city                              healthy          healthy          -               
+public.country                           healthy          healthy          -               
+public.customer                          healthy          healthy          -               
+public.film                              healthy          healthy          -               
+public.film_actor                        healthy          healthy          -               
+public.film_category                     healthy          healthy          -               
+public.film_embedding                    healthy          healthy          -               
+public.inventory                         healthy          healthy          -               
+public.language                          healthy          healthy          -               
+public.payment                           healthy          healthy          -               
+public.rental                            healthy          healthy          -               
+public.staff                             healthy          healthy          -               
+public.store                             healthy          healthy          -               
+
+34 healthy, 0 late, 0 unverified, 0 failing, 0 schema pending

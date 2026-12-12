@@ -1,0 +1,81 @@
+name: iceberg.silver_public.city
+layer: silver
+model: public__city
+page: target/silver/tables/public__city.md
+doc_id: DM-TGT-PHY
+specification: TR-006
+description: ''
+primary_key:
+- city_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.city
+columns:
+- name: city_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-047
+    expression: city_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-048
+    expression: one row per city_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.city.city_id
+  transformation:
+  - pass-through
+- name: city
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-046
+    expression: city IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.city.city
+  transformation:
+  - pass-through
+- name: country_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-049
+    expression: country_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-050
+    expression: country_id IN (SELECT country_id FROM public__country)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.city.country_id
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-051
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.city.last_update
+  transformation:
+  - pass-through

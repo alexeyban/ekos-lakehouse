@@ -1,0 +1,8 @@
+$ ekos-lakehouse lakehouse docs generate
+lakehouse-docs: wrote 0 file(s), 203 unchanged, 0 removed → ~/pagila-lakehouse/.ekos/lakehouse/docs/staging
+Error: [docs.twin] publish is not set. Choose where the machine-readable twin (_model/) goes before the first --layout data-project run — `ekos docs twin repo|wiki|both|none` (or `--twin` for one run):
+  repo  write _model/ beside the pages; it stays in the repository and no wiki receives it
+  wiki  write _model/ and let the publishers attach it to the wiki
+  both  write _model/, keep it in the repository and attach it to the wiki
+  none  write no _model/; `ekos docs check` then checks ledger drift only
+(exit 1)

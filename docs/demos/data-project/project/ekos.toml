@@ -1,0 +1,37 @@
+# Pagila (PostgreSQL sample, PostgreSQL License) as an EKOS Lakehouse data project.
+[observe]
+paths = ["pipeline"]
+
+[extensions.lakehouse]
+trino-url = "http://127.0.0.1:58080"
+polaris-health-url = "http://127.0.0.1:58182/q/health"
+s3-url = "http://127.0.0.1:58333"
+source = "127.0.0.1:55433"
+source-database = "pagila"
+source-user = "pagila_reader"
+source-password-env = "EKOS_LH_SOURCE_PASSWORD"
+source-catalog = "pagila"
+schemas = ["public"]
+bronze-schedule = "0 * * * *"
+
+[extensions.lakehouse.watermarks]
+"public.rental" = "last_update"
+"public.customer" = "last_update"
+
+# The source database's catalog, compiled into the ledger (EKOS RFC 0235): the source estate pages.
+[[databases]]
+name = "pagila"
+kind = "postgres"
+connect = "127.0.0.1:55433/pagila"
+user = "pagila_reader"
+password-env = "EKOS_LH_SOURCE_PASSWORD"
+owners = ["public"]
+profile = "p1"
+
+# EKOS RFC 0297: where the machine-readable twin (_model/) goes — set by `lakehouse docs twin --repo`.
+[docs.twin]
+publish = "repo"
+
+# Pagila is published under the PostgreSQL License: its comments may appear in the pages.
+[docs-estate.licences]
+pagila = "PostgreSQL"

@@ -1,0 +1,1020 @@
+rules:
+- id: BR-001
+  kind: BR
+  category: glossary term
+  statement: 'rental: One loan of one inventory item to one customer.'
+  implemented:
+  - used by gold__rentals_by_customer_month
+  evidence: lakehouse-docs.toml glossary
+  checked_by: []
+  columns: []
+- id: BR-002
+  kind: BR
+  category: glossary term
+  statement: 'revenue: The sum of payments received, by payment date.'
+  implemented:
+  - used by gold__revenue_by_customer_month
+  evidence: lakehouse-docs.toml glossary
+  checked_by: []
+  columns: []
+- id: BR-003
+  kind: BR
+  category: mart dimension
+  statement: rentals_by_customer_month.customer is customer.customer_id.
+  implemented:
+  - 'gold__rentals_by_customer_month.customer: "customer"."customer_id"'
+  evidence: mart definition marts/rentals_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__rentals_by_customer_month.customer
+- id: BR-004
+  kind: BR
+  category: mart dimension
+  statement: rentals_by_customer_month.customer_email is customer.email.
+  implemented:
+  - 'gold__rentals_by_customer_month.customer_email: "customer"."email"'
+  evidence: mart definition marts/rentals_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__rentals_by_customer_month.customer_email
+- id: BR-005
+  kind: BR
+  category: mart filter
+  statement: rentals_by_customer_month counts only rows where rental.return_date is not null.
+  implemented:
+  - where of gold__rentals_by_customer_month
+  evidence: mart definition marts/rentals_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__rentals_by_customer_month.customer
+  - gold__rentals_by_customer_month.customer_email
+  - gold__rentals_by_customer_month.month
+  - gold__rentals_by_customer_month.rentals
+- id: BR-006
+  kind: BR
+  category: mart dimension
+  statement: rentals_by_customer_month.month is month of rental.rental_date.
+  implemented:
+  - 'gold__rentals_by_customer_month.month: DATE_TRUNC(''MONTH'', "rental"."rental_date")'
+  evidence: mart definition marts/rentals_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__rentals_by_customer_month.month
+- id: BR-007
+  kind: BR
+  category: mart measure
+  statement: rentals_by_customer_month.rentals is count of rental.rental_id.
+  implemented:
+  - 'gold__rentals_by_customer_month.rentals: COUNT("rental"."rental_id")'
+  evidence: mart definition marts/rentals_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__rentals_by_customer_month.rentals
+- id: BR-008
+  kind: BR
+  category: mart dimension
+  statement: revenue_by_customer_month.customer is payment.customer_id.
+  implemented:
+  - 'gold__revenue_by_customer_month.customer: "payment"."customer_id"'
+  evidence: mart definition marts/revenue_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__revenue_by_customer_month.customer
+- id: BR-009
+  kind: BR
+  category: mart dimension
+  statement: revenue_by_customer_month.month is month of payment.payment_date.
+  implemented:
+  - 'gold__revenue_by_customer_month.month: DATE_TRUNC(''MONTH'', "payment"."payment_date")'
+  evidence: mart definition marts/revenue_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__revenue_by_customer_month.month
+- id: BR-010
+  kind: BR
+  category: mart measure
+  statement: revenue_by_customer_month.payments is count of payment.payment_id.
+  implemented:
+  - 'gold__revenue_by_customer_month.payments: COUNT("payment"."payment_id")'
+  evidence: mart definition marts/revenue_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__revenue_by_customer_month.payments
+- id: BR-011
+  kind: BR
+  category: mart measure
+  statement: revenue_by_customer_month.revenue is sum of payment.amount.
+  implemented:
+  - 'gold__revenue_by_customer_month.revenue: SUM("payment"."amount")'
+  evidence: mart definition marts/revenue_by_customer_month.md
+  checked_by: []
+  columns:
+  - gold__revenue_by_customer_month.revenue
+- id: CON-001
+  kind: CON
+  category: grain
+  statement: gold.rentals_by_customer_month has one row per customer, month.
+  implemented:
+  - mart definition marts/rentals_by_customer_month.md (grain)
+  evidence: ''
+  checked_by:
+  - 'gold__rentals_by_customer_month: unique combination (customer, month)'
+  columns:
+  - gold__rentals_by_customer_month.customer
+  - gold__rentals_by_customer_month.month
+- id: CON-002
+  kind: CON
+  category: grain
+  statement: gold.revenue_by_customer_month has one row per customer, month.
+  implemented:
+  - mart definition marts/revenue_by_customer_month.md (grain)
+  evidence: ''
+  checked_by:
+  - 'gold__revenue_by_customer_month: unique combination (customer, month)'
+  columns:
+  - gold__revenue_by_customer_month.customer
+  - gold__revenue_by_customer_month.month
+- id: CON-003
+  kind: CON
+  category: load mode
+  statement: bronze_public.actor holds every row of public.actor as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.actor
+  evidence: about 200 rows
+  checked_by: []
+  columns:
+  - bronze_public.actor.actor_id
+  - bronze_public.actor.first_name
+  - bronze_public.actor.last_name
+  - bronze_public.actor.last_update
+- id: CON-004
+  kind: CON
+  category: load mode
+  statement: bronze_public.address holds every row of public.address as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.address
+  evidence: about 1003 rows
+  checked_by: []
+  columns:
+  - bronze_public.address.address
+  - bronze_public.address.address2
+  - bronze_public.address.address_id
+  - bronze_public.address.city_id
+  - bronze_public.address.district
+  - bronze_public.address.last_update
+  - bronze_public.address.phone
+  - bronze_public.address.postal_code
+- id: CON-005
+  kind: CON
+  category: load mode
+  statement: bronze_public.category holds every row of public.category as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.category
+  evidence: about 16 rows
+  checked_by: []
+  columns:
+  - bronze_public.category.category_id
+  - bronze_public.category.last_update
+  - bronze_public.category.name
+- id: CON-006
+  kind: CON
+  category: load mode
+  statement: bronze_public.city holds every row of public.city as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.city
+  evidence: about 600 rows
+  checked_by: []
+  columns:
+  - bronze_public.city.city
+  - bronze_public.city.city_id
+  - bronze_public.city.country_id
+  - bronze_public.city.last_update
+- id: CON-007
+  kind: CON
+  category: load mode
+  statement: bronze_public.country holds every row of public.country as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.country
+  evidence: about 109 rows
+  checked_by: []
+  columns:
+  - bronze_public.country.country
+  - bronze_public.country.country_id
+  - bronze_public.country.last_update
+- id: CON-008
+  kind: CON
+  category: load mode
+  statement: bronze_public.customer holds every row of public.customer as of the last load (incremental on last_update; source
+    deletes found by a key-set diff and kept as tombstones).
+  implemented:
+  - bronze loader, plan decision for public.customer
+  evidence: last_update declared as the watermark in settings; trigger last_updated runs last_updated() before every update
+    and assigns NEW.last_update; last_updated() body sha256 df2a5d93f0f45c50; primary key (customer_id) allows a key-set diff
+    for deletes
+  checked_by: []
+  columns:
+  - bronze_public.customer.active
+  - bronze_public.customer.activebool
+  - bronze_public.customer.address_id
+  - bronze_public.customer.create_date
+  - bronze_public.customer.customer_id
+  - bronze_public.customer.email
+  - bronze_public.customer.first_name
+  - bronze_public.customer.last_name
+  - bronze_public.customer.last_update
+  - bronze_public.customer.store_id
+  - bronze_public.customer.uuid
+- id: CON-009
+  kind: CON
+  category: load mode
+  statement: bronze_public.film holds every row of public.film as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.film
+  evidence: about 1000 rows
+  checked_by: []
+  columns:
+  - bronze_public.film.description
+  - bronze_public.film.film_id
+  - bronze_public.film.fulltext
+  - bronze_public.film.language_id
+  - bronze_public.film.last_update
+  - bronze_public.film.length
+  - bronze_public.film.length_hours
+  - bronze_public.film.original_language_id
+  - bronze_public.film.rating
+  - bronze_public.film.release_year
+  - bronze_public.film.rental_duration
+  - bronze_public.film.rental_rate
+  - bronze_public.film.replacement_cost
+  - bronze_public.film.special_features
+  - bronze_public.film.title
+- id: CON-010
+  kind: CON
+  category: load mode
+  statement: bronze_public.film_actor holds every row of public.film_actor as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.film_actor
+  evidence: about 5462 rows
+  checked_by: []
+  columns:
+  - bronze_public.film_actor.actor_id
+  - bronze_public.film_actor.film_id
+  - bronze_public.film_actor.last_update
+- id: CON-011
+  kind: CON
+  category: load mode
+  statement: bronze_public.film_category holds every row of public.film_category as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.film_category
+  evidence: about 2367 rows
+  checked_by: []
+  columns:
+  - bronze_public.film_category.category_id
+  - bronze_public.film_category.film_id
+  - bronze_public.film_category.last_update
+- id: CON-012
+  kind: CON
+  category: load mode
+  statement: bronze_public.film_embedding holds every row of public.film_embedding as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.film_embedding
+  evidence: about 1000 rows
+  checked_by: []
+  columns:
+  - bronze_public.film_embedding.embedding
+  - bronze_public.film_embedding.film_id
+  - bronze_public.film_embedding.last_update
+- id: CON-013
+  kind: CON
+  category: load mode
+  statement: bronze_public.inventory holds every row of public.inventory as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.inventory
+  evidence: about 4581 rows
+  checked_by: []
+  columns:
+  - bronze_public.inventory.film_id
+  - bronze_public.inventory.inventory_id
+  - bronze_public.inventory.last_update
+  - bronze_public.inventory.store_id
+- id: CON-014
+  kind: CON
+  category: load mode
+  statement: bronze_public.language holds every row of public.language as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.language
+  evidence: about 6 rows
+  checked_by: []
+  columns:
+  - bronze_public.language.language_id
+  - bronze_public.language.last_update
+  - bronze_public.language.name
+- id: CON-015
+  kind: CON
+  category: load mode
+  statement: bronze_public.payment holds every row of public.payment as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.payment
+  evidence: about 51061 rows
+  checked_by: []
+  columns:
+  - bronze_public.payment.amount
+  - bronze_public.payment.customer_id
+  - bronze_public.payment.payment_date
+  - bronze_public.payment.payment_id
+  - bronze_public.payment.rental_id
+  - bronze_public.payment.staff_id
+  - bronze_public.payment.uuid
+- id: CON-016
+  kind: CON
+  category: load mode
+  statement: bronze_public.rental holds every row of public.rental as of the last load (incremental on last_update; source
+    deletes found by a key-set diff and kept as tombstones).
+  implemented:
+  - bronze loader, plan decision for public.rental
+  evidence: last_update declared as the watermark in settings; trigger last_updated runs last_updated() before every update
+    and assigns NEW.last_update; last_updated() body sha256 df2a5d93f0f45c50; primary key (rental_id) allows a key-set diff
+    for deletes
+  checked_by: []
+  columns:
+  - bronze_public.rental.customer_id
+  - bronze_public.rental.inventory_id
+  - bronze_public.rental.last_update
+  - bronze_public.rental.rental_date
+  - bronze_public.rental.rental_id
+  - bronze_public.rental.return_date
+  - bronze_public.rental.staff_id
+  - bronze_public.rental.uuid
+- id: CON-017
+  kind: CON
+  category: load mode
+  statement: bronze_public.staff holds every row of public.staff as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.staff
+  evidence: about 1500 rows
+  checked_by: []
+  columns:
+  - bronze_public.staff.active
+  - bronze_public.staff.address_id
+  - bronze_public.staff.email
+  - bronze_public.staff.first_name
+  - bronze_public.staff.last_name
+  - bronze_public.staff.last_update
+  - bronze_public.staff.password
+  - bronze_public.staff.picture
+  - bronze_public.staff.staff_id
+  - bronze_public.staff.store_id
+  - bronze_public.staff.username
+- id: CON-018
+  kind: CON
+  category: load mode
+  statement: bronze_public.store holds every row of public.store as of the last load (full).
+  implemented:
+  - bronze loader, plan decision for public.store
+  evidence: about 500 rows
+  checked_by: []
+  columns:
+  - bronze_public.store.address_id
+  - bronze_public.store.last_update
+  - bronze_public.store.manager_staff_id
+  - bronze_public.store.store_id
+- id: CON-019
+  kind: CON
+  category: not null
+  statement: 'silver_public.actor: actor_id, first_name, last_name, last_update never NULL.'
+  implemented:
+  - NOT NULL columns of public.actor
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__actor: not_null'
+  columns:
+  - public__actor.actor_id
+  - public__actor.first_name
+  - public__actor.last_name
+  - public__actor.last_update
+- id: CON-020
+  kind: CON
+  category: not null
+  statement: 'silver_public.address: address, address_id, city_id, district, last_update, phone never NULL.'
+  implemented:
+  - NOT NULL columns of public.address
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__address: not_null'
+  columns:
+  - public__address.address
+  - public__address.address_id
+  - public__address.city_id
+  - public__address.district
+  - public__address.last_update
+  - public__address.phone
+- id: CON-021
+  kind: CON
+  category: not null
+  statement: 'silver_public.category: category_id, last_update, name never NULL.'
+  implemented:
+  - NOT NULL columns of public.category
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__category: not_null'
+  columns:
+  - public__category.category_id
+  - public__category.last_update
+  - public__category.name
+- id: CON-022
+  kind: CON
+  category: not null
+  statement: 'silver_public.city: city, city_id, country_id, last_update never NULL.'
+  implemented:
+  - NOT NULL columns of public.city
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__city: not_null'
+  columns:
+  - public__city.city
+  - public__city.city_id
+  - public__city.country_id
+  - public__city.last_update
+- id: CON-023
+  kind: CON
+  category: not null
+  statement: 'silver_public.country: country, country_id, last_update never NULL.'
+  implemented:
+  - NOT NULL columns of public.country
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__country: not_null'
+  columns:
+  - public__country.country
+  - public__country.country_id
+  - public__country.last_update
+- id: CON-024
+  kind: CON
+  category: not null
+  statement: 'silver_public.customer: activebool, address_id, create_date, customer_id, first_name, last_name, store_id, uuid
+    never NULL.'
+  implemented:
+  - NOT NULL columns of public.customer
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__customer: not_null'
+  columns:
+  - public__customer.activebool
+  - public__customer.address_id
+  - public__customer.create_date
+  - public__customer.customer_id
+  - public__customer.first_name
+  - public__customer.last_name
+  - public__customer.store_id
+  - public__customer.uuid
+- id: CON-025
+  kind: CON
+  category: not null
+  statement: 'silver_public.film: film_id, fulltext, language_id, last_update, rental_duration, rental_rate, replacement_cost,
+    title never NULL.'
+  implemented:
+  - NOT NULL columns of public.film
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__film: not_null'
+  columns:
+  - public__film.film_id
+  - public__film.fulltext
+  - public__film.language_id
+  - public__film.last_update
+  - public__film.rental_duration
+  - public__film.rental_rate
+  - public__film.replacement_cost
+  - public__film.title
+- id: CON-026
+  kind: CON
+  category: not null
+  statement: 'silver_public.film_actor: actor_id, film_id, last_update never NULL.'
+  implemented:
+  - NOT NULL columns of public.film_actor
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__film_actor: not_null'
+  columns:
+  - public__film_actor.actor_id
+  - public__film_actor.film_id
+  - public__film_actor.last_update
+- id: CON-027
+  kind: CON
+  category: not null
+  statement: 'silver_public.film_category: category_id, film_id, last_update never NULL.'
+  implemented:
+  - NOT NULL columns of public.film_category
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__film_category: not_null'
+  columns:
+  - public__film_category.category_id
+  - public__film_category.film_id
+  - public__film_category.last_update
+- id: CON-028
+  kind: CON
+  category: not null
+  statement: 'silver_public.film_embedding: embedding, film_id, last_update never NULL.'
+  implemented:
+  - NOT NULL columns of public.film_embedding
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__film_embedding: not_null'
+  columns:
+  - public__film_embedding.embedding
+  - public__film_embedding.film_id
+  - public__film_embedding.last_update
+- id: CON-029
+  kind: CON
+  category: not null
+  statement: 'silver_public.inventory: film_id, inventory_id, last_update, store_id never NULL.'
+  implemented:
+  - NOT NULL columns of public.inventory
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__inventory: not_null'
+  columns:
+  - public__inventory.film_id
+  - public__inventory.inventory_id
+  - public__inventory.last_update
+  - public__inventory.store_id
+- id: CON-030
+  kind: CON
+  category: not null
+  statement: 'silver_public.language: language_id, last_update, name never NULL.'
+  implemented:
+  - NOT NULL columns of public.language
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__language: not_null'
+  columns:
+  - public__language.language_id
+  - public__language.last_update
+  - public__language.name
+- id: CON-031
+  kind: CON
+  category: not null
+  statement: 'silver_public.payment: amount, customer_id, payment_date, payment_id, rental_id, staff_id, uuid never NULL.'
+  implemented:
+  - NOT NULL columns of public.payment
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__payment: not_null'
+  columns:
+  - public__payment.amount
+  - public__payment.customer_id
+  - public__payment.payment_date
+  - public__payment.payment_id
+  - public__payment.rental_id
+  - public__payment.staff_id
+  - public__payment.uuid
+- id: CON-032
+  kind: CON
+  category: not null
+  statement: 'silver_public.rental: customer_id, inventory_id, last_update, rental_date, rental_id, staff_id, uuid never NULL.'
+  implemented:
+  - NOT NULL columns of public.rental
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__rental: not_null'
+  columns:
+  - public__rental.customer_id
+  - public__rental.inventory_id
+  - public__rental.last_update
+  - public__rental.rental_date
+  - public__rental.rental_id
+  - public__rental.staff_id
+  - public__rental.uuid
+- id: CON-033
+  kind: CON
+  category: not null
+  statement: 'silver_public.staff: active, address_id, first_name, last_name, last_update, staff_id, store_id, username never
+    NULL.'
+  implemented:
+  - NOT NULL columns of public.staff
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__staff: not_null'
+  columns:
+  - public__staff.active
+  - public__staff.address_id
+  - public__staff.first_name
+  - public__staff.last_name
+  - public__staff.last_update
+  - public__staff.staff_id
+  - public__staff.store_id
+  - public__staff.username
+- id: CON-034
+  kind: CON
+  category: not null
+  statement: 'silver_public.store: address_id, last_update, manager_staff_id, store_id never NULL.'
+  implemented:
+  - NOT NULL columns of public.store
+  evidence: the source column is NOT NULL
+  checked_by:
+  - 'public__store: not_null'
+  columns:
+  - public__store.address_id
+  - public__store.last_update
+  - public__store.manager_staff_id
+  - public__store.store_id
+- id: CON-035
+  kind: CON
+  category: primary key
+  statement: silver_public.actor has one row per actor_id.
+  implemented:
+  - source primary key of public.actor
+  evidence: the source's primary key
+  checked_by:
+  - 'public__actor: unique'
+  columns:
+  - public__actor.actor_id
+- id: CON-036
+  kind: CON
+  category: primary key
+  statement: silver_public.address has one row per address_id.
+  implemented:
+  - source primary key of public.address
+  evidence: the source's primary key
+  checked_by:
+  - 'public__address: unique'
+  columns:
+  - public__address.address_id
+- id: CON-037
+  kind: CON
+  category: primary key
+  statement: silver_public.category has one row per category_id.
+  implemented:
+  - source primary key of public.category
+  evidence: the source's primary key
+  checked_by:
+  - 'public__category: unique'
+  columns:
+  - public__category.category_id
+- id: CON-038
+  kind: CON
+  category: primary key
+  statement: silver_public.city has one row per city_id.
+  implemented:
+  - source primary key of public.city
+  evidence: the source's primary key
+  checked_by:
+  - 'public__city: unique'
+  columns:
+  - public__city.city_id
+- id: CON-039
+  kind: CON
+  category: primary key
+  statement: silver_public.country has one row per country_id.
+  implemented:
+  - source primary key of public.country
+  evidence: the source's primary key
+  checked_by:
+  - 'public__country: unique'
+  columns:
+  - public__country.country_id
+- id: CON-040
+  kind: CON
+  category: primary key
+  statement: silver_public.customer has one row per customer_id.
+  implemented:
+  - source primary key of public.customer
+  evidence: the source's primary key
+  checked_by:
+  - 'public__customer: unique'
+  columns:
+  - public__customer.customer_id
+- id: CON-041
+  kind: CON
+  category: primary key
+  statement: silver_public.film has one row per film_id.
+  implemented:
+  - source primary key of public.film
+  evidence: the source's primary key
+  checked_by:
+  - 'public__film: unique'
+  columns:
+  - public__film.film_id
+- id: CON-042
+  kind: CON
+  category: primary key
+  statement: silver_public.film_actor has one row per actor_id, film_id.
+  implemented:
+  - source primary key of public.film_actor
+  evidence: the source's primary key
+  checked_by:
+  - 'public__film_actor: unique combination (actor_id, film_id)'
+  columns:
+  - public__film_actor.actor_id
+  - public__film_actor.film_id
+- id: CON-043
+  kind: CON
+  category: primary key
+  statement: silver_public.film_category has one row per film_id, category_id.
+  implemented:
+  - source primary key of public.film_category
+  evidence: the source's primary key
+  checked_by:
+  - 'public__film_category: unique combination (film_id, category_id)'
+  columns:
+  - public__film_category.category_id
+  - public__film_category.film_id
+- id: CON-044
+  kind: CON
+  category: primary key
+  statement: silver_public.film_embedding has one row per film_id.
+  implemented:
+  - source primary key of public.film_embedding
+  evidence: the source's primary key
+  checked_by:
+  - 'public__film_embedding: unique'
+  columns:
+  - public__film_embedding.film_id
+- id: CON-045
+  kind: CON
+  category: primary key
+  statement: silver_public.inventory has one row per inventory_id.
+  implemented:
+  - source primary key of public.inventory
+  evidence: the source's primary key
+  checked_by:
+  - 'public__inventory: unique'
+  columns:
+  - public__inventory.inventory_id
+- id: CON-046
+  kind: CON
+  category: primary key
+  statement: silver_public.language has one row per language_id.
+  implemented:
+  - source primary key of public.language
+  evidence: the source's primary key
+  checked_by:
+  - 'public__language: unique'
+  columns:
+  - public__language.language_id
+- id: CON-047
+  kind: CON
+  category: primary key
+  statement: silver_public.payment has one row per payment_date, payment_id.
+  implemented:
+  - source primary key of public.payment
+  evidence: the source's primary key
+  checked_by:
+  - 'public__payment: unique combination (payment_date, payment_id)'
+  columns:
+  - public__payment.payment_date
+  - public__payment.payment_id
+- id: CON-048
+  kind: CON
+  category: primary key
+  statement: silver_public.rental has one row per rental_id.
+  implemented:
+  - source primary key of public.rental
+  evidence: the source's primary key
+  checked_by:
+  - 'public__rental: unique'
+  columns:
+  - public__rental.rental_id
+- id: CON-049
+  kind: CON
+  category: primary key
+  statement: silver_public.staff has one row per staff_id.
+  implemented:
+  - source primary key of public.staff
+  evidence: the source's primary key
+  checked_by:
+  - 'public__staff: unique'
+  columns:
+  - public__staff.staff_id
+- id: CON-050
+  kind: CON
+  category: primary key
+  statement: silver_public.store has one row per store_id.
+  implemented:
+  - source primary key of public.store
+  evidence: the source's primary key
+  checked_by:
+  - 'public__store: unique'
+  columns:
+  - public__store.store_id
+- id: CON-051
+  kind: CON
+  category: foreign key
+  statement: public__address.city_id references public__city.city_id.
+  implemented:
+  - foreign key of public.address
+  evidence: foreign key address_city_id_fkey
+  checked_by:
+  - 'public__address: relationships → public__city.city_id'
+  columns:
+  - public__address.city_id
+- id: CON-052
+  kind: CON
+  category: foreign key
+  statement: public__city.country_id references public__country.country_id.
+  implemented:
+  - foreign key of public.city
+  evidence: foreign key city_country_id_fkey
+  checked_by:
+  - 'public__city: relationships → public__country.country_id'
+  columns:
+  - public__city.country_id
+- id: CON-053
+  kind: CON
+  category: foreign key
+  statement: public__customer.address_id references public__address.address_id.
+  implemented:
+  - foreign key of public.customer
+  evidence: foreign key customer_address_id_fkey
+  checked_by:
+  - 'public__customer: relationships → public__address.address_id'
+  columns:
+  - public__customer.address_id
+- id: CON-054
+  kind: CON
+  category: foreign key
+  statement: public__customer.store_id references public__store.store_id.
+  implemented:
+  - foreign key of public.customer
+  evidence: foreign key customer_store_id_fkey
+  checked_by:
+  - 'public__customer: relationships → public__store.store_id'
+  columns:
+  - public__customer.store_id
+- id: CON-055
+  kind: CON
+  category: foreign key
+  statement: public__film.language_id references public__language.language_id.
+  implemented:
+  - foreign key of public.film
+  evidence: foreign key film_language_id_fkey
+  checked_by:
+  - 'public__film: relationships → public__language.language_id'
+  columns:
+  - public__film.language_id
+- id: CON-056
+  kind: CON
+  category: foreign key
+  statement: public__film.original_language_id references public__language.language_id.
+  implemented:
+  - foreign key of public.film
+  evidence: foreign key film_original_language_id_fkey
+  checked_by:
+  - 'public__film: relationships → public__language.language_id'
+  columns:
+  - public__film.original_language_id
+- id: CON-057
+  kind: CON
+  category: allowed values
+  statement: public__film.rating takes only the values G, PG, PG-13, R, NC-17.
+  implemented:
+  - allowed values of public.film
+  evidence: the labels of enum type mpaa_rating
+  checked_by:
+  - 'public__film: accepted_values [''G'', ''PG'', ''PG-13'', ''R'', ''NC-17'']'
+  columns:
+  - public__film.rating
+- id: CON-058
+  kind: CON
+  category: foreign key
+  statement: public__film_actor.actor_id references public__actor.actor_id.
+  implemented:
+  - foreign key of public.film_actor
+  evidence: foreign key film_actor_actor_id_fkey
+  checked_by:
+  - 'public__film_actor: relationships → public__actor.actor_id'
+  columns:
+  - public__film_actor.actor_id
+- id: CON-059
+  kind: CON
+  category: foreign key
+  statement: public__film_actor.film_id references public__film.film_id.
+  implemented:
+  - foreign key of public.film_actor
+  evidence: foreign key film_actor_film_id_fkey
+  checked_by:
+  - 'public__film_actor: relationships → public__film.film_id'
+  columns:
+  - public__film_actor.film_id
+- id: CON-060
+  kind: CON
+  category: foreign key
+  statement: public__film_category.category_id references public__category.category_id.
+  implemented:
+  - foreign key of public.film_category
+  evidence: foreign key film_category_category_id_fkey
+  checked_by:
+  - 'public__film_category: relationships → public__category.category_id'
+  columns:
+  - public__film_category.category_id
+- id: CON-061
+  kind: CON
+  category: foreign key
+  statement: public__film_category.film_id references public__film.film_id.
+  implemented:
+  - foreign key of public.film_category
+  evidence: foreign key film_category_film_id_fkey
+  checked_by:
+  - 'public__film_category: relationships → public__film.film_id'
+  columns:
+  - public__film_category.film_id
+- id: CON-062
+  kind: CON
+  category: foreign key
+  statement: public__film_embedding.film_id references public__film.film_id.
+  implemented:
+  - foreign key of public.film_embedding
+  evidence: foreign key film_embedding_film_id_fkey
+  checked_by:
+  - 'public__film_embedding: relationships → public__film.film_id'
+  columns:
+  - public__film_embedding.film_id
+- id: CON-063
+  kind: CON
+  category: foreign key
+  statement: public__inventory.film_id references public__film.film_id.
+  implemented:
+  - foreign key of public.inventory
+  evidence: foreign key inventory_film_id_fkey
+  checked_by:
+  - 'public__inventory: relationships → public__film.film_id'
+  columns:
+  - public__inventory.film_id
+- id: CON-064
+  kind: CON
+  category: foreign key
+  statement: public__inventory.store_id references public__store.store_id.
+  implemented:
+  - foreign key of public.inventory
+  evidence: foreign key inventory_store_id_fkey
+  checked_by:
+  - 'public__inventory: relationships → public__store.store_id'
+  columns:
+  - public__inventory.store_id
+- id: CON-065
+  kind: CON
+  category: foreign key
+  statement: public__rental.customer_id references public__customer.customer_id.
+  implemented:
+  - foreign key of public.rental
+  evidence: foreign key rental_customer_id_fkey
+  checked_by:
+  - 'public__rental: relationships → public__customer.customer_id'
+  columns:
+  - public__rental.customer_id
+- id: CON-066
+  kind: CON
+  category: foreign key
+  statement: public__rental.inventory_id references public__inventory.inventory_id.
+  implemented:
+  - foreign key of public.rental
+  evidence: foreign key rental_inventory_id_fkey
+  checked_by:
+  - 'public__rental: relationships → public__inventory.inventory_id'
+  columns:
+  - public__rental.inventory_id
+- id: CON-067
+  kind: CON
+  category: foreign key
+  statement: public__rental.staff_id references public__staff.staff_id.
+  implemented:
+  - foreign key of public.rental
+  evidence: foreign key rental_staff_id_fkey
+  checked_by:
+  - 'public__rental: relationships → public__staff.staff_id'
+  columns:
+  - public__rental.staff_id
+- id: CON-068
+  kind: CON
+  category: foreign key
+  statement: public__staff.address_id references public__address.address_id.
+  implemented:
+  - foreign key of public.staff
+  evidence: foreign key staff_address_id_fkey
+  checked_by:
+  - 'public__staff: relationships → public__address.address_id'
+  columns:
+  - public__staff.address_id
+- id: CON-069
+  kind: CON
+  category: foreign key
+  statement: public__staff.store_id references public__store.store_id.
+  implemented:
+  - foreign key of public.staff
+  evidence: foreign key staff_store_id_fkey
+  checked_by:
+  - 'public__staff: relationships → public__store.store_id'
+  columns:
+  - public__staff.store_id
+- id: CON-070
+  kind: CON
+  category: foreign key
+  statement: public__store.address_id references public__address.address_id.
+  implemented:
+  - foreign key of public.store
+  evidence: foreign key store_address_id_fkey
+  checked_by:
+  - 'public__store: relationships → public__address.address_id'
+  columns:
+  - public__store.address_id

@@ -1,0 +1,35 @@
+area: OTHER
+columns:
+- definition: ''
+  name: inventory_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: film_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: store_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: inventory
+origin: live
+page: source/data-model/other/inventory.md
+doc_id: DM-SRC-PHY
+primary_key:
+- inventory_id
+references:
+- FILM
+- STORE
+registration_status: candidate
+scope_class: business

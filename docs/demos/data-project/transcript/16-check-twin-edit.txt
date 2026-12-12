@@ -1,0 +1,6 @@
+$ sed -i "0,/  nullable: false/s//  nullable: true/" docs/estate/_model/datasets/silver.public__film.yaml
+$ ekos-lakehouse lakehouse docs check
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:48Z at ledger 8a8ae3d0b35f, ledger now 8a8ae3d0b35f; twin repo
+  twin     _model/datasets/silver.public__film.yaml: edited by hand: its hash is not the one in the manifest (regenerate, or move the change into the source)
+1 finding(s)
+(exit 1)

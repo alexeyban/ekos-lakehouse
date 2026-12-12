@@ -1,0 +1,81 @@
+name: iceberg.silver_public.store
+layer: silver
+model: public__store
+page: target/silver/tables/public__store.md
+doc_id: DM-TGT-PHY
+specification: TR-018
+description: ''
+primary_key:
+- store_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.store
+columns:
+- name: store_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-141
+    expression: store_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-142
+    expression: one row per store_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.store.store_id
+  transformation:
+  - pass-through
+- name: manager_staff_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-140
+    expression: manager_staff_id IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.store.manager_staff_id
+  transformation:
+  - pass-through
+- name: address_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-137
+    expression: address_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-138
+    expression: address_id IN (SELECT address_id FROM public__address)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.store.address_id
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-139
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.store.last_update
+  transformation:
+  - pass-through

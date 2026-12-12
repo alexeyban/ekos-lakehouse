@@ -1,0 +1,273 @@
+{
+ "eventTime": "1970-01-01T00:00:00Z",
+ "eventType": "OTHER",
+ "producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+ "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+ "run": {
+  "runId": "0807233b-f757-5543-b404-1095a4742bc8"
+ },
+ "job": {
+  "namespace": "pagila-rentals-lakehouse-ekos-demo",
+  "name": "bronze.public.customer",
+  "facets": {
+   "jobType": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
+    "processingType": "BATCH",
+    "integration": "TRINO",
+    "jobType": "QUERY"
+   },
+   "documentation": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/1-1-0/DocumentationJobFacet.json#/$defs/DocumentationJobFacet",
+    "description": "Design-time lineage: compiled by EKOS from the pipeline's code and plan (SQL parsed, the bronze mapping), not an event from a real run."
+   }
+  }
+ },
+ "inputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "pagila.public.customer"
+  }
+ ],
+ "outputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "iceberg.bronze_public.customer",
+   "facets": {
+    "schema": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/SchemaDatasetFacet.json#/$defs/SchemaDatasetFacet",
+     "fields": [
+      {
+       "name": "customer_id",
+       "type": "integer"
+      },
+      {
+       "name": "store_id",
+       "type": "integer"
+      },
+      {
+       "name": "first_name",
+       "type": "varchar"
+      },
+      {
+       "name": "last_name",
+       "type": "varchar"
+      },
+      {
+       "name": "email",
+       "type": "varchar"
+      },
+      {
+       "name": "address_id",
+       "type": "integer"
+      },
+      {
+       "name": "activebool",
+       "type": "boolean"
+      },
+      {
+       "name": "create_date",
+       "type": "date"
+      },
+      {
+       "name": "last_update",
+       "type": "timestamp(6) with time zone"
+      },
+      {
+       "name": "active",
+       "type": "integer"
+      },
+      {
+       "name": "uuid",
+       "type": "uuid"
+      }
+     ]
+    },
+    "columnLineage": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json#/$defs/ColumnLineageDatasetFacet",
+     "fields": {
+      "active": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "active",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "activebool": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "activebool",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "address_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "address_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "create_date": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "create_date",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "customer_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "customer_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "email": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "email",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "first_name": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "first_name",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "last_name": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "last_name",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "last_update": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "last_update",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "TRANSFORMATION",
+           "description": "CAST(\"last_update\" AS timestamp(6) with time zone)"
+          }
+         ]
+        }
+       ]
+      },
+      "store_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "store_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "uuid": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.customer",
+         "field": "uuid",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

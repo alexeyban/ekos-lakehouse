@@ -1,0 +1,78 @@
+name: iceberg.silver_public.actor
+layer: silver
+model: public__actor
+page: target/silver/tables/public__actor.md
+doc_id: DM-TGT-PHY
+specification: TR-003
+description: ''
+primary_key:
+- actor_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.actor
+columns:
+- name: actor_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-029
+    expression: actor_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-030
+    expression: one row per actor_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.actor.actor_id
+  transformation:
+  - pass-through
+- name: first_name
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-031
+    expression: first_name IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.actor.first_name
+  transformation:
+  - pass-through
+- name: last_name
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-032
+    expression: last_name IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.actor.last_name
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-033
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.actor.last_update
+  transformation:
+  - pass-through

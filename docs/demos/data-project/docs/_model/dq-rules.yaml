@@ -1,0 +1,1566 @@
+rules:
+- id: DQ-001
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: models and columns with a description, from the model YAML in dbt/models/silver/'
+  dimension: Completeness
+  threshold: documentation met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-002
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: each generated file against the manifest of what generate wrote (edits) and against what the
+    deployed plan generates now (staleness)'
+  dimension: Consistency
+  threshold: drift met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-003
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: each silver column''s column_lineage in the ledger (EKOS dbt analyzer) equals its bronze column;
+    masked columns excluded as computed'
+  dimension: Completeness
+  threshold: lineage met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-004
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: sqlfluff lint with the generated .sqlfluff (dialect trino, core rules)'
+  dimension: Consistency
+  threshold: lint met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-005
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: models with a key that test it unique, from the model YAML in dbt/models/silver/'
+  dimension: Completeness
+  threshold: test_coverage.keys met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-006
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: NOT NULL and key columns with a not_null test, from the model YAML in dbt/models/silver/'
+  dimension: Completeness
+  threshold: test_coverage.not_null met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-007
+  dataset: pipeline
+  layer: code
+  column: ''
+  expression: 'lakehouse check: single-column foreign keys to planned tables with a relationships test, from the model YAML
+    in dbt/models/silver/'
+  dimension: Completeness
+  threshold: test_coverage.relationships met as lakehouse check decides
+  severity: Medium
+  kind: technical
+  business_rules: []
+  last_result: pass
+- id: DQ-008
+  dataset: public.actor
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-009
+  dataset: public.address
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-010
+  dataset: public.category
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-011
+  dataset: public.city
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-012
+  dataset: public.country
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-013
+  dataset: public.customer
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-014
+  dataset: public.film
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-015
+  dataset: public.film_actor
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-016
+  dataset: public.film_category
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-017
+  dataset: public.film_embedding
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-018
+  dataset: public.inventory
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-019
+  dataset: public.language
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-020
+  dataset: public.payment
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-021
+  dataset: public.rental
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-022
+  dataset: public.staff
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-023
+  dataset: public.store
+  layer: source → bronze
+  column: ''
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+  threshold: 0 divergences in every tier; the planted control detected
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: green
+- id: DQ-024
+  dataset: gold__rentals_by_customer_month
+  layer: gold
+  column: ''
+  expression: singular test dbt/tests/gold/gold__rentals_by_customer_month__rentals_reconciles.sql
+  dimension: Validity
+  threshold: 100 % (no row returned)
+  severity: Critical
+  kind: business
+  business_rules: []
+  last_result: null
+- id: DQ-025
+  dataset: gold__revenue_by_customer_month
+  layer: gold
+  column: ''
+  expression: singular test dbt/tests/gold/gold__revenue_by_customer_month__payments_reconciles.sql
+  dimension: Validity
+  threshold: 100 % (no row returned)
+  severity: Critical
+  kind: business
+  business_rules: []
+  last_result: null
+- id: DQ-026
+  dataset: gold__revenue_by_customer_month
+  layer: gold
+  column: ''
+  expression: singular test dbt/tests/gold/gold__revenue_by_customer_month__revenue_reconciles.sql
+  dimension: Validity
+  threshold: 100 % (no row returned)
+  severity: Critical
+  kind: business
+  business_rules: []
+  last_result: null
+- id: DQ-027
+  dataset: gold__rentals_by_customer_month
+  layer: gold
+  column: ''
+  expression: one row per (customer, month)
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-028
+  dataset: gold__revenue_by_customer_month
+  layer: gold
+  column: ''
+  expression: one row per (customer, month)
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-029
+  dataset: public__actor
+  layer: silver
+  column: actor_id
+  expression: actor_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-030
+  dataset: public__actor
+  layer: silver
+  column: actor_id
+  expression: one row per actor_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-031
+  dataset: public__actor
+  layer: silver
+  column: first_name
+  expression: first_name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-032
+  dataset: public__actor
+  layer: silver
+  column: last_name
+  expression: last_name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-033
+  dataset: public__actor
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-034
+  dataset: public__address
+  layer: silver
+  column: address
+  expression: address IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-035
+  dataset: public__address
+  layer: silver
+  column: address_id
+  expression: address_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-036
+  dataset: public__address
+  layer: silver
+  column: address_id
+  expression: one row per address_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-037
+  dataset: public__address
+  layer: silver
+  column: city_id
+  expression: city_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-038
+  dataset: public__address
+  layer: silver
+  column: city_id
+  expression: city_id IN (SELECT city_id FROM public__city)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-039
+  dataset: public__address
+  layer: silver
+  column: district
+  expression: district IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-040
+  dataset: public__address
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-041
+  dataset: public__address
+  layer: silver
+  column: phone
+  expression: phone IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-042
+  dataset: public__category
+  layer: silver
+  column: category_id
+  expression: category_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-043
+  dataset: public__category
+  layer: silver
+  column: category_id
+  expression: one row per category_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-044
+  dataset: public__category
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-045
+  dataset: public__category
+  layer: silver
+  column: name
+  expression: name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-046
+  dataset: public__city
+  layer: silver
+  column: city
+  expression: city IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-047
+  dataset: public__city
+  layer: silver
+  column: city_id
+  expression: city_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-048
+  dataset: public__city
+  layer: silver
+  column: city_id
+  expression: one row per city_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-049
+  dataset: public__city
+  layer: silver
+  column: country_id
+  expression: country_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-050
+  dataset: public__city
+  layer: silver
+  column: country_id
+  expression: country_id IN (SELECT country_id FROM public__country)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-051
+  dataset: public__city
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-052
+  dataset: public__country
+  layer: silver
+  column: country
+  expression: country IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-053
+  dataset: public__country
+  layer: silver
+  column: country_id
+  expression: country_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-054
+  dataset: public__country
+  layer: silver
+  column: country_id
+  expression: one row per country_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-055
+  dataset: public__country
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-056
+  dataset: public__customer
+  layer: silver
+  column: activebool
+  expression: activebool IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-057
+  dataset: public__customer
+  layer: silver
+  column: address_id
+  expression: address_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-058
+  dataset: public__customer
+  layer: silver
+  column: address_id
+  expression: address_id IN (SELECT address_id FROM public__address)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-059
+  dataset: public__customer
+  layer: silver
+  column: create_date
+  expression: create_date IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-060
+  dataset: public__customer
+  layer: silver
+  column: customer_id
+  expression: customer_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-061
+  dataset: public__customer
+  layer: silver
+  column: customer_id
+  expression: one row per customer_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-062
+  dataset: public__customer
+  layer: silver
+  column: first_name
+  expression: first_name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-063
+  dataset: public__customer
+  layer: silver
+  column: last_name
+  expression: last_name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-064
+  dataset: public__customer
+  layer: silver
+  column: store_id
+  expression: store_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-065
+  dataset: public__customer
+  layer: silver
+  column: store_id
+  expression: store_id IN (SELECT store_id FROM public__store)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-066
+  dataset: public__customer
+  layer: silver
+  column: uuid
+  expression: uuid IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-067
+  dataset: public__film
+  layer: silver
+  column: film_id
+  expression: film_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-068
+  dataset: public__film
+  layer: silver
+  column: film_id
+  expression: one row per film_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-069
+  dataset: public__film
+  layer: silver
+  column: fulltext
+  expression: fulltext IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-070
+  dataset: public__film
+  layer: silver
+  column: language_id
+  expression: language_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-071
+  dataset: public__film
+  layer: silver
+  column: language_id
+  expression: language_id IN (SELECT language_id FROM public__language)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-072
+  dataset: public__film
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-073
+  dataset: public__film
+  layer: silver
+  column: original_language_id
+  expression: original_language_id IN (SELECT language_id FROM public__language)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-074
+  dataset: public__film
+  layer: silver
+  column: rating
+  expression: rating IN ('G', 'PG', 'PG-13', 'R', 'NC-17')
+  dimension: Validity
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-075
+  dataset: public__film
+  layer: silver
+  column: rental_duration
+  expression: rental_duration IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-076
+  dataset: public__film
+  layer: silver
+  column: rental_rate
+  expression: rental_rate IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-077
+  dataset: public__film
+  layer: silver
+  column: replacement_cost
+  expression: replacement_cost IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-078
+  dataset: public__film
+  layer: silver
+  column: title
+  expression: title IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-079
+  dataset: public__film_actor
+  layer: silver
+  column: ''
+  expression: one row per (actor_id, film_id)
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-080
+  dataset: public__film_actor
+  layer: silver
+  column: actor_id
+  expression: actor_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-081
+  dataset: public__film_actor
+  layer: silver
+  column: actor_id
+  expression: actor_id IN (SELECT actor_id FROM public__actor)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-082
+  dataset: public__film_actor
+  layer: silver
+  column: film_id
+  expression: film_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-083
+  dataset: public__film_actor
+  layer: silver
+  column: film_id
+  expression: film_id IN (SELECT film_id FROM public__film)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-084
+  dataset: public__film_actor
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-085
+  dataset: public__film_category
+  layer: silver
+  column: ''
+  expression: one row per (film_id, category_id)
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-086
+  dataset: public__film_category
+  layer: silver
+  column: category_id
+  expression: category_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-087
+  dataset: public__film_category
+  layer: silver
+  column: category_id
+  expression: category_id IN (SELECT category_id FROM public__category)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-088
+  dataset: public__film_category
+  layer: silver
+  column: film_id
+  expression: film_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-089
+  dataset: public__film_category
+  layer: silver
+  column: film_id
+  expression: film_id IN (SELECT film_id FROM public__film)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-090
+  dataset: public__film_category
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-091
+  dataset: public__film_embedding
+  layer: silver
+  column: embedding
+  expression: embedding IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-092
+  dataset: public__film_embedding
+  layer: silver
+  column: film_id
+  expression: film_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-093
+  dataset: public__film_embedding
+  layer: silver
+  column: film_id
+  expression: film_id IN (SELECT film_id FROM public__film)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-094
+  dataset: public__film_embedding
+  layer: silver
+  column: film_id
+  expression: one row per film_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-095
+  dataset: public__film_embedding
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-096
+  dataset: public__inventory
+  layer: silver
+  column: film_id
+  expression: film_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-097
+  dataset: public__inventory
+  layer: silver
+  column: film_id
+  expression: film_id IN (SELECT film_id FROM public__film)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-098
+  dataset: public__inventory
+  layer: silver
+  column: inventory_id
+  expression: inventory_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-099
+  dataset: public__inventory
+  layer: silver
+  column: inventory_id
+  expression: one row per inventory_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-100
+  dataset: public__inventory
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-101
+  dataset: public__inventory
+  layer: silver
+  column: store_id
+  expression: store_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-102
+  dataset: public__inventory
+  layer: silver
+  column: store_id
+  expression: store_id IN (SELECT store_id FROM public__store)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-103
+  dataset: public__language
+  layer: silver
+  column: language_id
+  expression: language_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-104
+  dataset: public__language
+  layer: silver
+  column: language_id
+  expression: one row per language_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-105
+  dataset: public__language
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-106
+  dataset: public__language
+  layer: silver
+  column: name
+  expression: name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-107
+  dataset: public__payment
+  layer: silver
+  column: ''
+  expression: one row per (payment_date, payment_id)
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-108
+  dataset: public__payment
+  layer: silver
+  column: amount
+  expression: amount IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-109
+  dataset: public__payment
+  layer: silver
+  column: customer_id
+  expression: customer_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-110
+  dataset: public__payment
+  layer: silver
+  column: payment_date
+  expression: payment_date IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-111
+  dataset: public__payment
+  layer: silver
+  column: payment_id
+  expression: payment_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-112
+  dataset: public__payment
+  layer: silver
+  column: rental_id
+  expression: rental_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-113
+  dataset: public__payment
+  layer: silver
+  column: staff_id
+  expression: staff_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-114
+  dataset: public__payment
+  layer: silver
+  column: uuid
+  expression: uuid IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-115
+  dataset: public__rental
+  layer: silver
+  column: customer_id
+  expression: customer_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-116
+  dataset: public__rental
+  layer: silver
+  column: customer_id
+  expression: customer_id IN (SELECT customer_id FROM public__customer)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-117
+  dataset: public__rental
+  layer: silver
+  column: inventory_id
+  expression: inventory_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-118
+  dataset: public__rental
+  layer: silver
+  column: inventory_id
+  expression: inventory_id IN (SELECT inventory_id FROM public__inventory)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-119
+  dataset: public__rental
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-120
+  dataset: public__rental
+  layer: silver
+  column: rental_date
+  expression: rental_date IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-121
+  dataset: public__rental
+  layer: silver
+  column: rental_id
+  expression: rental_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-122
+  dataset: public__rental
+  layer: silver
+  column: rental_id
+  expression: one row per rental_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-123
+  dataset: public__rental
+  layer: silver
+  column: staff_id
+  expression: staff_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-124
+  dataset: public__rental
+  layer: silver
+  column: staff_id
+  expression: staff_id IN (SELECT staff_id FROM public__staff)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-125
+  dataset: public__rental
+  layer: silver
+  column: uuid
+  expression: uuid IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-126
+  dataset: public__staff
+  layer: silver
+  column: active
+  expression: active IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-127
+  dataset: public__staff
+  layer: silver
+  column: address_id
+  expression: address_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-128
+  dataset: public__staff
+  layer: silver
+  column: address_id
+  expression: address_id IN (SELECT address_id FROM public__address)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-129
+  dataset: public__staff
+  layer: silver
+  column: first_name
+  expression: first_name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-130
+  dataset: public__staff
+  layer: silver
+  column: last_name
+  expression: last_name IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-131
+  dataset: public__staff
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-132
+  dataset: public__staff
+  layer: silver
+  column: staff_id
+  expression: staff_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-133
+  dataset: public__staff
+  layer: silver
+  column: staff_id
+  expression: one row per staff_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-134
+  dataset: public__staff
+  layer: silver
+  column: store_id
+  expression: store_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-135
+  dataset: public__staff
+  layer: silver
+  column: store_id
+  expression: store_id IN (SELECT store_id FROM public__store)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-136
+  dataset: public__staff
+  layer: silver
+  column: username
+  expression: username IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-137
+  dataset: public__store
+  layer: silver
+  column: address_id
+  expression: address_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-138
+  dataset: public__store
+  layer: silver
+  column: address_id
+  expression: address_id IN (SELECT address_id FROM public__address)
+  dimension: Consistency
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-139
+  dataset: public__store
+  layer: silver
+  column: last_update
+  expression: last_update IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-140
+  dataset: public__store
+  layer: silver
+  column: manager_staff_id
+  expression: manager_staff_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-141
+  dataset: public__store
+  layer: silver
+  column: store_id
+  expression: store_id IS NOT NULL
+  dimension: Completeness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null
+- id: DQ-142
+  dataset: public__store
+  layer: silver
+  column: store_id
+  expression: one row per store_id
+  dimension: Uniqueness
+  threshold: 100 % (no failing row)
+  severity: Critical
+  kind: technical
+  business_rules: []
+  last_result: null

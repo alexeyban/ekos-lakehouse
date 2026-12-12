@@ -1,0 +1,187 @@
+name: iceberg.bronze_public.film
+layer: bronze
+page: source/tables/public.film.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- film_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-014
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.film
+columns:
+- name: film_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.film_id
+- name: title
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.title
+- name: description
+  type: varchar
+  source_type: text
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.description
+- name: release_year
+  type: integer
+  source_type: year
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.release_year
+- name: language_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.language_id
+- name: original_language_id
+  type: integer
+  source_type: integer
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.original_language_id
+- name: rental_duration
+  type: integer
+  source_type: smallint
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: widening
+  rules: []
+  inputs:
+  - pagila.public.film.rental_duration
+- name: rental_rate
+  type: decimal(4,2)
+  source_type: numeric(4,2)
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.rental_rate
+- name: length
+  type: integer
+  source_type: smallint
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: widening
+  rules: []
+  inputs:
+  - pagila.public.film.length
+- name: replacement_cost
+  type: decimal(5,2)
+  source_type: numeric(5,2)
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.replacement_cost
+- name: rating
+  type: varchar
+  source_type: mpaa_rating
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain:
+  - G
+  - PG
+  - PG-13
+  - R
+  - NC-17
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.rating
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.last_update
+- name: special_features
+  type: array(varchar)
+  source_type: text[]
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.special_features
+- name: fulltext
+  type: varchar
+  source_type: tsvector
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: as_text
+  rules: []
+  inputs:
+  - pagila.public.film.fulltext
+- name: length_hours
+  type: decimal(4,2)
+  source_type: numeric(4,2)
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film.length_hours

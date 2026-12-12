@@ -1,0 +1,63 @@
+name: iceberg.silver_public.country
+layer: silver
+model: public__country
+page: target/silver/tables/public__country.md
+doc_id: DM-TGT-PHY
+specification: TR-007
+description: ''
+primary_key:
+- country_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.country
+columns:
+- name: country_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-053
+    expression: country_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-054
+    expression: one row per country_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.country.country_id
+  transformation:
+  - pass-through
+- name: country
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-052
+    expression: country IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.country.country
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-055
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.country.last_update
+  transformation:
+  - pass-through

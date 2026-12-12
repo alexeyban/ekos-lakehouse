@@ -1,0 +1,20 @@
+ok    trino    http://127.0.0.1:58080/v1/info  version 483
+ok    polaris  http://127.0.0.1:58182/q/health  UP
+ok    s3       http://127.0.0.1:58333  answers (HTTP 403)
+--    dagster  -  set `dagster-url` in [extensions.lakehouse]
+ok    source   127.0.0.1:55433  accepts connections
+ok    columns  pagila via catalog pagila  the connector exposes all 94 columns of 16 tables
+ok    engine   postgres  
+source pagila (engine postgres, capability list v1), conformance run f257cfd568c3
+  catalog          provided  
+  read_only_proof  provided  
+  declared_keys    provided  
+  descriptions     provided  
+  value_lists      partial   enum types; `CHECK (c IN (…))` lists are not read — no value test generated; literal coverage is the evidence
+  routines         provided  
+  column_identity  provided  
+  usage_stats      provided  
+  profiling        provided  
+  reconcile        provided
+ok    role     pagila_reader  the source refuses this role's writes
+ok    iceberg  iceberg  the catalog answers (2 namespaces)

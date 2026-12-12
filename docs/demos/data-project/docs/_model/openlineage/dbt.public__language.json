@@ -1,0 +1,113 @@
+{
+ "eventTime": "1970-01-01T00:00:00Z",
+ "eventType": "OTHER",
+ "producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+ "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+ "run": {
+  "runId": "94dd1de4-056b-5cf1-913e-a3e1d9ebd561"
+ },
+ "job": {
+  "namespace": "pagila-rentals-lakehouse-ekos-demo",
+  "name": "dbt.public__language",
+  "facets": {
+   "jobType": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
+    "processingType": "BATCH",
+    "integration": "DBT",
+    "jobType": "MODEL"
+   },
+   "documentation": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/1-1-0/DocumentationJobFacet.json#/$defs/DocumentationJobFacet",
+    "description": "Design-time lineage: compiled by EKOS from the pipeline's code and plan (SQL parsed, the bronze mapping), not an event from a real run."
+   }
+  }
+ },
+ "inputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "iceberg.bronze_public.language"
+  }
+ ],
+ "outputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "iceberg.silver_public.language",
+   "facets": {
+    "schema": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/SchemaDatasetFacet.json#/$defs/SchemaDatasetFacet",
+     "fields": [
+      {
+       "name": "language_id",
+       "type": "integer"
+      },
+      {
+       "name": "name",
+       "type": "varchar"
+      },
+      {
+       "name": "last_update",
+       "type": "timestamp(6) with time zone"
+      }
+     ]
+    },
+    "columnLineage": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json#/$defs/ColumnLineageDatasetFacet",
+     "fields": {
+      "language_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "iceberg.bronze_public.language",
+         "field": "language_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "last_update": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "iceberg.bronze_public.language",
+         "field": "last_update",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "name": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "iceberg.bronze_public.language",
+         "field": "name",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

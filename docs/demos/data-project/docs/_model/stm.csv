@@ -1,0 +1,197 @@
+layer_pair,target,target_type,source,expression,kind,rules
+source-bronze,iceberg.bronze_public.actor.actor_id,integer,pagila.public.actor.actor_id,"""actor_id""",mapped,CON-003
+source-bronze,iceberg.bronze_public.actor.first_name,varchar,pagila.public.actor.first_name,"""first_name""",mapped,CON-003
+source-bronze,iceberg.bronze_public.actor.last_name,varchar,pagila.public.actor.last_name,"""last_name""",mapped,CON-003
+source-bronze,iceberg.bronze_public.actor.last_update,timestamp(6) with time zone,pagila.public.actor.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-003
+source-bronze,iceberg.bronze_public.address.address_id,integer,pagila.public.address.address_id,"""address_id""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.address,varchar,pagila.public.address.address,"""address""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.address2,varchar,pagila.public.address.address2,"""address2""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.district,varchar,pagila.public.address.district,"""district""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.city_id,integer,pagila.public.address.city_id,"""city_id""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.postal_code,varchar,pagila.public.address.postal_code,"""postal_code""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.phone,varchar,pagila.public.address.phone,"""phone""",mapped,CON-004
+source-bronze,iceberg.bronze_public.address.last_update,timestamp(6) with time zone,pagila.public.address.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-004
+source-bronze,iceberg.bronze_public.category.category_id,integer,pagila.public.category.category_id,"""category_id""",mapped,CON-005
+source-bronze,iceberg.bronze_public.category.name,varchar,pagila.public.category.name,"""name""",mapped,CON-005
+source-bronze,iceberg.bronze_public.category.last_update,timestamp(6) with time zone,pagila.public.category.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-005
+source-bronze,iceberg.bronze_public.city.city_id,integer,pagila.public.city.city_id,"""city_id""",mapped,CON-006
+source-bronze,iceberg.bronze_public.city.city,varchar,pagila.public.city.city,"""city""",mapped,CON-006
+source-bronze,iceberg.bronze_public.city.country_id,integer,pagila.public.city.country_id,"""country_id""",mapped,CON-006
+source-bronze,iceberg.bronze_public.city.last_update,timestamp(6) with time zone,pagila.public.city.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-006
+source-bronze,iceberg.bronze_public.country.country_id,integer,pagila.public.country.country_id,"""country_id""",mapped,CON-007
+source-bronze,iceberg.bronze_public.country.country,varchar,pagila.public.country.country,"""country""",mapped,CON-007
+source-bronze,iceberg.bronze_public.country.last_update,timestamp(6) with time zone,pagila.public.country.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-007
+source-bronze,iceberg.bronze_public.customer.customer_id,integer,pagila.public.customer.customer_id,"""customer_id""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.store_id,integer,pagila.public.customer.store_id,"""store_id""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.first_name,varchar,pagila.public.customer.first_name,"""first_name""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.last_name,varchar,pagila.public.customer.last_name,"""last_name""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.email,varchar,pagila.public.customer.email,"""email""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.address_id,integer,pagila.public.customer.address_id,"""address_id""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.activebool,boolean,pagila.public.customer.activebool,"""activebool""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.create_date,date,pagila.public.customer.create_date,"""create_date""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.last_update,timestamp(6) with time zone,pagila.public.customer.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.active,integer,pagila.public.customer.active,"""active""",mapped,CON-008
+source-bronze,iceberg.bronze_public.customer.uuid,uuid,pagila.public.customer.uuid,"""uuid""",mapped,CON-008
+source-bronze,iceberg.bronze_public.film.film_id,integer,pagila.public.film.film_id,"""film_id""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.title,varchar,pagila.public.film.title,"""title""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.description,varchar,pagila.public.film.description,"""description""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.release_year,integer,pagila.public.film.release_year,"CAST(""release_year"" AS integer)",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.language_id,integer,pagila.public.film.language_id,"""language_id""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.original_language_id,integer,pagila.public.film.original_language_id,"""original_language_id""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.rental_duration,integer,pagila.public.film.rental_duration,"CAST(""rental_duration"" AS integer)",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.rental_rate,"decimal(4,2)",pagila.public.film.rental_rate,"""rental_rate""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.length,integer,pagila.public.film.length,"CAST(""length"" AS integer)",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.replacement_cost,"decimal(5,2)",pagila.public.film.replacement_cost,"""replacement_cost""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.rating,varchar,pagila.public.film.rating,"""rating""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.last_update,timestamp(6) with time zone,pagila.public.film.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.special_features,array(varchar),pagila.public.film.special_features,"CAST(""special_features"" AS array(varchar))",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.fulltext,varchar,pagila.public.film.fulltext,"""fulltext""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film.length_hours,"decimal(4,2)",pagila.public.film.length_hours,"""length_hours""",mapped,CON-009
+source-bronze,iceberg.bronze_public.film_actor.actor_id,integer,pagila.public.film_actor.actor_id,"""actor_id""",mapped,CON-010
+source-bronze,iceberg.bronze_public.film_actor.film_id,integer,pagila.public.film_actor.film_id,"""film_id""",mapped,CON-010
+source-bronze,iceberg.bronze_public.film_actor.last_update,timestamp(6) with time zone,pagila.public.film_actor.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-010
+source-bronze,iceberg.bronze_public.film_category.film_id,integer,pagila.public.film_category.film_id,"""film_id""",mapped,CON-011
+source-bronze,iceberg.bronze_public.film_category.category_id,integer,pagila.public.film_category.category_id,"""category_id""",mapped,CON-011
+source-bronze,iceberg.bronze_public.film_category.last_update,timestamp(6) with time zone,pagila.public.film_category.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-011
+source-bronze,iceberg.bronze_public.film_embedding.film_id,integer,pagila.public.film_embedding.film_id,"""film_id""",mapped,CON-012
+source-bronze,iceberg.bronze_public.film_embedding.embedding,array(real),pagila.public.film_embedding.embedding,"""embedding""",mapped,CON-012
+source-bronze,iceberg.bronze_public.film_embedding.last_update,timestamp(6) with time zone,pagila.public.film_embedding.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-012
+source-bronze,iceberg.bronze_public.inventory.inventory_id,integer,pagila.public.inventory.inventory_id,"""inventory_id""",mapped,CON-013
+source-bronze,iceberg.bronze_public.inventory.film_id,integer,pagila.public.inventory.film_id,"""film_id""",mapped,CON-013
+source-bronze,iceberg.bronze_public.inventory.store_id,integer,pagila.public.inventory.store_id,"""store_id""",mapped,CON-013
+source-bronze,iceberg.bronze_public.inventory.last_update,timestamp(6) with time zone,pagila.public.inventory.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-013
+source-bronze,iceberg.bronze_public.language.language_id,integer,pagila.public.language.language_id,"""language_id""",mapped,CON-014
+source-bronze,iceberg.bronze_public.language.name,varchar,pagila.public.language.name,"""name""",mapped,CON-014
+source-bronze,iceberg.bronze_public.language.last_update,timestamp(6) with time zone,pagila.public.language.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-014
+source-bronze,iceberg.bronze_public.payment.payment_id,integer,pagila.public.payment.payment_id,"""payment_id""",mapped,CON-015
+source-bronze,iceberg.bronze_public.payment.customer_id,integer,pagila.public.payment.customer_id,"""customer_id""",mapped,CON-015
+source-bronze,iceberg.bronze_public.payment.staff_id,integer,pagila.public.payment.staff_id,"""staff_id""",mapped,CON-015
+source-bronze,iceberg.bronze_public.payment.rental_id,integer,pagila.public.payment.rental_id,"""rental_id""",mapped,CON-015
+source-bronze,iceberg.bronze_public.payment.amount,"decimal(5,2)",pagila.public.payment.amount,"""amount""",mapped,CON-015
+source-bronze,iceberg.bronze_public.payment.payment_date,timestamp(6) with time zone,pagila.public.payment.payment_date,"CAST(""payment_date"" AS timestamp(6) with time zone)",mapped,CON-015
+source-bronze,iceberg.bronze_public.payment.uuid,uuid,pagila.public.payment.uuid,"""uuid""",mapped,CON-015
+source-bronze,iceberg.bronze_public.rental.rental_id,integer,pagila.public.rental.rental_id,"""rental_id""",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.rental_date,timestamp(6) with time zone,pagila.public.rental.rental_date,"CAST(""rental_date"" AS timestamp(6) with time zone)",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.inventory_id,integer,pagila.public.rental.inventory_id,"""inventory_id""",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.customer_id,integer,pagila.public.rental.customer_id,"""customer_id""",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.return_date,timestamp(6) with time zone,pagila.public.rental.return_date,"CAST(""return_date"" AS timestamp(6) with time zone)",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.staff_id,integer,pagila.public.rental.staff_id,"""staff_id""",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.last_update,timestamp(6) with time zone,pagila.public.rental.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-016
+source-bronze,iceberg.bronze_public.rental.uuid,uuid,pagila.public.rental.uuid,"""uuid""",mapped,CON-016
+source-bronze,iceberg.bronze_public.staff.staff_id,integer,pagila.public.staff.staff_id,"""staff_id""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.first_name,varchar,pagila.public.staff.first_name,"""first_name""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.last_name,varchar,pagila.public.staff.last_name,"""last_name""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.address_id,integer,pagila.public.staff.address_id,"""address_id""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.email,varchar,pagila.public.staff.email,"""email""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.store_id,integer,pagila.public.staff.store_id,"""store_id""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.active,boolean,pagila.public.staff.active,"""active""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.username,varchar,pagila.public.staff.username,"""username""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.password,varchar,pagila.public.staff.password,"""password""",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.last_update,timestamp(6) with time zone,pagila.public.staff.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-017
+source-bronze,iceberg.bronze_public.staff.picture,varbinary,pagila.public.staff.picture,"""picture""",mapped,CON-017
+source-bronze,iceberg.bronze_public.store.store_id,integer,pagila.public.store.store_id,"""store_id""",mapped,CON-018
+source-bronze,iceberg.bronze_public.store.manager_staff_id,integer,pagila.public.store.manager_staff_id,"""manager_staff_id""",mapped,CON-018
+source-bronze,iceberg.bronze_public.store.address_id,integer,pagila.public.store.address_id,"""address_id""",mapped,CON-018
+source-bronze,iceberg.bronze_public.store.last_update,timestamp(6) with time zone,pagila.public.store.last_update,"CAST(""last_update"" AS timestamp(6) with time zone)",mapped,CON-018
+silver-gold,iceberg.gold.rentals_by_customer_month.customer,integer,iceberg.silver_public.customer.customer_id,"""customer"".""customer_id""",parsed,"BR-003, BR-005, CON-001"
+silver-gold,iceberg.gold.rentals_by_customer_month.customer_email,varchar,iceberg.silver_public.customer.email,"""customer"".""email""",parsed,"BR-004, BR-005"
+silver-gold,iceberg.gold.rentals_by_customer_month.month,timestamp(6) with time zone,iceberg.silver_public.rental.rental_date,"DATE_TRUNC('MONTH', ""rental"".""rental_date"")",parsed,"BR-005, BR-006, CON-001"
+silver-gold,iceberg.gold.rentals_by_customer_month.rentals,integer,iceberg.silver_public.rental.rental_id,"COUNT(""rental"".""rental_id"")",parsed,"BR-005, BR-007"
+silver-gold,iceberg.gold.revenue_by_customer_month.customer,integer,iceberg.silver_public.payment.customer_id,"""payment"".""customer_id""",parsed,"BR-008, CON-002"
+silver-gold,iceberg.gold.revenue_by_customer_month.month,timestamp(6) with time zone,iceberg.silver_public.payment.payment_date,"DATE_TRUNC('MONTH', ""payment"".""payment_date"")",parsed,"BR-009, CON-002"
+silver-gold,iceberg.gold.revenue_by_customer_month.payments,integer,iceberg.silver_public.payment.payment_id,"COUNT(""payment"".""payment_id"")",parsed,BR-010
+silver-gold,iceberg.gold.revenue_by_customer_month.revenue,"decimal(5,2)",iceberg.silver_public.payment.amount,"SUM(""payment"".""amount"")",parsed,BR-011
+bronze-silver,iceberg.silver_public.actor.actor_id,integer,iceberg.bronze_public.actor.actor_id,pass-through,parsed,"CON-019, CON-035"
+bronze-silver,iceberg.silver_public.actor.first_name,varchar,iceberg.bronze_public.actor.first_name,pass-through,parsed,CON-019
+bronze-silver,iceberg.silver_public.actor.last_name,varchar,iceberg.bronze_public.actor.last_name,pass-through,parsed,CON-019
+bronze-silver,iceberg.silver_public.actor.last_update,timestamp(6) with time zone,iceberg.bronze_public.actor.last_update,pass-through,parsed,CON-019
+bronze-silver,iceberg.silver_public.address.address_id,integer,iceberg.bronze_public.address.address_id,pass-through,parsed,"CON-020, CON-036"
+bronze-silver,iceberg.silver_public.address.address,varchar,iceberg.bronze_public.address.address,pass-through,parsed,CON-020
+bronze-silver,iceberg.silver_public.address.address2,varchar,iceberg.bronze_public.address.address2,pass-through,parsed,
+bronze-silver,iceberg.silver_public.address.district,varchar,iceberg.bronze_public.address.district,pass-through,parsed,CON-020
+bronze-silver,iceberg.silver_public.address.city_id,integer,iceberg.bronze_public.address.city_id,pass-through,parsed,"CON-020, CON-051"
+bronze-silver,iceberg.silver_public.address.postal_code,varchar,iceberg.bronze_public.address.postal_code,pass-through,parsed,
+bronze-silver,iceberg.silver_public.address.phone,varchar,iceberg.bronze_public.address.phone,pass-through,parsed,CON-020
+bronze-silver,iceberg.silver_public.address.last_update,timestamp(6) with time zone,iceberg.bronze_public.address.last_update,pass-through,parsed,CON-020
+bronze-silver,iceberg.silver_public.category.category_id,integer,iceberg.bronze_public.category.category_id,pass-through,parsed,"CON-021, CON-037"
+bronze-silver,iceberg.silver_public.category.name,varchar,iceberg.bronze_public.category.name,pass-through,parsed,CON-021
+bronze-silver,iceberg.silver_public.category.last_update,timestamp(6) with time zone,iceberg.bronze_public.category.last_update,pass-through,parsed,CON-021
+bronze-silver,iceberg.silver_public.city.city_id,integer,iceberg.bronze_public.city.city_id,pass-through,parsed,"CON-022, CON-038"
+bronze-silver,iceberg.silver_public.city.city,varchar,iceberg.bronze_public.city.city,pass-through,parsed,CON-022
+bronze-silver,iceberg.silver_public.city.country_id,integer,iceberg.bronze_public.city.country_id,pass-through,parsed,"CON-022, CON-052"
+bronze-silver,iceberg.silver_public.city.last_update,timestamp(6) with time zone,iceberg.bronze_public.city.last_update,pass-through,parsed,CON-022
+bronze-silver,iceberg.silver_public.country.country_id,integer,iceberg.bronze_public.country.country_id,pass-through,parsed,"CON-023, CON-039"
+bronze-silver,iceberg.silver_public.country.country,varchar,iceberg.bronze_public.country.country,pass-through,parsed,CON-023
+bronze-silver,iceberg.silver_public.country.last_update,timestamp(6) with time zone,iceberg.bronze_public.country.last_update,pass-through,parsed,CON-023
+bronze-silver,iceberg.silver_public.customer.customer_id,integer,iceberg.bronze_public.customer.customer_id,pass-through,parsed,"CON-024, CON-040"
+bronze-silver,iceberg.silver_public.customer.store_id,integer,iceberg.bronze_public.customer.store_id,pass-through,parsed,"CON-024, CON-054"
+bronze-silver,iceberg.silver_public.customer.first_name,varchar,iceberg.bronze_public.customer.first_name,pass-through,parsed,CON-024
+bronze-silver,iceberg.silver_public.customer.last_name,varchar,iceberg.bronze_public.customer.last_name,pass-through,parsed,CON-024
+bronze-silver,iceberg.silver_public.customer.email,varchar,iceberg.bronze_public.customer.email,pass-through,parsed,
+bronze-silver,iceberg.silver_public.customer.address_id,integer,iceberg.bronze_public.customer.address_id,pass-through,parsed,"CON-024, CON-053"
+bronze-silver,iceberg.silver_public.customer.activebool,boolean,iceberg.bronze_public.customer.activebool,pass-through,parsed,CON-024
+bronze-silver,iceberg.silver_public.customer.create_date,date,iceberg.bronze_public.customer.create_date,pass-through,parsed,CON-024
+bronze-silver,iceberg.silver_public.customer.last_update,timestamp(6) with time zone,iceberg.bronze_public.customer.last_update,pass-through,parsed,
+bronze-silver,iceberg.silver_public.customer.active,integer,iceberg.bronze_public.customer.active,pass-through,parsed,
+bronze-silver,iceberg.silver_public.customer.uuid,uuid,iceberg.bronze_public.customer.uuid,pass-through,parsed,CON-024
+bronze-silver,iceberg.silver_public.film.film_id,integer,iceberg.bronze_public.film.film_id,pass-through,parsed,"CON-025, CON-041"
+bronze-silver,iceberg.silver_public.film.title,varchar,iceberg.bronze_public.film.title,pass-through,parsed,CON-025
+bronze-silver,iceberg.silver_public.film.description,varchar,iceberg.bronze_public.film.description,pass-through,parsed,
+bronze-silver,iceberg.silver_public.film.release_year,integer,iceberg.bronze_public.film.release_year,pass-through,parsed,
+bronze-silver,iceberg.silver_public.film.language_id,integer,iceberg.bronze_public.film.language_id,pass-through,parsed,"CON-025, CON-055"
+bronze-silver,iceberg.silver_public.film.original_language_id,integer,iceberg.bronze_public.film.original_language_id,pass-through,parsed,CON-056
+bronze-silver,iceberg.silver_public.film.rental_duration,integer,iceberg.bronze_public.film.rental_duration,pass-through,parsed,CON-025
+bronze-silver,iceberg.silver_public.film.rental_rate,"decimal(4,2)",iceberg.bronze_public.film.rental_rate,pass-through,parsed,CON-025
+bronze-silver,iceberg.silver_public.film.length,integer,iceberg.bronze_public.film.length,pass-through,parsed,
+bronze-silver,iceberg.silver_public.film.replacement_cost,"decimal(5,2)",iceberg.bronze_public.film.replacement_cost,pass-through,parsed,CON-025
+bronze-silver,iceberg.silver_public.film.rating,varchar,iceberg.bronze_public.film.rating,pass-through,parsed,CON-057
+bronze-silver,iceberg.silver_public.film.last_update,timestamp(6) with time zone,iceberg.bronze_public.film.last_update,pass-through,parsed,CON-025
+bronze-silver,iceberg.silver_public.film.special_features,array(varchar),iceberg.bronze_public.film.special_features,pass-through,parsed,
+bronze-silver,iceberg.silver_public.film.fulltext,varchar,iceberg.bronze_public.film.fulltext,pass-through,parsed,CON-025
+bronze-silver,iceberg.silver_public.film.length_hours,"decimal(4,2)",iceberg.bronze_public.film.length_hours,pass-through,parsed,
+bronze-silver,iceberg.silver_public.film_actor.actor_id,integer,iceberg.bronze_public.film_actor.actor_id,pass-through,parsed,"CON-026, CON-042, CON-058"
+bronze-silver,iceberg.silver_public.film_actor.film_id,integer,iceberg.bronze_public.film_actor.film_id,pass-through,parsed,"CON-026, CON-042, CON-059"
+bronze-silver,iceberg.silver_public.film_actor.last_update,timestamp(6) with time zone,iceberg.bronze_public.film_actor.last_update,pass-through,parsed,CON-026
+bronze-silver,iceberg.silver_public.film_category.film_id,integer,iceberg.bronze_public.film_category.film_id,pass-through,parsed,"CON-027, CON-043, CON-061"
+bronze-silver,iceberg.silver_public.film_category.category_id,integer,iceberg.bronze_public.film_category.category_id,pass-through,parsed,"CON-027, CON-043, CON-060"
+bronze-silver,iceberg.silver_public.film_category.last_update,timestamp(6) with time zone,iceberg.bronze_public.film_category.last_update,pass-through,parsed,CON-027
+bronze-silver,iceberg.silver_public.film_embedding.film_id,integer,iceberg.bronze_public.film_embedding.film_id,pass-through,parsed,"CON-028, CON-044, CON-062"
+bronze-silver,iceberg.silver_public.film_embedding.embedding,array(real),iceberg.bronze_public.film_embedding.embedding,pass-through,parsed,CON-028
+bronze-silver,iceberg.silver_public.film_embedding.last_update,timestamp(6) with time zone,iceberg.bronze_public.film_embedding.last_update,pass-through,parsed,CON-028
+bronze-silver,iceberg.silver_public.inventory.inventory_id,integer,iceberg.bronze_public.inventory.inventory_id,pass-through,parsed,"CON-029, CON-045"
+bronze-silver,iceberg.silver_public.inventory.film_id,integer,iceberg.bronze_public.inventory.film_id,pass-through,parsed,"CON-029, CON-063"
+bronze-silver,iceberg.silver_public.inventory.store_id,integer,iceberg.bronze_public.inventory.store_id,pass-through,parsed,"CON-029, CON-064"
+bronze-silver,iceberg.silver_public.inventory.last_update,timestamp(6) with time zone,iceberg.bronze_public.inventory.last_update,pass-through,parsed,CON-029
+bronze-silver,iceberg.silver_public.language.language_id,integer,iceberg.bronze_public.language.language_id,pass-through,parsed,"CON-030, CON-046"
+bronze-silver,iceberg.silver_public.language.name,varchar,iceberg.bronze_public.language.name,pass-through,parsed,CON-030
+bronze-silver,iceberg.silver_public.language.last_update,timestamp(6) with time zone,iceberg.bronze_public.language.last_update,pass-through,parsed,CON-030
+bronze-silver,iceberg.silver_public.payment.payment_id,integer,iceberg.bronze_public.payment.payment_id,pass-through,parsed,"CON-031, CON-047"
+bronze-silver,iceberg.silver_public.payment.customer_id,integer,iceberg.bronze_public.payment.customer_id,pass-through,parsed,CON-031
+bronze-silver,iceberg.silver_public.payment.staff_id,integer,iceberg.bronze_public.payment.staff_id,pass-through,parsed,CON-031
+bronze-silver,iceberg.silver_public.payment.rental_id,integer,iceberg.bronze_public.payment.rental_id,pass-through,parsed,CON-031
+bronze-silver,iceberg.silver_public.payment.amount,"decimal(5,2)",iceberg.bronze_public.payment.amount,pass-through,parsed,CON-031
+bronze-silver,iceberg.silver_public.payment.payment_date,timestamp(6) with time zone,iceberg.bronze_public.payment.payment_date,pass-through,parsed,"CON-031, CON-047"
+bronze-silver,iceberg.silver_public.payment.uuid,uuid,iceberg.bronze_public.payment.uuid,pass-through,parsed,CON-031
+bronze-silver,iceberg.silver_public.rental.rental_id,integer,iceberg.bronze_public.rental.rental_id,pass-through,parsed,"CON-032, CON-048"
+bronze-silver,iceberg.silver_public.rental.rental_date,timestamp(6) with time zone,iceberg.bronze_public.rental.rental_date,pass-through,parsed,CON-032
+bronze-silver,iceberg.silver_public.rental.inventory_id,integer,iceberg.bronze_public.rental.inventory_id,pass-through,parsed,"CON-032, CON-066"
+bronze-silver,iceberg.silver_public.rental.customer_id,integer,iceberg.bronze_public.rental.customer_id,pass-through,parsed,"CON-032, CON-065"
+bronze-silver,iceberg.silver_public.rental.return_date,timestamp(6) with time zone,iceberg.bronze_public.rental.return_date,pass-through,parsed,
+bronze-silver,iceberg.silver_public.rental.staff_id,integer,iceberg.bronze_public.rental.staff_id,pass-through,parsed,"CON-032, CON-067"
+bronze-silver,iceberg.silver_public.rental.last_update,timestamp(6) with time zone,iceberg.bronze_public.rental.last_update,pass-through,parsed,CON-032
+bronze-silver,iceberg.silver_public.rental.uuid,uuid,iceberg.bronze_public.rental.uuid,pass-through,parsed,CON-032
+bronze-silver,iceberg.silver_public.staff.staff_id,integer,iceberg.bronze_public.staff.staff_id,pass-through,parsed,"CON-033, CON-049"
+bronze-silver,iceberg.silver_public.staff.first_name,varchar,iceberg.bronze_public.staff.first_name,pass-through,parsed,CON-033
+bronze-silver,iceberg.silver_public.staff.last_name,varchar,iceberg.bronze_public.staff.last_name,pass-through,parsed,CON-033
+bronze-silver,iceberg.silver_public.staff.address_id,integer,iceberg.bronze_public.staff.address_id,pass-through,parsed,"CON-033, CON-068"
+bronze-silver,iceberg.silver_public.staff.email,varchar,iceberg.bronze_public.staff.email,pass-through,parsed,
+bronze-silver,iceberg.silver_public.staff.store_id,integer,iceberg.bronze_public.staff.store_id,pass-through,parsed,"CON-033, CON-069"
+bronze-silver,iceberg.silver_public.staff.active,boolean,iceberg.bronze_public.staff.active,pass-through,parsed,CON-033
+bronze-silver,iceberg.silver_public.staff.username,varchar,iceberg.bronze_public.staff.username,pass-through,parsed,CON-033
+bronze-silver,iceberg.silver_public.staff.password,varchar,iceberg.bronze_public.staff.password,pass-through,parsed,
+bronze-silver,iceberg.silver_public.staff.last_update,timestamp(6) with time zone,iceberg.bronze_public.staff.last_update,pass-through,parsed,CON-033
+bronze-silver,iceberg.silver_public.staff.picture,varbinary,iceberg.bronze_public.staff.picture,pass-through,parsed,
+bronze-silver,iceberg.silver_public.store.store_id,integer,iceberg.bronze_public.store.store_id,pass-through,parsed,"CON-034, CON-050"
+bronze-silver,iceberg.silver_public.store.manager_staff_id,integer,iceberg.bronze_public.store.manager_staff_id,pass-through,parsed,CON-034
+bronze-silver,iceberg.silver_public.store.address_id,integer,iceberg.bronze_public.store.address_id,pass-through,parsed,"CON-034, CON-070"
+bronze-silver,iceberg.silver_public.store.last_update,timestamp(6) with time zone,iceberg.bronze_public.store.last_update,pass-through,parsed,CON-034

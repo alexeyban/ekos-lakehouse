@@ -1,0 +1,2 @@
+question about `mart`: `customer` cannot be joined to `payment` along at most 4 foreign keys from `payment` towards it; joining the other way would repeat rows of `payment`
+Error: 1 question(s) for the author, written to ~/pagila-lakehouse/pipeline/marts/revenue_by_customer_month.questions.md

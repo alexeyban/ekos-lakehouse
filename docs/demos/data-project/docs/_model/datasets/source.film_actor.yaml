@@ -1,0 +1,31 @@
+area: FILM
+columns:
+- definition: ''
+  name: actor_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: film_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: film_actor
+origin: live
+page: source/data-model/film/film_actor.md
+doc_id: DM-SRC-PHY
+primary_key:
+- actor_id
+- film_id
+references:
+- ACTOR
+- FILM
+registration_status: candidate
+scope_class: business

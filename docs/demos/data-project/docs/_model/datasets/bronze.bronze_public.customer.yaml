@@ -1,0 +1,138 @@
+name: iceberg.bronze_public.customer
+layer: bronze
+page: source/tables/public.customer.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- customer_id
+load_mode: incremental
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-013
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.customer
+columns:
+- name: customer_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.customer_id
+- name: store_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.store_id
+- name: first_name
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.first_name
+- name: last_name
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.last_name
+- name: email
+  type: varchar
+  source_type: text
+  nullable: true
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.email
+- name: address_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.address_id
+- name: activebool
+  type: boolean
+  source_type: boolean
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.activebool
+- name: create_date
+  type: date
+  source_type: date
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.create_date
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.last_update
+- name: active
+  type: integer
+  source_type: integer
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.active
+- name: uuid
+  type: uuid
+  source_type: uuid
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.customer.uuid

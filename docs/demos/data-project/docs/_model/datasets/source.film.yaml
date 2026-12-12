@@ -1,0 +1,90 @@
+area: OTHER
+columns:
+- definition: ''
+  name: film_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: title
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: description
+  nullable: true
+  primary_key: false
+  type: text
+- definition: ''
+  name: release_year
+  nullable: true
+  primary_key: false
+  type: year
+- definition: ''
+  name: language_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: original_language_id
+  nullable: true
+  primary_key: false
+  type: integer
+- definition: ''
+  name: rental_duration
+  nullable: false
+  primary_key: false
+  type: smallint
+- definition: ''
+  name: rental_rate
+  nullable: false
+  primary_key: false
+  type: numeric(4,2)
+- definition: ''
+  name: length
+  nullable: true
+  primary_key: false
+  type: smallint
+- definition: ''
+  name: replacement_cost
+  nullable: false
+  primary_key: false
+  type: numeric(5,2)
+- definition: ''
+  name: rating
+  nullable: true
+  primary_key: false
+  type: mpaa_rating
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+- definition: ''
+  name: special_features
+  nullable: true
+  primary_key: false
+  type: text[]
+- definition: ''
+  name: fulltext
+  nullable: false
+  primary_key: false
+  type: tsvector
+- definition: ''
+  name: length_hours
+  nullable: true
+  primary_key: false
+  type: numeric(4,2)
+description: ''
+layer: source
+name: film
+origin: live
+page: source/data-model/other/film.md
+doc_id: DM-SRC-PHY
+primary_key:
+- film_id
+references:
+- LANGUAGE
+- LANGUAGE
+registration_status: candidate
+scope_class: business

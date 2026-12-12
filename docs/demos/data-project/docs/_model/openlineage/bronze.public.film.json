@@ -1,0 +1,353 @@
+{
+ "eventTime": "1970-01-01T00:00:00Z",
+ "eventType": "OTHER",
+ "producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+ "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+ "run": {
+  "runId": "2b044fa7-5db7-584d-8fb2-fd348cbb7b07"
+ },
+ "job": {
+  "namespace": "pagila-rentals-lakehouse-ekos-demo",
+  "name": "bronze.public.film",
+  "facets": {
+   "jobType": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
+    "processingType": "BATCH",
+    "integration": "TRINO",
+    "jobType": "QUERY"
+   },
+   "documentation": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/1-1-0/DocumentationJobFacet.json#/$defs/DocumentationJobFacet",
+    "description": "Design-time lineage: compiled by EKOS from the pipeline's code and plan (SQL parsed, the bronze mapping), not an event from a real run."
+   }
+  }
+ },
+ "inputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "pagila.public.film"
+  }
+ ],
+ "outputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "iceberg.bronze_public.film",
+   "facets": {
+    "schema": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/SchemaDatasetFacet.json#/$defs/SchemaDatasetFacet",
+     "fields": [
+      {
+       "name": "film_id",
+       "type": "integer"
+      },
+      {
+       "name": "title",
+       "type": "varchar"
+      },
+      {
+       "name": "description",
+       "type": "varchar"
+      },
+      {
+       "name": "release_year",
+       "type": "integer"
+      },
+      {
+       "name": "language_id",
+       "type": "integer"
+      },
+      {
+       "name": "original_language_id",
+       "type": "integer"
+      },
+      {
+       "name": "rental_duration",
+       "type": "integer"
+      },
+      {
+       "name": "rental_rate",
+       "type": "decimal(4,2)"
+      },
+      {
+       "name": "length",
+       "type": "integer"
+      },
+      {
+       "name": "replacement_cost",
+       "type": "decimal(5,2)"
+      },
+      {
+       "name": "rating",
+       "type": "varchar"
+      },
+      {
+       "name": "last_update",
+       "type": "timestamp(6) with time zone"
+      },
+      {
+       "name": "special_features",
+       "type": "array(varchar)"
+      },
+      {
+       "name": "fulltext",
+       "type": "varchar"
+      },
+      {
+       "name": "length_hours",
+       "type": "decimal(4,2)"
+      }
+     ]
+    },
+    "columnLineage": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json#/$defs/ColumnLineageDatasetFacet",
+     "fields": {
+      "description": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "description",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "film_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "film_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "fulltext": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "fulltext",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "language_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "language_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "last_update": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "last_update",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "TRANSFORMATION",
+           "description": "CAST(\"last_update\" AS timestamp(6) with time zone)"
+          }
+         ]
+        }
+       ]
+      },
+      "length": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "length",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "TRANSFORMATION",
+           "description": "CAST(\"length\" AS integer)"
+          }
+         ]
+        }
+       ]
+      },
+      "length_hours": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "length_hours",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "original_language_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "original_language_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "rating": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "rating",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "release_year": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "release_year",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "TRANSFORMATION",
+           "description": "CAST(\"release_year\" AS integer)"
+          }
+         ]
+        }
+       ]
+      },
+      "rental_duration": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "rental_duration",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "TRANSFORMATION",
+           "description": "CAST(\"rental_duration\" AS integer)"
+          }
+         ]
+        }
+       ]
+      },
+      "rental_rate": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "rental_rate",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "replacement_cost": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "replacement_cost",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "special_features": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "special_features",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "TRANSFORMATION",
+           "description": "CAST(\"special_features\" AS array(varchar))"
+          }
+         ]
+        }
+       ]
+      },
+      "title": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "pagila.public.film",
+         "field": "title",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,698 @@
+[
+ {
+  "table": "gold.rentals_by_customer_month",
+  "layer": "gold",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "gold.rentals_by_customer_month",
+   "layer": "gold",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 25611,
+   "duration_ms": 472,
+   "message": null
+  }
+ },
+ {
+  "table": "gold.revenue_by_customer_month",
+  "layer": "gold",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "gold.revenue_by_customer_month",
+   "layer": "gold",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 27047,
+   "duration_ms": 427,
+   "message": null
+  }
+ },
+ {
+  "table": "public.actor",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 104 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055955,
+  "last_run": {
+   "table": "public.actor",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055955,
+   "rows": 200,
+   "duration_ms": 202,
+   "message": null
+  }
+ },
+ {
+  "table": "public.actor",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.actor",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 200,
+   "duration_ms": 590,
+   "message": null
+  }
+ },
+ {
+  "table": "public.address",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055956,
+  "last_run": {
+   "table": "public.address",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055956,
+   "rows": 1003,
+   "duration_ms": 210,
+   "message": null
+  }
+ },
+ {
+  "table": "public.address",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.address",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 1003,
+   "duration_ms": 594,
+   "message": null
+  }
+ },
+ {
+  "table": "public.category",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055956,
+  "last_run": {
+   "table": "public.category",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055956,
+   "rows": 16,
+   "duration_ms": 198,
+   "message": null
+  }
+ },
+ {
+  "table": "public.category",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.category",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 16,
+   "duration_ms": 435,
+   "message": null
+  }
+ },
+ {
+  "table": "public.city",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 103 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055956,
+  "last_run": {
+   "table": "public.city",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055956,
+   "rows": 600,
+   "duration_ms": 198,
+   "message": null
+  }
+ },
+ {
+  "table": "public.city",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.city",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 600,
+   "duration_ms": 439,
+   "message": null
+  }
+ },
+ {
+  "table": "public.country",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 98 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055961,
+  "last_run": {
+   "table": "public.country",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055961,
+   "rows": 109,
+   "duration_ms": 215,
+   "message": null
+  }
+ },
+ {
+  "table": "public.country",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.country",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 109,
+   "duration_ms": 355,
+   "message": null
+  }
+ },
+ {
+  "table": "public.customer",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 96 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055963,
+  "last_run": {
+   "table": "public.customer",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055963,
+   "rows": 86,
+   "duration_ms": 598,
+   "message": null
+  }
+ },
+ {
+  "table": "public.customer",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.customer",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 999,
+   "duration_ms": 412,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 97 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055962,
+  "last_run": {
+   "table": "public.film",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055962,
+   "rows": 1000,
+   "duration_ms": 243,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.film",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 1000,
+   "duration_ms": 355,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film_actor",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 96 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055963,
+  "last_run": {
+   "table": "public.film_actor",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055963,
+   "rows": 5462,
+   "duration_ms": 211,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film_actor",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.film_actor",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 5462,
+   "duration_ms": 324,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film_category",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 92 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055967,
+  "last_run": {
+   "table": "public.film_category",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055967,
+   "rows": 2367,
+   "duration_ms": 230,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film_category",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 46 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056013,
+  "last_run": {
+   "table": "public.film_category",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056013,
+   "rows": 2367,
+   "duration_ms": 503,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film_embedding",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 91 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055968,
+  "last_run": {
+   "table": "public.film_embedding",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055968,
+   "rows": 1000,
+   "duration_ms": 244,
+   "message": null
+  }
+ },
+ {
+  "table": "public.film_embedding",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.film_embedding",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 1000,
+   "duration_ms": 444,
+   "message": null
+  }
+ },
+ {
+  "table": "public.inventory",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 90 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055969,
+  "last_run": {
+   "table": "public.inventory",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055969,
+   "rows": 4581,
+   "duration_ms": 216,
+   "message": null
+  }
+ },
+ {
+  "table": "public.inventory",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.inventory",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 4581,
+   "duration_ms": 456,
+   "message": null
+  }
+ },
+ {
+  "table": "public.language",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 89 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055970,
+  "last_run": {
+   "table": "public.language",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055970,
+   "rows": 6,
+   "duration_ms": 198,
+   "message": null
+  }
+ },
+ {
+  "table": "public.language",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.language",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 6,
+   "duration_ms": 424,
+   "message": null
+  }
+ },
+ {
+  "table": "public.payment",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 86 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055973,
+  "last_run": {
+   "table": "public.payment",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055973,
+   "rows": 51061,
+   "duration_ms": 378,
+   "message": null
+  }
+ },
+ {
+  "table": "public.payment",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.payment",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 51061,
+   "duration_ms": 639,
+   "message": null
+  }
+ },
+ {
+  "table": "public.rental",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 84 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055975,
+  "last_run": {
+   "table": "public.rental",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055975,
+   "rows": 1,
+   "duration_ms": 817,
+   "message": null
+  }
+ },
+ {
+  "table": "public.rental",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.rental",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 51805,
+   "duration_ms": 792,
+   "message": null
+  }
+ },
+ {
+  "table": "public.staff",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 84 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055975,
+  "last_run": {
+   "table": "public.staff",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055975,
+   "rows": 1500,
+   "duration_ms": 217,
+   "message": null
+  }
+ },
+ {
+  "table": "public.staff",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.staff",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 1500,
+   "duration_ms": 354,
+   "message": null
+  }
+ },
+ {
+  "table": "public.store",
+  "layer": "bronze",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 83 s ago",
+   "reconciled green at 92a00754-d5f4-4408-9704-958dbfcad7d6"
+  ],
+  "cause": null,
+  "last_success_at": 1797055976,
+  "last_run": {
+   "table": "public.store",
+   "layer": "bronze",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797055976,
+   "rows": 500,
+   "duration_ms": 203,
+   "message": null
+  }
+ },
+ {
+  "table": "public.store",
+  "layer": "silver",
+  "state": "healthy",
+  "evidence": [
+   "last run 92a00754-d5f4-4408-9704-958dbfcad7d6 ok 45 s ago"
+  ],
+  "cause": null,
+  "last_success_at": 1797056014,
+  "last_run": {
+   "table": "public.store",
+   "layer": "silver",
+   "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+   "ok": true,
+   "at": 1797056014,
+   "rows": 500,
+   "duration_ms": 357,
+   "message": null
+  }
+ }
+]

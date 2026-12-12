@@ -1,0 +1,812 @@
+/usr/local/lib/python3.12/site-packages/click/core.py:907: SupersessionWarning: Function `job_execute_command` is superseded and its usage is discouraged. Use 'dg launch --job <job_name>' instead.
+  return callback(*args, **kwargs)
+No dagster instance configuration file (dagster.yaml) found at ~/pagila-lakehouse/.dagster. Defaulting to loading and storing all metadata with ~/pagila-lakehouse/.dagster. If this is the desired behavior, create an empty dagster.yaml file in ~/pagila-lakehouse/.dagster.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+2026-12-12 04:57:30 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - RUN_START - Started execution of run for "bronze".
+2026-12-12 04:57:30 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - ENGINE_EVENT - Executing steps using multiprocess executor: parent process (pid: 1)
+2026-12-12 04:57:30 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - lakehouse__sync - STEP_WORKER_STARTING - Launching subprocess for "lakehouse__sync".
+2026-12-12 04:57:32 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - STEP_WORKER_STARTED - Executing step "lakehouse__sync" in subprocess.
+2026-12-12 04:57:33 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:33 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:33 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - LOGS_CAPTURED - Capturing logs for process (pid: 37).
+2026-12-12 04:57:33 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - STEP_START - Started execution of step "lakehouse__sync".
+2026-12-12 04:57:34 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - lakehouse__sync - no changes: the source matches the deployed plan
+
+2026-12-12 04:57:35 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:35 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - ASSET_MATERIALIZATION - Materialized value lakehouse sync.
+2026-12-12 04:57:35 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 37 - lakehouse__sync - STEP_SUCCESS - Finished execution of step "lakehouse__sync" in 1.36s.
+2026-12-12 04:57:35 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__actor - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__actor".
+2026-12-12 04:57:35 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__address - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__address".
+2026-12-12 04:57:35 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__category - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__category".
+2026-12-12 04:57:36 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__city - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__city".
+2026-12-12 04:57:37 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - STEP_WORKER_STARTED - Executing step "bronze__public__actor" in subprocess.
+2026-12-12 04:57:37 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - STEP_WORKER_STARTED - Executing step "bronze__public__category" in subprocess.
+2026-12-12 04:57:37 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - STEP_WORKER_STARTED - Executing step "bronze__public__address" in subprocess.
+2026-12-12 04:57:37 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - STEP_WORKER_STARTED - Executing step "bronze__public__city" in subprocess.
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - LOGS_CAPTURED - Capturing logs for process (pid: 91).
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - STEP_START - Started execution of step "bronze__public__actor".
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - LOGS_CAPTURED - Capturing logs for process (pid: 92).
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - STEP_START - Started execution of step "bronze__public__address".
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - LOGS_CAPTURED - Capturing logs for process (pid: 93).
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - STEP_START - Started execution of step "bronze__public__category".
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - LOGS_CAPTURED - Capturing logs for process (pid: 95).
+2026-12-12 04:57:39 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - STEP_START - Started execution of step "bronze__public__city".
+2026-12-12 04:57:40 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__actor - green      public.actor                         control fired
+
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - ASSET_MATERIALIZATION - Materialized value bronze public__actor.
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 91 - bronze__public__actor - STEP_SUCCESS - Finished execution of step "bronze__public__actor" in 1.11s.
+2026-12-12 04:57:40 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__address - green      public.address                       control fired
+
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - ASSET_MATERIALIZATION - Materialized value bronze public__address.
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 92 - bronze__public__address - STEP_SUCCESS - Finished execution of step "bronze__public__address" in 1.25s.
+2026-12-12 04:57:40 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__category - green      public.category                      control fired
+
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - ASSET_MATERIALIZATION - Materialized value bronze public__category.
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 93 - bronze__public__category - STEP_SUCCESS - Finished execution of step "bronze__public__category" in 1.29s.
+2026-12-12 04:57:40 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__city - green      public.city                          control fired
+
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - ASSET_MATERIALIZATION - Materialized value bronze public__city.
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 95 - bronze__public__city - STEP_SUCCESS - Finished execution of step "bronze__public__city" in 1.25s.
+2026-12-12 04:57:40 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__country - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__country".
+2026-12-12 04:57:41 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__customer - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__customer".
+2026-12-12 04:57:41 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__film - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__film".
+2026-12-12 04:57:41 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__film_actor - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__film_actor".
+2026-12-12 04:57:42 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - STEP_WORKER_STARTED - Executing step "bronze__public__country" in subprocess.
+2026-12-12 04:57:42 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - STEP_WORKER_STARTED - Executing step "bronze__public__customer" in subprocess.
+2026-12-12 04:57:42 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - STEP_WORKER_STARTED - Executing step "bronze__public__film" in subprocess.
+2026-12-12 04:57:42 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - STEP_WORKER_STARTED - Executing step "bronze__public__film_actor" in subprocess.
+2026-12-12 04:57:43 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:43 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:43 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - LOGS_CAPTURED - Capturing logs for process (pid: 331).
+2026-12-12 04:57:43 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - STEP_START - Started execution of step "bronze__public__country".
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - LOGS_CAPTURED - Capturing logs for process (pid: 333).
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - STEP_START - Started execution of step "bronze__public__customer".
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - LOGS_CAPTURED - Capturing logs for process (pid: 334).
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - STEP_START - Started execution of step "bronze__public__film".
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - LOGS_CAPTURED - Capturing logs for process (pid: 335).
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - STEP_START - Started execution of step "bronze__public__film_actor".
+2026-12-12 04:57:44 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__country - green      public.country                       control fired
+
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - ASSET_MATERIALIZATION - Materialized value bronze public__country.
+2026-12-12 04:57:44 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 331 - bronze__public__country - STEP_SUCCESS - Finished execution of step "bronze__public__country" in 880ms.
+2026-12-12 04:57:45 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__film_actor - green      public.film_actor                    control fired
+
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - ASSET_MATERIALIZATION - Materialized value bronze public__film_actor.
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 335 - bronze__public__film_actor - STEP_SUCCESS - Finished execution of step "bronze__public__film_actor" in 1.13s.
+2026-12-12 04:57:45 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__film - green      public.film                          control fired, not compared: special_features (text[])
+
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - ASSET_MATERIALIZATION - Materialized value bronze public__film.
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 334 - bronze__public__film - STEP_SUCCESS - Finished execution of step "bronze__public__film" in 1.23s.
+2026-12-12 04:57:45 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__film_category - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__film_category".
+2026-12-12 04:57:46 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__customer - green      public.customer                      control fired
+
+2026-12-12 04:57:46 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:46 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - ASSET_MATERIALIZATION - Materialized value bronze public__customer.
+2026-12-12 04:57:46 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 333 - bronze__public__customer - STEP_SUCCESS - Finished execution of step "bronze__public__customer" in 1.86s.
+2026-12-12 04:57:46 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__film_embedding - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__film_embedding".
+2026-12-12 04:57:46 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__inventory - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__inventory".
+2026-12-12 04:57:46 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__language - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__language".
+2026-12-12 04:57:47 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - STEP_WORKER_STARTED - Executing step "bronze__public__film_category" in subprocess.
+2026-12-12 04:57:47 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - STEP_WORKER_STARTED - Executing step "bronze__public__film_embedding" in subprocess.
+2026-12-12 04:57:47 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - STEP_WORKER_STARTED - Executing step "bronze__public__inventory" in subprocess.
+2026-12-12 04:57:48 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - STEP_WORKER_STARTED - Executing step "bronze__public__language" in subprocess.
+2026-12-12 04:57:48 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:48 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:48 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - LOGS_CAPTURED - Capturing logs for process (pid: 559).
+2026-12-12 04:57:48 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - STEP_START - Started execution of step "bronze__public__film_category".
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - LOGS_CAPTURED - Capturing logs for process (pid: 573).
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - STEP_START - Started execution of step "bronze__public__film_embedding".
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - LOGS_CAPTURED - Capturing logs for process (pid: 574).
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - STEP_START - Started execution of step "bronze__public__inventory".
+2026-12-12 04:57:49 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__film_category - green      public.film_category                 control fired
+
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - ASSET_MATERIALIZATION - Materialized value bronze public__film_category.
+2026-12-12 04:57:49 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 559 - bronze__public__film_category - STEP_SUCCESS - Finished execution of step "bronze__public__film_category" in 1.0s.
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - LOGS_CAPTURED - Capturing logs for process (pid: 578).
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - STEP_START - Started execution of step "bronze__public__language".
+2026-12-12 04:57:50 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__film_embedding - green      public.film_embedding                control fired, not compared: embedding (vector(20))
+
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - ASSET_MATERIALIZATION - Materialized value bronze public__film_embedding.
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 573 - bronze__public__film_embedding - STEP_SUCCESS - Finished execution of step "bronze__public__film_embedding" in 1.12s.
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__payment - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__payment".
+2026-12-12 04:57:50 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__inventory - green      public.inventory                     control fired
+
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - ASSET_MATERIALIZATION - Materialized value bronze public__inventory.
+2026-12-12 04:57:50 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 574 - bronze__public__inventory - STEP_SUCCESS - Finished execution of step "bronze__public__inventory" in 1.24s.
+2026-12-12 04:57:51 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__language - green      public.language                      control fired
+
+2026-12-12 04:57:51 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:51 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - ASSET_MATERIALIZATION - Materialized value bronze public__language.
+2026-12-12 04:57:51 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 578 - bronze__public__language - STEP_SUCCESS - Finished execution of step "bronze__public__language" in 888ms.
+2026-12-12 04:57:51 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__rental - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__rental".
+2026-12-12 04:57:52 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__staff - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__staff".
+2026-12-12 04:57:52 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - bronze__public__store - STEP_WORKER_STARTING - Launching subprocess for "bronze__public__store".
+2026-12-12 04:57:52 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - STEP_WORKER_STARTED - Executing step "bronze__public__payment" in subprocess.
+2026-12-12 04:57:52 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - STEP_WORKER_STARTED - Executing step "bronze__public__rental" in subprocess.
+2026-12-12 04:57:53 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - STEP_WORKER_STARTED - Executing step "bronze__public__staff" in subprocess.
+2026-12-12 04:57:53 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - STEP_WORKER_STARTED - Executing step "bronze__public__store" in subprocess.
+2026-12-12 04:57:53 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:53 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:54 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - LOGS_CAPTURED - Capturing logs for process (pid: 759).
+2026-12-12 04:57:54 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - STEP_START - Started execution of step "bronze__public__payment".
+2026-12-12 04:57:54 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:54 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:54 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - LOGS_CAPTURED - Capturing logs for process (pid: 813).
+2026-12-12 04:57:54 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - STEP_START - Started execution of step "bronze__public__rental".
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - LOGS_CAPTURED - Capturing logs for process (pid: 816).
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - STEP_START - Started execution of step "bronze__public__staff".
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - LOGS_CAPTURED - Capturing logs for process (pid: 817).
+2026-12-12 04:57:55 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - STEP_START - Started execution of step "bronze__public__store".
+2026-12-12 04:57:56 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__staff - green      public.staff                         control fired
+
+2026-12-12 04:57:56 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:56 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - ASSET_MATERIALIZATION - Materialized value bronze public__staff.
+2026-12-12 04:57:56 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 816 - bronze__public__staff - STEP_SUCCESS - Finished execution of step "bronze__public__staff" in 1.12s.
+2026-12-12 04:57:56 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__store - green      public.store                         control fired
+
+2026-12-12 04:57:56 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:56 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - ASSET_MATERIALIZATION - Materialized value bronze public__store.
+2026-12-12 04:57:56 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 817 - bronze__public__store - STEP_SUCCESS - Finished execution of step "bronze__public__store" in 955ms.
+2026-12-12 04:57:56 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__payment - green      public.payment                       control fired
+
+2026-12-12 04:57:57 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:57 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - ASSET_MATERIALIZATION - Materialized value bronze public__payment.
+2026-12-12 04:57:57 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 759 - bronze__public__payment - STEP_SUCCESS - Finished execution of step "bronze__public__payment" in 3.03s.
+2026-12-12 04:57:57 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - bronze__public__rental - green      public.rental                        control fired
+
+2026-12-12 04:57:57 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:57:57 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - ASSET_MATERIALIZATION - Materialized value bronze public__rental.
+2026-12-12 04:57:57 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 813 - bronze__public__rental - STEP_SUCCESS - Finished execution of step "bronze__public__rental" in 3.08s.
+2026-12-12 04:57:58 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - silver - STEP_WORKER_STARTING - Launching subprocess for "silver".
+2026-12-12 04:57:59 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_WORKER_STARTED - Executing step "silver" in subprocess.
+2026-12-12 04:58:01 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - RESOURCE_INIT_STARTED - Starting initialization of resources [dbt, io_manager].
+2026-12-12 04:58:01 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - RESOURCE_INIT_SUCCESS - Finished initialization of resources [dbt, io_manager].
+2026-12-12 04:58:01 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - LOGS_CAPTURED - Capturing logs for process (pid: 1051).
+2026-12-12 04:58:01 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_START - Started execution of step "silver".
+2026-12-12 04:58:01 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - A dbt subsetted execution is not being performed. Using the default dbt selection arguments `['--select', 'fqn:*']`.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+2026-12-12 04:58:04 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - Copying `~/pagila-lakehouse/pipeline/dbt/target/partial_parse.msgpack` to `~/pagila-lakehouse/pipeline/dbt/target/silver-23ba5bc-0aff7bf/partial_parse.msgpack` to take advantage of partial parsing.
+2026-12-12 04:58:04 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - Running dbt command: `dbt build --select fqn:*`.
+Running with dbt=1.12.7
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+INFO:trino.auth:keyring module not found. OAuth2 token will not be stored in keyring.
+Registered adapter: trino=1.10.6
+Found 18 models, 119 data tests, 16 sources, 500 macros
+
+Concurrency: 4 threads (target='sandbox')
+
+[[33mWARNING[0m]: SSL certificate validation is disabled by default. It is legacy behavior which will be changed in future releases. It is strongly advised to enable `require_certificate_validation` flag or explicitly set `cert` configuration to `True` for security reasons. You may receive an error after that if your SSL setup is incorrect.
+You may opt into the new behavior sooner by setting `flags.require_certificate_validation` to `True` in `dbt_project.yml`.
+Visit https://docs.getdbt.com/reference/global-configs/behavior-changes for more information.
+[[33mWARNING[0m]: SSL certificate validation is disabled by default. It is legacy behavior which will be changed in future releases. It is strongly advised to enable `require_certificate_validation` flag or explicitly set `cert` configuration to `True` for security reasons. You may receive an error after that if your SSL setup is incorrect.
+You may opt into the new behavior sooner by setting `flags.require_certificate_validation` to `True` in `dbt_project.yml`.
+Visit https://docs.getdbt.com/reference/global-configs/behavior-changes for more information.
+1 of 137 START sql table model silver_public.actor ............................. [RUN]
+2 of 137 START sql table model silver_public.address ........................... [RUN]
+3 of 137 START sql table model silver_public.category .......................... [RUN]
+4 of 137 START sql table model silver_public.city .............................. [RUN]
+1 of 137 OK created sql table model silver_public.actor ........................ [[32mCREATE TABLE (200 rows)[0m in 0.57s]
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__actor" of type "Nothing". (Type check passed).
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__actor.
+3 of 137 OK created sql table model silver_public.category ..................... [[32mCREATE TABLE (16 rows)[0m in 0.57s]
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__category" of type "Nothing". (Type check passed).
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__category.
+4 of 137 OK created sql table model silver_public.city ......................... [[32mCREATE TABLE (600 rows)[0m in 0.57s]
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city" of type "Nothing". (Type check passed).
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__city.
+2 of 137 OK created sql table model silver_public.address ...................... [[32mCREATE TABLE (1_003 rows)[0m in 0.57s]
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address" of type "Nothing". (Type check passed).
+2026-12-12 04:58:07 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__address.
+5 of 137 START sql table model silver_public.country ........................... [RUN]
+6 of 137 START sql table model silver_public.customer .......................... [RUN]
+7 of 137 START sql table model silver_public.film .............................. [RUN]
+8 of 137 START sql table model silver_public.film_actor ........................ [RUN]
+5 of 137 OK created sql table model silver_public.country ...................... [[32mCREATE TABLE (109 rows)[0m in 0.52s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__country" of type "Nothing". (Type check passed).
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__country.
+9 of 137 START sql table model silver_public.film_category ..................... [RUN]
+7 of 137 OK created sql table model silver_public.film ......................... [[32mCREATE TABLE (1_000 rows)[0m in 0.57s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film" of type "Nothing". (Type check passed).
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__film.
+8 of 137 OK created sql table model silver_public.film_actor ................... [[32mCREATE TABLE (5_462 rows)[0m in 0.57s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor" of type "Nothing". (Type check passed).
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__film_actor.
+10 of 137 START sql table model silver_public.film_embedding ................... [RUN]
+11 of 137 START sql table model silver_public.inventory ........................ [RUN]
+6 of 137 OK created sql table model silver_public.customer ..................... [[32mCREATE TABLE (999 rows)[0m in 0.61s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer" of type "Nothing". (Type check passed).
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__customer.
+12 of 137 START sql table model silver_public.language ......................... [RUN]
+9 of 137 OK created sql table model silver_public.film_category ................ [[32mCREATE TABLE (2_367 rows)[0m in 0.55s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category" of type "Nothing". (Type check passed).
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__film_category.
+13 of 137 START sql table model silver_public.payment .......................... [RUN]
+12 of 137 OK created sql table model silver_public.language .................... [[32mCREATE TABLE (6 rows)[0m in 0.49s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__language" of type "Nothing". (Type check passed).
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__language.
+14 of 137 START sql table model silver_public.rental ........................... [RUN]
+10 of 137 OK created sql table model silver_public.film_embedding .............. [[32mCREATE TABLE (1_000 rows)[0m in 0.56s]
+2026-12-12 04:58:08 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_embedding" of type "Nothing". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__film_embedding.
+15 of 137 START sql table model silver_public.staff ............................ [RUN]
+11 of 137 OK created sql table model silver_public.inventory ................... [[32mCREATE TABLE (4_581 rows)[0m in 0.61s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory" of type "Nothing". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__inventory.
+16 of 137 START sql table model silver_public.store ............................ [RUN]
+16 of 137 OK created sql table model silver_public.store ....................... [[32mCREATE TABLE (500 rows)[0m in 0.46s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store" of type "Nothing". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__store.
+17 of 137 START test not_null_public__actor_actor_id ........................... [RUN]
+15 of 137 OK created sql table model silver_public.staff ....................... [[32mCREATE TABLE (1_500 rows)[0m in 0.52s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff" of type "Nothing". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__staff.
+18 of 137 START test not_null_public__actor_first_name ......................... [RUN]
+13 of 137 OK created sql table model silver_public.payment ..................... [[32mCREATE TABLE (51_061 rows)[0m in 0.64s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment" of type "Nothing". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__payment.
+19 of 137 START test not_null_public__actor_last_name .......................... [RUN]
+17 of 137 PASS not_null_public__actor_actor_id ................................. [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__actor_not_null_public__actor_actor_id" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__actor_actor_id' on 'silver/public__actor' passed.
+18 of 137 PASS not_null_public__actor_first_name ............................... [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__actor_not_null_public__actor_first_name" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__actor_first_name' on 'silver/public__actor' passed.
+19 of 137 PASS not_null_public__actor_last_name ................................ [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__actor_not_null_public__actor_last_name" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__actor_last_name' on 'silver/public__actor' passed.
+20 of 137 START test not_null_public__actor_last_update ........................ [RUN]
+21 of 137 START test unique_public__actor_actor_id ............................. [RUN]
+22 of 137 START test not_null_public__category_category_id ..................... [RUN]
+14 of 137 OK created sql table model silver_public.rental ...................... [[32mCREATE TABLE (51_805 rows)[0m in 0.79s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental" of type "Nothing". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value silver public__rental.
+23 of 137 START test not_null_public__category_last_update ..................... [RUN]
+20 of 137 PASS not_null_public__actor_last_update .............................. [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__actor_not_null_public__actor_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__actor_last_update' on 'silver/public__actor' passed.
+24 of 137 START test not_null_public__category_name ............................ [RUN]
+22 of 137 PASS not_null_public__category_category_id ........................... [[32mPASS[0m in 0.17s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__category_not_null_public__category_category_id" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__category_category_id' on 'silver/public__category' passed.
+21 of 137 PASS unique_public__actor_actor_id ................................... [[32mPASS[0m in 0.18s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__actor_unique_public__actor_actor_id" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__actor_actor_id' on 'silver/public__actor' passed.
+23 of 137 PASS not_null_public__category_last_update ........................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__category_not_null_public__category_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:09 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__category_last_update' on 'silver/public__category' passed.
+25 of 137 START test unique_public__category_category_id ....................... [RUN]
+26 of 137 START test not_null_public__address_address .......................... [RUN]
+27 of 137 START test not_null_public__address_address_id ....................... [RUN]
+24 of 137 PASS not_null_public__category_name .................................. [[32mPASS[0m in 0.11s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__category_not_null_public__category_name" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__category_name' on 'silver/public__category' passed.
+28 of 137 START test not_null_public__address_city_id .......................... [RUN]
+27 of 137 PASS not_null_public__address_address_id ............................. [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_not_null_public__address_address_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__address_address_id' on 'silver/public__address' passed.
+26 of 137 PASS not_null_public__address_address ................................ [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_not_null_public__address_address" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__address_address' on 'silver/public__address' passed.
+29 of 137 START test not_null_public__address_district ......................... [RUN]
+30 of 137 START test not_null_public__address_last_update ...................... [RUN]
+25 of 137 PASS unique_public__category_category_id ............................. [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__category_unique_public__category_category_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__category_category_id' on 'silver/public__category' passed.
+31 of 137 START test not_null_public__address_phone ............................ [RUN]
+28 of 137 PASS not_null_public__address_city_id ................................ [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_not_null_public__address_city_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__address_city_id' on 'silver/public__address' passed.
+32 of 137 START test not_null_public__city_city ................................ [RUN]
+30 of 137 PASS not_null_public__address_last_update ............................ [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_not_null_public__address_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__address_last_update' on 'silver/public__address' passed.
+29 of 137 PASS not_null_public__address_district ............................... [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_not_null_public__address_district" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__address_district' on 'silver/public__address' passed.
+31 of 137 PASS not_null_public__address_phone .................................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_not_null_public__address_phone" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__address_phone' on 'silver/public__address' passed.
+33 of 137 START test not_null_public__city_city_id ............................. [RUN]
+32 of 137 PASS not_null_public__city_city ...................................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city_not_null_public__city_city" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__city_city' on 'silver/public__city' passed.
+34 of 137 START test not_null_public__city_country_id .......................... [RUN]
+35 of 137 START test not_null_public__city_last_update ......................... [RUN]
+36 of 137 START test relationships_public__address_city_id__city_id__ref_public__city_  [RUN]
+33 of 137 PASS not_null_public__city_city_id ................................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city_not_null_public__city_city_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__city_city_id' on 'silver/public__city' passed.
+37 of 137 START test unique_public__address_address_id ......................... [RUN]
+34 of 137 PASS not_null_public__city_country_id ................................ [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city_not_null_public__city_country_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__city_country_id' on 'silver/public__city' passed.
+35 of 137 PASS not_null_public__city_last_update ............................... [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city_not_null_public__city_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__city_last_update' on 'silver/public__city' passed.
+38 of 137 START test unique_public__city_city_id ............................... [RUN]
+39 of 137 START test not_null_public__country_country .......................... [RUN]
+36 of 137 PASS relationships_public__address_city_id__city_id__ref_public__city_  [[32mPASS[0m in 0.18s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_relationships_public__address_city_id__city_id__ref_public__city_" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__address_city_id__city_id__ref_public__city_' on 'silver/public__address' passed.
+40 of 137 START test not_null_public__country_country_id ....................... [RUN]
+37 of 137 PASS unique_public__address_address_id ............................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__address_unique_public__address_address_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__address_address_id' on 'silver/public__address' passed.
+41 of 137 START test not_null_public__country_last_update ...................... [RUN]
+38 of 137 PASS unique_public__city_city_id ..................................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city_unique_public__city_city_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__city_city_id' on 'silver/public__city' passed.
+42 of 137 START test relationships_public__city_country_id__country_id__ref_public__country_  [RUN]
+40 of 137 PASS not_null_public__country_country_id ............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__country_not_null_public__country_country_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__country_country_id' on 'silver/public__country' passed.
+39 of 137 PASS not_null_public__country_country ................................ [[32mPASS[0m in 0.18s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__country_not_null_public__country_country" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__country_country' on 'silver/public__country' passed.
+43 of 137 START test unique_public__country_country_id ......................... [RUN]
+44 of 137 START test accepted_values_public__film_rating__G__PG__PG_13__R__NC_17  [RUN]
+41 of 137 PASS not_null_public__country_last_update ............................ [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__country_not_null_public__country_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__country_last_update' on 'silver/public__country' passed.
+45 of 137 START test not_null_public__film_film_id ............................. [RUN]
+45 of 137 PASS not_null_public__film_film_id ................................... [[32mPASS[0m in 0.11s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_film_id' on 'silver/public__film' passed.
+46 of 137 START test not_null_public__film_fulltext ............................ [RUN]
+42 of 137 PASS relationships_public__city_country_id__country_id__ref_public__country_  [[32mPASS[0m in 0.24s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__city_relationships_public__city_country_id__country_id__ref_public__country_" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__city_country_id__country_id__ref_public__country_' on 'silver/public__city' passed.
+43 of 137 PASS unique_public__country_country_id ............................... [[32mPASS[0m in 0.21s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__country_unique_public__country_country_id" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__country_country_id' on 'silver/public__country' passed.
+44 of 137 PASS accepted_values_public__film_rating__G__PG__PG_13__R__NC_17 ..... [[32mPASS[0m in 0.21s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_accepted_values_public__film_rating__G__PG__PG_13__R__NC_17" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'accepted_values_public__film_rating__G__PG__PG_13__R__NC_17' on 'silver/public__film' passed.
+47 of 137 START test not_null_public__film_language_id ......................... [RUN]
+48 of 137 START test not_null_public__film_last_update ......................... [RUN]
+49 of 137 START test not_null_public__film_rental_duration ..................... [RUN]
+46 of 137 PASS not_null_public__film_fulltext .................................. [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_fulltext" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_fulltext' on 'silver/public__film' passed.
+50 of 137 START test not_null_public__film_rental_rate ......................... [RUN]
+48 of 137 PASS not_null_public__film_last_update ............................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:10 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_last_update' on 'silver/public__film' passed.
+49 of 137 PASS not_null_public__film_rental_duration ........................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_rental_duration" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_rental_duration' on 'silver/public__film' passed.
+51 of 137 START test not_null_public__film_replacement_cost .................... [RUN]
+47 of 137 PASS not_null_public__film_language_id ............................... [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_language_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_language_id' on 'silver/public__film' passed.
+52 of 137 START test not_null_public__film_title ............................... [RUN]
+53 of 137 START test unique_public__film_film_id ............................... [RUN]
+50 of 137 PASS not_null_public__film_rental_rate ............................... [[32mPASS[0m in 0.11s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_rental_rate" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_rental_rate' on 'silver/public__film' passed.
+54 of 137 START test ekos_unique_combination_public__film_actor__actor_id____film_id_  [RUN]
+52 of 137 PASS not_null_public__film_title ..................................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_title" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_title' on 'silver/public__film' passed.
+55 of 137 START test not_null_public__film_actor_actor_id ...................... [RUN]
+51 of 137 PASS not_null_public__film_replacement_cost .......................... [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_not_null_public__film_replacement_cost" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_replacement_cost' on 'silver/public__film' passed.
+53 of 137 PASS unique_public__film_film_id ..................................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_unique_public__film_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__film_film_id' on 'silver/public__film' passed.
+56 of 137 START test not_null_public__film_actor_film_id ....................... [RUN]
+57 of 137 START test not_null_public__film_actor_last_update ................... [RUN]
+54 of 137 PASS ekos_unique_combination_public__film_actor__actor_id____film_id_  [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor_ekos_unique_combination_public__film_actor__actor_id____film_id_" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'ekos_unique_combination_public__film_actor__actor_id____film_id_' on 'silver/public__film_actor' passed.
+58 of 137 START test relationships_public__film_actor_actor_id__actor_id__ref_public__actor_  [RUN]
+55 of 137 PASS not_null_public__film_actor_actor_id ............................ [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor_not_null_public__film_actor_actor_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_actor_actor_id' on 'silver/public__film_actor' passed.
+59 of 137 START test relationships_public__film_actor_film_id__film_id__ref_public__film_  [RUN]
+57 of 137 PASS not_null_public__film_actor_last_update ......................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor_not_null_public__film_actor_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_actor_last_update' on 'silver/public__film_actor' passed.
+60 of 137 START test not_null_public__customer_activebool ...................... [RUN]
+56 of 137 PASS not_null_public__film_actor_film_id ............................. [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor_not_null_public__film_actor_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_actor_film_id' on 'silver/public__film_actor' passed.
+61 of 137 START test not_null_public__customer_address_id ...................... [RUN]
+58 of 137 PASS relationships_public__film_actor_actor_id__actor_id__ref_public__actor_  [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor_relationships_public__film_actor_actor_id__actor_id__ref_public__actor_" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_actor_actor_id__actor_id__ref_public__actor_' on 'silver/public__film_actor' passed.
+62 of 137 START test not_null_public__customer_create_date ..................... [RUN]
+61 of 137 PASS not_null_public__customer_address_id ............................ [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_address_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_address_id' on 'silver/public__customer' passed.
+60 of 137 PASS not_null_public__customer_activebool ............................ [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_activebool" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_activebool' on 'silver/public__customer' passed.
+63 of 137 START test not_null_public__customer_customer_id ..................... [RUN]
+64 of 137 START test not_null_public__customer_first_name ...................... [RUN]
+59 of 137 PASS relationships_public__film_actor_film_id__film_id__ref_public__film_  [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_actor_relationships_public__film_actor_film_id__film_id__ref_public__film_" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_actor_film_id__film_id__ref_public__film_' on 'silver/public__film_actor' passed.
+65 of 137 START test not_null_public__customer_last_name ....................... [RUN]
+62 of 137 PASS not_null_public__customer_create_date ........................... [[32mPASS[0m in 0.10s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_create_date" of type "Any". (Type check passed).
+66 of 137 START test not_null_public__customer_store_id ........................ [RUN]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_create_date' on 'silver/public__customer' passed.
+63 of 137 PASS not_null_public__customer_customer_id ........................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_customer_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_customer_id' on 'silver/public__customer' passed.
+67 of 137 START test not_null_public__customer_uuid ............................ [RUN]
+65 of 137 PASS not_null_public__customer_last_name ............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_last_name" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_last_name' on 'silver/public__customer' passed.
+68 of 137 START test relationships_public__customer_address_id__address_id__ref_public__address_  [RUN]
+64 of 137 PASS not_null_public__customer_first_name ............................ [[32mPASS[0m in 0.16s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_first_name" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_first_name' on 'silver/public__customer' passed.
+69 of 137 START test unique_public__customer_customer_id ....................... [RUN]
+66 of 137 PASS not_null_public__customer_store_id .............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_store_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_store_id' on 'silver/public__customer' passed.
+70 of 137 START test ekos_unique_combination_public__film_category__film_id____category_id_  [RUN]
+67 of 137 PASS not_null_public__customer_uuid .................................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_not_null_public__customer_uuid" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__customer_uuid' on 'silver/public__customer' passed.
+71 of 137 START test not_null_public__film_category_category_id ................ [RUN]
+69 of 137 PASS unique_public__customer_customer_id ............................. [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_unique_public__customer_customer_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__customer_customer_id' on 'silver/public__customer' passed.
+72 of 137 START test not_null_public__film_category_film_id .................... [RUN]
+68 of 137 PASS relationships_public__customer_address_id__address_id__ref_public__address_  [[32mPASS[0m in 0.24s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_relationships_public__customer_address_id__address_id__ref_public__address_" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__customer_address_id__address_id__ref_public__address_' on 'silver/public__customer' passed.
+70 of 137 PASS ekos_unique_combination_public__film_category__film_id____category_id_  [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category_ekos_unique_combination_public__film_category__film_id____category_id_" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'ekos_unique_combination_public__film_category__film_id____category_id_' on 'silver/public__film_category' passed.
+73 of 137 START test not_null_public__film_category_last_update ................ [RUN]
+74 of 137 START test relationships_public__film_category_category_id__category_id__ref_public__category_  [RUN]
+71 of 137 PASS not_null_public__film_category_category_id ...................... [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category_not_null_public__film_category_category_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_category_category_id' on 'silver/public__film_category' passed.
+75 of 137 START test relationships_public__film_category_film_id__film_id__ref_public__film_  [RUN]
+72 of 137 PASS not_null_public__film_category_film_id .......................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category_not_null_public__film_category_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_category_film_id' on 'silver/public__film_category' passed.
+76 of 137 START test not_null_public__language_language_id ..................... [RUN]
+73 of 137 PASS not_null_public__film_category_last_update ...................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:11 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category_not_null_public__film_category_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_category_last_update' on 'silver/public__film_category' passed.
+77 of 137 START test not_null_public__language_last_update ..................... [RUN]
+74 of 137 PASS relationships_public__film_category_category_id__category_id__ref_public__category_  [[32mPASS[0m in 0.17s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category_relationships_public__film_category_category_id__category_id__ref_public__category_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_category_category_id__category_id__ref_public__category_' on 'silver/public__film_category' passed.
+78 of 137 START test not_null_public__language_name ............................ [RUN]
+75 of 137 PASS relationships_public__film_category_film_id__film_id__ref_public__film_  [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_category_relationships_public__film_category_film_id__film_id__ref_public__film_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_category_film_id__film_id__ref_public__film_' on 'silver/public__film_category' passed.
+79 of 137 START test relationships_public__film_language_id__language_id__ref_public__language_  [RUN]
+76 of 137 PASS not_null_public__language_language_id ........................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__language_not_null_public__language_language_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__language_language_id' on 'silver/public__language' passed.
+80 of 137 START test relationships_public__film_original_language_id__language_id__ref_public__language_  [RUN]
+77 of 137 PASS not_null_public__language_last_update ........................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__language_not_null_public__language_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__language_last_update' on 'silver/public__language' passed.
+78 of 137 PASS not_null_public__language_name .................................. [[32mPASS[0m in 0.11s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__language_not_null_public__language_name" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__language_name' on 'silver/public__language' passed.
+81 of 137 START test unique_public__language_language_id ....................... [RUN]
+82 of 137 START test not_null_public__film_embedding_embedding ................. [RUN]
+79 of 137 PASS relationships_public__film_language_id__language_id__ref_public__language_  [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_relationships_public__film_language_id__language_id__ref_public__language_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_language_id__language_id__ref_public__language_' on 'silver/public__film' passed.
+83 of 137 START test not_null_public__film_embedding_film_id ................... [RUN]
+82 of 137 PASS not_null_public__film_embedding_embedding ....................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_embedding_not_null_public__film_embedding_embedding" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_embedding_embedding' on 'silver/public__film_embedding' passed.
+81 of 137 PASS unique_public__language_language_id ............................. [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__language_unique_public__language_language_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__language_language_id' on 'silver/public__language' passed.
+84 of 137 START test not_null_public__film_embedding_last_update ............... [RUN]
+85 of 137 START test relationships_public__film_embedding_film_id__film_id__ref_public__film_  [RUN]
+80 of 137 PASS relationships_public__film_original_language_id__language_id__ref_public__language_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_relationships_public__film_original_language_id__language_id__ref_public__language_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_original_language_id__language_id__ref_public__language_' on 'silver/public__film' passed.
+86 of 137 START test unique_public__film_embedding_film_id ..................... [RUN]
+83 of 137 PASS not_null_public__film_embedding_film_id ......................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_embedding_not_null_public__film_embedding_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_embedding_film_id' on 'silver/public__film_embedding' passed.
+87 of 137 START test not_null_public__inventory_film_id ........................ [RUN]
+84 of 137 PASS not_null_public__film_embedding_last_update ..................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_embedding_not_null_public__film_embedding_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__film_embedding_last_update' on 'silver/public__film_embedding' passed.
+88 of 137 START test not_null_public__inventory_inventory_id ................... [RUN]
+86 of 137 PASS unique_public__film_embedding_film_id ........................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_embedding_unique_public__film_embedding_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__film_embedding_film_id' on 'silver/public__film_embedding' passed.
+89 of 137 START test not_null_public__inventory_last_update .................... [RUN]
+85 of 137 PASS relationships_public__film_embedding_film_id__film_id__ref_public__film_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__film_embedding_relationships_public__film_embedding_film_id__film_id__ref_public__film_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__film_embedding_film_id__film_id__ref_public__film_' on 'silver/public__film_embedding' passed.
+90 of 137 START test not_null_public__inventory_store_id ....................... [RUN]
+87 of 137 PASS not_null_public__inventory_film_id .............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_not_null_public__inventory_film_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__inventory_film_id' on 'silver/public__inventory' passed.
+91 of 137 START test relationships_public__inventory_film_id__film_id__ref_public__film_  [RUN]
+88 of 137 PASS not_null_public__inventory_inventory_id ......................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_not_null_public__inventory_inventory_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__inventory_inventory_id' on 'silver/public__inventory' passed.
+92 of 137 START test unique_public__inventory_inventory_id ..................... [RUN]
+89 of 137 PASS not_null_public__inventory_last_update .......................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_not_null_public__inventory_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__inventory_last_update' on 'silver/public__inventory' passed.
+93 of 137 START test not_null_public__store_address_id ......................... [RUN]
+90 of 137 PASS not_null_public__inventory_store_id ............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_not_null_public__inventory_store_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__inventory_store_id' on 'silver/public__inventory' passed.
+94 of 137 START test not_null_public__store_last_update ........................ [RUN]
+93 of 137 PASS not_null_public__store_address_id ............................... [[32mPASS[0m in 0.10s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store_not_null_public__store_address_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__store_address_id' on 'silver/public__store' passed.
+95 of 137 START test not_null_public__store_manager_staff_id ................... [RUN]
+92 of 137 PASS unique_public__inventory_inventory_id ........................... [[32mPASS[0m in 0.17s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_unique_public__inventory_inventory_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__inventory_inventory_id' on 'silver/public__inventory' passed.
+96 of 137 START test not_null_public__store_store_id ........................... [RUN]
+91 of 137 PASS relationships_public__inventory_film_id__film_id__ref_public__film_  [[32mPASS[0m in 0.22s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_relationships_public__inventory_film_id__film_id__ref_public__film_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__inventory_film_id__film_id__ref_public__film_' on 'silver/public__inventory' passed.
+97 of 137 START test relationships_public__customer_store_id__store_id__ref_public__store_  [RUN]
+94 of 137 PASS not_null_public__store_last_update .............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store_not_null_public__store_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__store_last_update' on 'silver/public__store' passed.
+98 of 137 START test relationships_public__inventory_store_id__store_id__ref_public__store_  [RUN]
+95 of 137 PASS not_null_public__store_manager_staff_id ......................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store_not_null_public__store_manager_staff_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__store_manager_staff_id' on 'silver/public__store' passed.
+99 of 137 START test relationships_public__store_address_id__address_id__ref_public__address_  [RUN]
+96 of 137 PASS not_null_public__store_store_id ................................. [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store_not_null_public__store_store_id" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__store_store_id' on 'silver/public__store' passed.
+100 of 137 START test unique_public__store_store_id ............................ [RUN]
+97 of 137 PASS relationships_public__customer_store_id__store_id__ref_public__store_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__customer_relationships_public__customer_store_id__store_id__ref_public__store_" of type "Any". (Type check passed).
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__customer_store_id__store_id__ref_public__store_' on 'silver/public__customer' passed.
+101 of 137 START test not_null_public__staff_active ............................ [RUN]
+98 of 137 PASS relationships_public__inventory_store_id__store_id__ref_public__store_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:12 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__inventory_relationships_public__inventory_store_id__store_id__ref_public__store_" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__inventory_store_id__store_id__ref_public__store_' on 'silver/public__inventory' passed.
+102 of 137 START test not_null_public__staff_address_id ........................ [RUN]
+100 of 137 PASS unique_public__store_store_id .................................. [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store_unique_public__store_store_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__store_store_id' on 'silver/public__store' passed.
+103 of 137 START test not_null_public__staff_first_name ........................ [RUN]
+99 of 137 PASS relationships_public__store_address_id__address_id__ref_public__address_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__store_relationships_public__store_address_id__address_id__ref_public__address_" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__store_address_id__address_id__ref_public__address_' on 'silver/public__store' passed.
+104 of 137 START test not_null_public__staff_last_name ......................... [RUN]
+101 of 137 PASS not_null_public__staff_active .................................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_active" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_active' on 'silver/public__staff' passed.
+105 of 137 START test not_null_public__staff_last_update ....................... [RUN]
+102 of 137 PASS not_null_public__staff_address_id .............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_address_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_address_id' on 'silver/public__staff' passed.
+106 of 137 START test not_null_public__staff_staff_id .......................... [RUN]
+103 of 137 PASS not_null_public__staff_first_name .............................. [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_first_name" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_first_name' on 'silver/public__staff' passed.
+107 of 137 START test not_null_public__staff_store_id .......................... [RUN]
+104 of 137 PASS not_null_public__staff_last_name ............................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_last_name" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_last_name' on 'silver/public__staff' passed.
+108 of 137 START test not_null_public__staff_username .......................... [RUN]
+105 of 137 PASS not_null_public__staff_last_update ............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_last_update' on 'silver/public__staff' passed.
+109 of 137 START test relationships_public__staff_address_id__address_id__ref_public__address_  [RUN]
+106 of 137 PASS not_null_public__staff_staff_id ................................ [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_staff_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_staff_id' on 'silver/public__staff' passed.
+110 of 137 START test relationships_public__staff_store_id__store_id__ref_public__store_  [RUN]
+108 of 137 PASS not_null_public__staff_username ................................ [[32mPASS[0m in 0.11s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_username" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_username' on 'silver/public__staff' passed.
+107 of 137 PASS not_null_public__staff_store_id ................................ [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_not_null_public__staff_store_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__staff_store_id' on 'silver/public__staff' passed.
+111 of 137 START test unique_public__staff_staff_id ............................ [RUN]
+112 of 137 START test ekos_unique_combination_public__payment__payment_date____payment_id_  [RUN]
+109 of 137 PASS relationships_public__staff_address_id__address_id__ref_public__address_  [[32mPASS[0m in 0.19s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_relationships_public__staff_address_id__address_id__ref_public__address_" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__staff_address_id__address_id__ref_public__address_' on 'silver/public__staff' passed.
+113 of 137 START test not_null_public__payment_amount .......................... [RUN]
+111 of 137 PASS unique_public__staff_staff_id .................................. [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_unique_public__staff_staff_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__staff_staff_id' on 'silver/public__staff' passed.
+114 of 137 START test not_null_public__payment_customer_id ..................... [RUN]
+110 of 137 PASS relationships_public__staff_store_id__store_id__ref_public__store_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__staff_relationships_public__staff_store_id__store_id__ref_public__store_" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__staff_store_id__store_id__ref_public__store_' on 'silver/public__staff' passed.
+115 of 137 START test not_null_public__payment_payment_date .................... [RUN]
+112 of 137 PASS ekos_unique_combination_public__payment__payment_date____payment_id_  [[32mPASS[0m in 0.23s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_ekos_unique_combination_public__payment__payment_date____payment_id_" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'ekos_unique_combination_public__payment__payment_date____payment_id_' on 'silver/public__payment' passed.
+116 of 137 START test not_null_public__payment_payment_id ...................... [RUN]
+113 of 137 PASS not_null_public__payment_amount ................................ [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_amount" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_amount' on 'silver/public__payment' passed.
+117 of 137 START test not_null_public__payment_rental_id ....................... [RUN]
+114 of 137 PASS not_null_public__payment_customer_id ........................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_customer_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_customer_id' on 'silver/public__payment' passed.
+115 of 137 PASS not_null_public__payment_payment_date .......................... [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_payment_date" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_payment_date' on 'silver/public__payment' passed.
+118 of 137 START test not_null_public__payment_staff_id ........................ [RUN]
+119 of 137 START test not_null_public__payment_uuid ............................ [RUN]
+116 of 137 PASS not_null_public__payment_payment_id ............................ [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_payment_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_payment_id' on 'silver/public__payment' passed.
+120 of 137 START test not_null_public__rental_customer_id ...................... [RUN]
+117 of 137 PASS not_null_public__payment_rental_id ............................. [[32mPASS[0m in 0.11s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_rental_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_rental_id' on 'silver/public__payment' passed.
+121 of 137 START test not_null_public__rental_inventory_id ..................... [RUN]
+118 of 137 PASS not_null_public__payment_staff_id .............................. [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_staff_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_staff_id' on 'silver/public__payment' passed.
+119 of 137 PASS not_null_public__payment_uuid .................................. [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__payment_not_null_public__payment_uuid" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__payment_uuid' on 'silver/public__payment' passed.
+122 of 137 START test not_null_public__rental_last_update ...................... [RUN]
+123 of 137 START test not_null_public__rental_rental_date ...................... [RUN]
+120 of 137 PASS not_null_public__rental_customer_id ............................ [[32mPASS[0m in 0.12s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_customer_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_customer_id' on 'silver/public__rental' passed.
+124 of 137 START test not_null_public__rental_rental_id ........................ [RUN]
+121 of 137 PASS not_null_public__rental_inventory_id ........................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_inventory_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_inventory_id' on 'silver/public__rental' passed.
+125 of 137 START test not_null_public__rental_staff_id ......................... [RUN]
+123 of 137 PASS not_null_public__rental_rental_date ............................ [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_rental_date" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_rental_date' on 'silver/public__rental' passed.
+122 of 137 PASS not_null_public__rental_last_update ............................ [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_last_update" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_last_update' on 'silver/public__rental' passed.
+126 of 137 START test not_null_public__rental_uuid ............................. [RUN]
+127 of 137 START test relationships_public__rental_customer_id__customer_id__ref_public__customer_  [RUN]
+124 of 137 PASS not_null_public__rental_rental_id .............................. [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_rental_id" of type "Any". (Type check passed).
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_rental_id' on 'silver/public__rental' passed.
+128 of 137 START test relationships_public__rental_inventory_id__inventory_id__ref_public__inventory_  [RUN]
+125 of 137 PASS not_null_public__rental_staff_id ............................... [[32mPASS[0m in 0.13s]
+2026-12-12 04:58:13 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_staff_id" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_staff_id' on 'silver/public__rental' passed.
+129 of 137 START test relationships_public__rental_staff_id__staff_id__ref_public__staff_  [RUN]
+126 of 137 PASS not_null_public__rental_uuid ................................... [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_not_null_public__rental_uuid" of type "Any". (Type check passed).
+130 of 137 START test unique_public__rental_rental_id .......................... [RUN]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'not_null_public__rental_uuid' on 'silver/public__rental' passed.
+127 of 137 PASS relationships_public__rental_customer_id__customer_id__ref_public__customer_  [[32mPASS[0m in 0.23s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_relationships_public__rental_customer_id__customer_id__ref_public__customer_" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__rental_customer_id__customer_id__ref_public__customer_' on 'silver/public__rental' passed.
+131 of 137 START sql table model gold.revenue_by_customer_month ................ [RUN]
+128 of 137 PASS relationships_public__rental_inventory_id__inventory_id__ref_public__inventory_  [[32mPASS[0m in 0.21s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_relationships_public__rental_inventory_id__inventory_id__ref_public__inventory_" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__rental_inventory_id__inventory_id__ref_public__inventory_' on 'silver/public__rental' passed.
+130 of 137 PASS unique_public__rental_rental_id ................................ [[32mPASS[0m in 0.14s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_unique_public__rental_rental_id" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'unique_public__rental_rental_id' on 'silver/public__rental' passed.
+132 of 137 START sql table model gold.rentals_by_customer_month ................ [RUN]
+129 of 137 PASS relationships_public__rental_staff_id__staff_id__ref_public__staff_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "silver__public__rental_relationships_public__rental_staff_id__staff_id__ref_public__staff_" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'relationships_public__rental_staff_id__staff_id__ref_public__staff_' on 'silver/public__rental' passed.
+131 of 137 OK created sql table model gold.revenue_by_customer_month ........... [[32mCREATE TABLE (27_047 rows)[0m in 0.46s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "gold__gold__revenue_by_customer_month" of type "Nothing". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value gold gold__revenue_by_customer_month.
+133 of 137 START test ekos_unique_combination_gold__revenue_by_customer_month__customer____month_  [RUN]
+134 of 137 START test gold__revenue_by_customer_month__payments_reconciles ..... [RUN]
+135 of 137 START test gold__revenue_by_customer_month__revenue_reconciles ...... [RUN]
+132 of 137 OK created sql table model gold.rentals_by_customer_month ........... [[32mCREATE TABLE (25_611 rows)[0m in 0.50s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "gold__gold__rentals_by_customer_month" of type "Nothing". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_MATERIALIZATION - Materialized value gold gold__rentals_by_customer_month.
+136 of 137 START test ekos_unique_combination_gold__rentals_by_customer_month__customer____month_  [RUN]
+134 of 137 PASS gold__revenue_by_customer_month__payments_reconciles ........... [[32mPASS[0m in 0.18s]
+2026-12-12 04:58:14 +0000 - dagster - WARNING - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - Logging an `AssetObservation` instead of an `AssetCheckResult` for dbt test `gold__revenue_by_customer_month__payments_reconciles`.
+
+`gold__revenue_by_customer_month__payments_reconciles` is a singular test with multiple dependencies. Configure an asset key in the test's dbt meta to load it as an asset check.
+
+This test was not included in Dagster's asset check selection, and was likely executed due to dbt indirect selection.
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+137 of 137 START test gold__rentals_by_customer_month__rentals_reconciles ...... [RUN]
+133 of 137 PASS ekos_unique_combination_gold__revenue_by_customer_month__customer____month_  [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "gold__gold__revenue_by_customer_month_ekos_unique_combination_gold__revenue_by_customer_month__customer____month_" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'ekos_unique_combination_gold__revenue_by_customer_month__customer____month_' on 'gold/gold__revenue_by_customer_month' passed.
+135 of 137 PASS gold__revenue_by_customer_month__revenue_reconciles ............ [[32mPASS[0m in 0.20s]
+2026-12-12 04:58:14 +0000 - dagster - WARNING - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - Logging an `AssetObservation` instead of an `AssetCheckResult` for dbt test `gold__revenue_by_customer_month__revenue_reconciles`.
+
+`gold__revenue_by_customer_month__revenue_reconciles` is a singular test with multiple dependencies. Configure an asset key in the test's dbt meta to load it as an asset check.
+
+This test was not included in Dagster's asset check selection, and was likely executed due to dbt indirect selection.
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+136 of 137 PASS ekos_unique_combination_gold__rentals_by_customer_month__customer____month_  [[32mPASS[0m in 0.15s]
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_OUTPUT - Yielded output "gold__gold__rentals_by_customer_month_ekos_unique_combination_gold__rentals_by_customer_month__customer____month_" of type "Any". (Type check passed).
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_CHECK_EVALUATION - Asset check 'ekos_unique_combination_gold__rentals_by_customer_month__customer____month_' on 'gold/gold__rentals_by_customer_month' passed.
+137 of 137 PASS gold__rentals_by_customer_month__rentals_reconciles ............ [[32mPASS[0m in 0.18s]
+2026-12-12 04:58:14 +0000 - dagster - WARNING - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - Logging an `AssetObservation` instead of an `AssetCheckResult` for dbt test `gold__rentals_by_customer_month__rentals_reconciles`.
+
+`gold__rentals_by_customer_month__rentals_reconciles` is a singular test with multiple dependencies. Configure an asset key in the test's dbt meta to load it as an asset check.
+
+This test was not included in Dagster's asset check selection, and was likely executed due to dbt indirect selection.
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+2026-12-12 04:58:14 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - ASSET_OBSERVATION - DagsterEventType.ASSET_OBSERVATION for step silver
+
+Finished running 18 table models, 119 data tests in 0 hours 0 minutes and 7.94 seconds (7.94s).
+
+[32mCompleted successfully[0m
+
+Done. PASS=137 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=137
+2026-12-12 04:58:15 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - Finished dbt command: `dbt build --select fqn:*`.
+2026-12-12 04:58:15 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - silver - recorded 18 dbt model results (0 failing) for run 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c
+
+2026-12-12 04:58:15 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1051 - silver - STEP_SUCCESS - Finished execution of step "silver" in 14.17s.
+2026-12-12 04:58:16 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - lakehouse__health - STEP_WORKER_STARTING - Launching subprocess for "lakehouse__health".
+2026-12-12 04:58:17 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - STEP_WORKER_STARTED - Executing step "lakehouse__health" in subprocess.
+2026-12-12 04:58:18 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - RESOURCE_INIT_STARTED - Starting initialization of resources [io_manager].
+2026-12-12 04:58:18 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - RESOURCE_INIT_SUCCESS - Finished initialization of resources [io_manager].
+2026-12-12 04:58:18 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - LOGS_CAPTURED - Capturing logs for process (pid: 1111).
+2026-12-12 04:58:18 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - STEP_START - Started execution of step "lakehouse__health".
+2026-12-12 04:58:19 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - lakehouse__health - 0 transition(s) (no alert-webhook-env: printed only)
+
+2026-12-12 04:58:19 +0000 - dagster - INFO - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - lakehouse__health - Error: set `otlp-endpoint` in [extensions.lakehouse]
+
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - STEP_OUTPUT - Yielded output "result" of type "Any". (Type check passed).
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - ASSET_MATERIALIZATION - Materialized value lakehouse health.
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1111 - lakehouse__health - STEP_SUCCESS - Finished execution of step "lakehouse__health" in 140ms.
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - ENGINE_EVENT - Multiprocess executor: parent process exiting after 48.9s (pid: 1)
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - RUN_SUCCESS - Finished execution of run for "bronze".
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - RESOURCE_INIT_STARTED - Starting initialization of resources [dbt, io_manager].
+2026-12-12 04:58:19 +0000 - dagster - DEBUG - bronze - 23ba5bcb-eaec-4ad7-ad8f-04cec351ac9c - 1 - RESOURCE_INIT_SUCCESS - Finished initialization of resources [dbt, io_manager].

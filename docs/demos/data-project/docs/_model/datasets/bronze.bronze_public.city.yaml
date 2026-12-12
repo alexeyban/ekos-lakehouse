@@ -1,0 +1,61 @@
+name: iceberg.bronze_public.city
+layer: bronze
+page: source/tables/public.city.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- city_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-011
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.city
+columns:
+- name: city_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.city.city_id
+- name: city
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.city.city
+- name: country_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.city.country_id
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.city.last_update

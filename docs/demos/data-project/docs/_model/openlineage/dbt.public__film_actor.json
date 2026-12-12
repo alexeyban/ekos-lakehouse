@@ -1,0 +1,113 @@
+{
+ "eventTime": "1970-01-01T00:00:00Z",
+ "eventType": "OTHER",
+ "producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+ "schemaURL": "https://openlineage.io/spec/2-0-2/OpenLineage.json#/$defs/RunEvent",
+ "run": {
+  "runId": "8adfe9cd-29ca-5822-b285-568fb9c96875"
+ },
+ "job": {
+  "namespace": "pagila-rentals-lakehouse-ekos-demo",
+  "name": "dbt.public__film_actor",
+  "facets": {
+   "jobType": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
+    "processingType": "BATCH",
+    "integration": "DBT",
+    "jobType": "MODEL"
+   },
+   "documentation": {
+    "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+    "_schemaURL": "https://openlineage.io/spec/facets/1-1-0/DocumentationJobFacet.json#/$defs/DocumentationJobFacet",
+    "description": "Design-time lineage: compiled by EKOS from the pipeline's code and plan (SQL parsed, the bronze mapping), not an event from a real run."
+   }
+  }
+ },
+ "inputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "iceberg.bronze_public.film_actor"
+  }
+ ],
+ "outputs": [
+  {
+   "namespace": "trino://127.0.0.1:58080",
+   "name": "iceberg.silver_public.film_actor",
+   "facets": {
+    "schema": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/SchemaDatasetFacet.json#/$defs/SchemaDatasetFacet",
+     "fields": [
+      {
+       "name": "actor_id",
+       "type": "integer"
+      },
+      {
+       "name": "film_id",
+       "type": "integer"
+      },
+      {
+       "name": "last_update",
+       "type": "timestamp(6) with time zone"
+      }
+     ]
+    },
+    "columnLineage": {
+     "_producer": "https://github.com/alexeyban/ekos-lakehouse/tree/main/tools/lakehouse-docs",
+     "_schemaURL": "https://openlineage.io/spec/facets/1-2-0/ColumnLineageDatasetFacet.json#/$defs/ColumnLineageDatasetFacet",
+     "fields": {
+      "actor_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "iceberg.bronze_public.film_actor",
+         "field": "actor_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "film_id": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "iceberg.bronze_public.film_actor",
+         "field": "film_id",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      },
+      "last_update": {
+       "inputFields": [
+        {
+         "namespace": "trino://127.0.0.1:58080",
+         "name": "iceberg.bronze_public.film_actor",
+         "field": "last_update",
+         "transformations": [
+          {
+           "type": "DIRECT",
+           "subtype": "IDENTITY",
+           "description": "pass-through"
+          }
+         ]
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

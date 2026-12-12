@@ -1,0 +1,14 @@
+{
+ "collected_at": "2026-12-12 06:14 UTC",
+ "head": "1413423",
+ "report": {
+  "status": "ok",
+  "tables": "ok",
+  "proposals": "ok",
+  "runs": "ok",
+  "dashboards": "ok",
+  "check": "ok",
+  "reconcile": "ok",
+  "manifest.json": "copied"
+ }
+}

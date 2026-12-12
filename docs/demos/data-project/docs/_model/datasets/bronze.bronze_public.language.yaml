@@ -1,0 +1,50 @@
+name: iceberg.bronze_public.language
+layer: bronze
+page: source/tables/public.language.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- language_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-019
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.language
+columns:
+- name: language_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.language.language_id
+- name: name
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.language.name
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.language.last_update

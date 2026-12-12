@@ -1,0 +1,95 @@
+name: iceberg.bronze_public.payment
+layer: bronze
+page: source/tables/public.payment.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- payment_date
+- payment_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-020
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.payment
+columns:
+- name: payment_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.payment_id
+- name: customer_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.customer_id
+- name: staff_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.staff_id
+- name: rental_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.rental_id
+- name: amount
+  type: decimal(5,2)
+  source_type: numeric(5,2)
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.amount
+- name: payment_date
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.payment_date
+- name: uuid
+  type: uuid
+  source_type: uuid
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.payment.uuid

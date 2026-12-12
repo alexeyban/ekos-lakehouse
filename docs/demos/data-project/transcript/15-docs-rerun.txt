@@ -1,0 +1,8 @@
+$ ekos-lakehouse lakehouse docs generate
+lakehouse-docs: wrote 0 file(s), 203 unchanged, 0 removed → ~/pagila-lakehouse/.ekos/lakehouse/docs/staging
+data-project docs: 243 file(s) — 0 written, 243 unchanged, 0 removed → ~/pagila-lakehouse/docs/estate
+  Must: 20 of 20 generated
+  twin: 146 file(s) in _model/ — 0 written, 0 removed ([docs.twin] publish = "repo")
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:48Z at ledger 8a8ae3d0b35f, ledger now 8a8ae3d0b35f; twin repo
+ok: no finding
+(exit 0)

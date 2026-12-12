@@ -1,0 +1,70 @@
+area: OTHER
+columns:
+- definition: ''
+  name: customer_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: store_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: first_name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: email
+  nullable: true
+  primary_key: false
+  type: text
+- definition: ''
+  name: address_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: activebool
+  nullable: false
+  primary_key: false
+  type: boolean
+- definition: ''
+  name: create_date
+  nullable: false
+  primary_key: false
+  type: date
+- definition: ''
+  name: last_update
+  nullable: true
+  primary_key: false
+  type: timestamp with time zone
+- definition: ''
+  name: active
+  nullable: true
+  primary_key: false
+  type: integer
+- definition: ''
+  name: uuid
+  nullable: false
+  primary_key: false
+  type: uuid
+description: ''
+layer: source
+name: customer
+origin: live
+page: source/data-model/other/customer.md
+doc_id: DM-SRC-PHY
+primary_key:
+- customer_id
+references:
+- ADDRESS
+- STORE
+registration_status: candidate
+scope_class: business

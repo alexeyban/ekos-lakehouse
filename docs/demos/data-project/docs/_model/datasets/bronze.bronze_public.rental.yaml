@@ -1,0 +1,105 @@
+name: iceberg.bronze_public.rental
+layer: bronze
+page: source/tables/public.rental.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- rental_id
+load_mode: incremental
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-021
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.rental
+columns:
+- name: rental_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.rental_id
+- name: rental_date
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.rental_date
+- name: inventory_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.inventory_id
+- name: customer_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.customer_id
+- name: return_date
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: true
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.return_date
+- name: staff_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.staff_id
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.last_update
+- name: uuid
+  type: uuid
+  source_type: uuid
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.rental.uuid

@@ -1,0 +1,50 @@
+name: iceberg.bronze_public.country
+layer: bronze
+page: source/tables/public.country.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- country_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-012
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.country
+columns:
+- name: country_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.country.country_id
+- name: country
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.country.country
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.country.last_update

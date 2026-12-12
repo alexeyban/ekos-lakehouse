@@ -1,0 +1,9 @@
+$ # the notes section of docs/estate/source/data-model/other/film.md, edited by hand:
+<!-- ekos:manual id="table.film.notes" -->
+The store charges `film.price` per rental period (`film.rental_duration` days); late fees come from `film.replacement_cost`.
+<!-- /ekos:manual -->
+$ ekos-lakehouse lakehouse docs check
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:49Z at ledger 8a8ae3d0b35f, ledger now 8a8ae3d0b35f; twin repo
+  manual   source/data-model/other/film.md#table.film.notes: names `film.price`, but film has no column price
+1 finding(s)
+(exit 1)

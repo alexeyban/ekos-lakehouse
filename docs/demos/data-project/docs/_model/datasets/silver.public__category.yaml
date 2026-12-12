@@ -1,0 +1,63 @@
+name: iceberg.silver_public.category
+layer: silver
+model: public__category
+page: target/silver/tables/public__category.md
+doc_id: DM-TGT-PHY
+specification: TR-005
+description: ''
+primary_key:
+- category_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.category
+columns:
+- name: category_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-042
+    expression: category_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-043
+    expression: one row per category_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.category.category_id
+  transformation:
+  - pass-through
+- name: name
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-045
+    expression: name IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.category.name
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-044
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.category.last_update
+  transformation:
+  - pass-through

@@ -1,0 +1,135 @@
+name: iceberg.silver_public.address
+layer: silver
+model: public__address
+page: target/silver/tables/public__address.md
+doc_id: DM-TGT-PHY
+specification: TR-004
+description: ''
+primary_key:
+- address_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.address
+columns:
+- name: address_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-035
+    expression: address_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-036
+    expression: one row per address_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.address.address_id
+  transformation:
+  - pass-through
+- name: address
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-034
+    expression: address IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.address.address
+  transformation:
+  - pass-through
+- name: address2
+  type: varchar
+  nullable: true
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.address.address2
+  transformation:
+  - pass-through
+- name: district
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-039
+    expression: district IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.address.district
+  transformation:
+  - pass-through
+- name: city_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-037
+    expression: city_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-038
+    expression: city_id IN (SELECT city_id FROM public__city)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.address.city_id
+  transformation:
+  - pass-through
+- name: postal_code
+  type: varchar
+  nullable: true
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.address.postal_code
+  transformation:
+  - pass-through
+- name: phone
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-041
+    expression: phone IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.address.phone
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-040
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.address.last_update
+  transformation:
+  - pass-through

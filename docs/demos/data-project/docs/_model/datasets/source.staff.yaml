@@ -1,0 +1,70 @@
+area: OTHER
+columns:
+- definition: ''
+  name: staff_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: first_name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: address_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: email
+  nullable: true
+  primary_key: false
+  type: text
+- definition: ''
+  name: store_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: active
+  nullable: false
+  primary_key: false
+  type: boolean
+- definition: ''
+  name: username
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: password
+  nullable: true
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+- definition: ''
+  name: picture
+  nullable: true
+  primary_key: false
+  type: bytea
+description: ''
+layer: source
+name: staff
+origin: live
+page: source/data-model/other/staff.md
+doc_id: DM-SRC-PHY
+primary_key:
+- staff_id
+references:
+- ADDRESS
+- STORE
+registration_status: candidate
+scope_class: business

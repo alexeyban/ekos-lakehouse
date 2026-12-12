@@ -1,0 +1,180 @@
+name: iceberg.silver_public.staff
+layer: silver
+model: public__staff
+page: target/silver/tables/public__staff.md
+doc_id: DM-TGT-PHY
+specification: TR-017
+description: ''
+primary_key:
+- staff_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.staff
+columns:
+- name: staff_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-132
+    expression: staff_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-133
+    expression: one row per staff_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.staff.staff_id
+  transformation:
+  - pass-through
+- name: first_name
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-129
+    expression: first_name IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.staff.first_name
+  transformation:
+  - pass-through
+- name: last_name
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-130
+    expression: last_name IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.staff.last_name
+  transformation:
+  - pass-through
+- name: address_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-127
+    expression: address_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-128
+    expression: address_id IN (SELECT address_id FROM public__address)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.staff.address_id
+  transformation:
+  - pass-through
+- name: email
+  type: varchar
+  nullable: true
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.staff.email
+  transformation:
+  - pass-through
+- name: store_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-134
+    expression: store_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-135
+    expression: store_id IN (SELECT store_id FROM public__store)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.staff.store_id
+  transformation:
+  - pass-through
+- name: active
+  type: boolean
+  nullable: false
+  logical_type: flag
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-126
+    expression: active IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.staff.active
+  transformation:
+  - pass-through
+- name: username
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-136
+    expression: username IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.staff.username
+  transformation:
+  - pass-through
+- name: password
+  type: varchar
+  nullable: true
+  logical_type: text
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.staff.password
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-131
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.staff.last_update
+  transformation:
+  - pass-through
+- name: picture
+  type: varbinary
+  nullable: true
+  logical_type: other
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.staff.picture
+  transformation:
+  - pass-through

@@ -1,0 +1,51 @@
+name: iceberg.bronze_public.film_actor
+layer: bronze
+page: source/tables/public.film_actor.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- actor_id
+- film_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-015
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.film_actor
+columns:
+- name: actor_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film_actor.actor_id
+- name: film_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film_actor.film_id
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film_actor.last_update

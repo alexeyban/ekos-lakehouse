@@ -1,0 +1,63 @@
+name: iceberg.silver_public.language
+layer: silver
+model: public__language
+page: target/silver/tables/public__language.md
+doc_id: DM-TGT-PHY
+specification: TR-014
+description: ''
+primary_key:
+- language_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.language
+columns:
+- name: language_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-103
+    expression: language_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-104
+    expression: one row per language_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.language.language_id
+  transformation:
+  - pass-through
+- name: name
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-106
+    expression: name IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.language.name
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-105
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.language.last_update
+  transformation:
+  - pass-through

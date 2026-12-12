@@ -1,0 +1,6 @@
+$ for s in build recover resolve compile commit; do ekos-lakehouse $s; done   # the ledger learns the change
+$ ekos-lakehouse lakehouse docs check
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:49Z at ledger 8a8ae3d0b35f, ledger now e84759be19a3; twin repo
+  ledger   source/data-model/other/film.md: its table changed since the docs were generated (ledger 8a8ae3d0b35f → e84759be19a3)
+1 finding(s)
+(exit 1)

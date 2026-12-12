@@ -1,0 +1,54 @@
+area: OTHER
+columns:
+- definition: ''
+  name: address_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: address
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: address2
+  nullable: true
+  primary_key: false
+  type: text
+- definition: ''
+  name: district
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: city_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: postal_code
+  nullable: true
+  primary_key: false
+  type: text
+- definition: ''
+  name: phone
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: address
+origin: live
+page: source/data-model/other/address.md
+doc_id: DM-SRC-PHY
+primary_key:
+- address_id
+references:
+- CITY
+registration_status: candidate
+scope_class: business

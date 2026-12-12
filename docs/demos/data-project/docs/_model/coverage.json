@@ -1,0 +1,530 @@
+{
+  "artifacts": [
+    {
+      "id": "BUS-OVW",
+      "owner": "Data Owner",
+      "page": "business/index.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Business overview"
+    },
+    {
+      "id": "BUS-GLOSS",
+      "owner": "Data Steward",
+      "page": "business/glossary.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Glossary"
+    },
+    {
+      "id": "PR-BR",
+      "owner": "Business Analyst",
+      "page": "business/business-rules.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Business rules"
+    },
+    {
+      "id": "BUS-REQ",
+      "owner": "Business Analyst",
+      "page": "business/requirements.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Requirements and implemented constraints"
+    },
+    {
+      "id": "DA-SRC",
+      "owner": "Data Architect",
+      "page": "source/systems.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Source systems inventory"
+    },
+    {
+      "id": "DM-SRC-CON",
+      "owner": "Data Architect",
+      "page": "source/conceptual-model.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Source conceptual data model"
+    },
+    {
+      "id": "DM-SRC-LOG",
+      "owner": "Data Architect",
+      "page": "source/logical-model.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Source logical data model"
+    },
+    {
+      "id": "DM-SRC-PHY",
+      "owner": "Data Architect",
+      "page": "source/physical-model.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Source physical data model"
+    },
+    {
+      "id": "DM-SRC-DICT",
+      "owner": "Data Steward",
+      "page": "source/data-dictionary.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Source data dictionary"
+    },
+    {
+      "id": "SRC-LOGIC",
+      "owner": "Data Architect",
+      "page": "source/logic/index.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Source logic"
+    },
+    {
+      "id": "SRC-LIFE",
+      "owner": "Business Analyst",
+      "page": "source/lifecycles/index.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Document lifecycles"
+    },
+    {
+      "id": "SRC-HIST",
+      "owner": "Data Architect",
+      "page": "source/history/index.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Source schema history"
+    },
+    {
+      "id": "SRC-FIND",
+      "owner": "Data Architect",
+      "page": "source/findings/index.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Source findings"
+    },
+    {
+      "id": "SRC-TALEND",
+      "missing": "nothing to show: estate wrote no source/talend/index.md",
+      "owner": "Data Engineer",
+      "priority": "should",
+      "state": "not_requested",
+      "title": "Recovered Talend jobs"
+    },
+    {
+      "id": "DM-TGT-CON",
+      "owner": "Data Architect",
+      "page": "target/conceptual-model.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Target conceptual data model"
+    },
+    {
+      "id": "DM-TGT-LOG",
+      "owner": "Data Architect",
+      "page": "target/logical-model.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Target logical data model"
+    },
+    {
+      "id": "DM-TGT-DIM",
+      "owner": "Data Architect",
+      "page": "target/gold/dimensional-model.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Dimensional model"
+    },
+    {
+      "id": "DM-TGT-SCD",
+      "owner": "Data Architect",
+      "page": "target/history-strategy.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "History strategy"
+    },
+    {
+      "id": "PR-TR",
+      "owner": "Data Engineer",
+      "page": "target/transformations/index.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Transformation specifications"
+    },
+    {
+      "id": "DM-TGT-PHY",
+      "owner": "Data Engineer",
+      "page": "target/physical-model.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Target physical data model"
+    },
+    {
+      "id": "PR-STM",
+      "owner": "Data Engineer",
+      "page": "lineage/source-to-target-mapping.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Source-to-target mapping"
+    },
+    {
+      "id": "PR-LIN",
+      "owner": "Data Engineer",
+      "page": "lineage/index.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Lineage"
+    },
+    {
+      "id": "DA-FLOW",
+      "owner": "Data Architect",
+      "page": "architecture/data-flow.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Logical data flow"
+    },
+    {
+      "id": "DA-INT",
+      "owner": "Data Architect",
+      "page": "architecture/integration-patterns.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Integration patterns"
+    },
+    {
+      "id": "DA-LIFE",
+      "owner": "Data Architect",
+      "page": "architecture/data-lifecycle.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Data lifecycle"
+    },
+    {
+      "id": "DA-CONS",
+      "owner": "Data Owner",
+      "page": "architecture/consumers.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Consumers"
+    },
+    {
+      "id": "SA-C4-1",
+      "owner": "Solution Architect",
+      "page": "architecture/system-context.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "System context (C4 level 1)"
+    },
+    {
+      "id": "SA-C4-2",
+      "owner": "Solution Architect",
+      "page": "architecture/containers.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Containers (C4 level 2)"
+    },
+    {
+      "id": "SA-C4-3",
+      "owner": "Solution Architect",
+      "page": "architecture/components.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Components (C4 level 3)"
+    },
+    {
+      "id": "SA-DEPL",
+      "owner": "Solution Architect",
+      "page": "architecture/deployment.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Deployment"
+    },
+    {
+      "id": "SA-SEC",
+      "owner": "Security Architect",
+      "page": "architecture/security.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Security architecture"
+    },
+    {
+      "id": "SA-STACK",
+      "owner": "Solution Architect",
+      "page": "architecture/technology-stack.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Technology stack"
+    },
+    {
+      "id": "SA-NFR",
+      "owner": "Solution Architect",
+      "page": "architecture/nfr.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Non-functional requirements"
+    },
+    {
+      "id": "SA-CAP",
+      "owner": "Solution Architect",
+      "page": "architecture/capacity.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Capacity"
+    },
+    {
+      "id": "REF-NAMING",
+      "owner": "Data Architect",
+      "page": "architecture/naming-conventions.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Naming conventions"
+    },
+    {
+      "id": "ADR",
+      "owner": "Solution Architect",
+      "page": "architecture/decisions/index.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Architecture decision records"
+    },
+    {
+      "id": "RISK",
+      "owner": "Solution Architect",
+      "page": "architecture/decisions/risks.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Risk register"
+    },
+    {
+      "id": "DEBT",
+      "owner": "Solution Architect",
+      "page": "architecture/decisions/tech-debt.md",
+      "priority": "enterprise",
+      "state": "generated",
+      "title": "Technical debt register"
+    },
+    {
+      "id": "ROADMAP",
+      "missing": "available with --profile enterprise",
+      "owner": "Data Owner",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Roadmap"
+    },
+    {
+      "id": "DQ-RULES",
+      "owner": "Data Steward",
+      "page": "quality/data-quality-rules.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Data quality rules"
+    },
+    {
+      "id": "DM-TGT-DICT",
+      "owner": "Data Steward",
+      "page": "governance/data-dictionary.md",
+      "priority": "must",
+      "state": "generated",
+      "title": "Target data dictionary"
+    },
+    {
+      "id": "GOV-PII",
+      "owner": "Data Protection Officer",
+      "page": "governance/pii-and-security.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "PII and masking"
+    },
+    {
+      "id": "GOV-CLASS",
+      "owner": "Data Protection Officer",
+      "page": "governance/data-classification.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Data classification"
+    },
+    {
+      "id": "GOV-OWN",
+      "owner": "Data Owner",
+      "page": "governance/data-ownership.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Data ownership"
+    },
+    {
+      "id": "GOV-ACL",
+      "missing": "available with --profile should",
+      "owner": "Security Architect",
+      "priority": "should",
+      "state": "not_requested",
+      "title": "Access control"
+    },
+    {
+      "id": "GOV-META",
+      "owner": "Data Architect",
+      "page": "governance/metadata.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Metadata management"
+    },
+    {
+      "id": "ENT-MDM",
+      "missing": "available with --profile enterprise",
+      "owner": "Data Owner",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Master data management"
+    },
+    {
+      "id": "ENT-GOVF",
+      "missing": "available with --profile enterprise",
+      "owner": "Data Owner",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Governance framework"
+    },
+    {
+      "id": "ENT-PIA",
+      "missing": "available with --profile enterprise",
+      "owner": "Data Protection Officer",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Privacy impact assessment"
+    },
+    {
+      "id": "ENT-COMP",
+      "missing": "available with --profile enterprise",
+      "owner": "Data Protection Officer",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Compliance mapping"
+    },
+    {
+      "id": "ENT-MAT",
+      "missing": "available with --profile enterprise",
+      "owner": "Data Owner",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Maturity assessment"
+    },
+    {
+      "id": "PR-CAT",
+      "owner": "Data Engineer",
+      "page": "operations/pipeline-catalog.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Pipeline catalog"
+    },
+    {
+      "id": "PR-ERR",
+      "owner": "Data Engineer",
+      "page": "operations/error-handling.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Error handling"
+    },
+    {
+      "id": "OPS-MON",
+      "owner": "Platform Engineer",
+      "page": "operations/monitoring.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Monitoring"
+    },
+    {
+      "id": "OPS-RB",
+      "owner": "Platform Engineer",
+      "page": "operations/runbooks/index.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Runbooks"
+    },
+    {
+      "id": "OPS-BR",
+      "owner": "Platform Engineer",
+      "page": "operations/backup-recovery.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Backup and recovery"
+    },
+    {
+      "id": "OPS-DR",
+      "missing": "available with --profile enterprise",
+      "owner": "Platform Engineer",
+      "priority": "enterprise",
+      "state": "not_requested",
+      "title": "Disaster recovery"
+    },
+    {
+      "id": "OPS-CICD",
+      "owner": "Platform Engineer",
+      "page": "operations/ci-cd.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "CI/CD"
+    },
+    {
+      "id": "OPS-CHG",
+      "owner": "Data Engineer",
+      "page": "operations/schema-changes.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Changes"
+    },
+    {
+      "id": "OPS-IDX",
+      "owner": "Platform Engineer",
+      "page": "operations/index.md",
+      "priority": "should",
+      "state": "generated",
+      "title": "Operations overview"
+    }
+  ],
+  "counts": {
+    "enterprise": {
+      "approved": 0,
+      "generated": 1,
+      "manual": 0,
+      "missing": 0,
+      "not_applicable": 0,
+      "not_requested": 7,
+      "partial": 0,
+      "total": 8
+    },
+    "must": {
+      "approved": 0,
+      "generated": 20,
+      "manual": 0,
+      "missing": 0,
+      "not_applicable": 0,
+      "not_requested": 0,
+      "partial": 0,
+      "total": 20
+    },
+    "should": {
+      "approved": 0,
+      "generated": 30,
+      "manual": 0,
+      "missing": 0,
+      "not_applicable": 0,
+      "not_requested": 2,
+      "partial": 0,
+      "total": 32
+    }
+  },
+  "headline": "Must: 20 of 20 generated",
+  "level": "auto",
+  "merged": [
+    "estate:findings/risks.md → architecture/decisions/risks.md",
+    "estate:findings/tech-debt.md → architecture/decisions/tech-debt.md",
+    "estate:glossary/index.md → business/glossary.md",
+    "lakehouse-docs:architecture/decisions/risks.md → architecture/decisions/risks.md",
+    "lakehouse-docs:architecture/decisions/tech-debt.md → architecture/decisions/tech-debt.md",
+    "lakehouse-docs:business/glossary.md → business/glossary.md",
+    "lakehouse-docs:index.md → index.md"
+  ],
+  "not_rendered": 0,
+  "profile": "data-project@1",
+  "unclaimed": []
+}

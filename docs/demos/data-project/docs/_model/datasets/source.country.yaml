@@ -1,0 +1,28 @@
+area: OTHER
+columns:
+- definition: ''
+  name: country_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: country
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: country
+origin: live
+page: source/data-model/other/country.md
+doc_id: DM-SRC-PHY
+primary_key:
+- country_id
+references: []
+registration_status: candidate
+scope_class: business

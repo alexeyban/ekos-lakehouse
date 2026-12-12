@@ -1,0 +1,9 @@
+$ (cd tools/lakehouse-docs && python3 -m lakehouse_docs collect --project ~/pagila-lakehouse --pipeline ~/pagila-lakehouse/pipeline --binary ekos-lakehouse --check --reconcile)
+collect status         ok
+collect tables         ok
+collect proposals      ok
+collect runs           ok
+collect dashboards     ok
+collect check          ok
+collect reconcile      ok
+collect manifest.json  copied

@@ -1,0 +1,236 @@
+name: iceberg.silver_public.film
+layer: silver
+model: public__film
+page: target/silver/tables/public__film.md
+doc_id: DM-TGT-PHY
+specification: TR-009
+description: ''
+primary_key:
+- film_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.film
+columns:
+- name: film_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-067
+    expression: film_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-068
+    expression: one row per film_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.film.film_id
+  transformation:
+  - pass-through
+- name: title
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-078
+    expression: title IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film.title
+  transformation:
+  - pass-through
+- name: description
+  type: varchar
+  nullable: true
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.film.description
+  transformation:
+  - pass-through
+- name: release_year
+  type: integer
+  nullable: true
+  logical_type: number
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.film.release_year
+  transformation:
+  - pass-through
+- name: language_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-070
+    expression: language_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-071
+    expression: language_id IN (SELECT language_id FROM public__language)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.film.language_id
+  transformation:
+  - pass-through
+- name: original_language_id
+  type: integer
+  nullable: true
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-073
+    expression: original_language_id IN (SELECT language_id FROM public__language)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.film.original_language_id
+  transformation:
+  - pass-through
+- name: rental_duration
+  type: integer
+  nullable: false
+  logical_type: number
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-075
+    expression: rental_duration IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film.rental_duration
+  transformation:
+  - pass-through
+- name: rental_rate
+  type: decimal(4,2)
+  nullable: false
+  logical_type: number
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-076
+    expression: rental_rate IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film.rental_rate
+  transformation:
+  - pass-through
+- name: length
+  type: integer
+  nullable: true
+  logical_type: number
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.film.length
+  transformation:
+  - pass-through
+- name: replacement_cost
+  type: decimal(5,2)
+  nullable: false
+  logical_type: amount
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-077
+    expression: replacement_cost IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film.replacement_cost
+  transformation:
+  - pass-through
+- name: rating
+  type: varchar
+  nullable: true
+  logical_type: code
+  classification: Internal
+  definition: ''
+  value_domain:
+  - G
+  - PG
+  - PG-13
+  - R
+  - NC-17
+  rules:
+  - id: DQ-074
+    expression: rating IN ('G', 'PG', 'PG-13', 'R', 'NC-17')
+    dimension: Validity
+  inputs:
+  - iceberg.bronze_public.film.rating
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-072
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film.last_update
+  transformation:
+  - pass-through
+- name: special_features
+  type: array(varchar)
+  nullable: true
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.film.special_features
+  transformation:
+  - pass-through
+- name: fulltext
+  type: varchar
+  nullable: false
+  logical_type: text
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-069
+    expression: fulltext IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film.fulltext
+  transformation:
+  - pass-through
+- name: length_hours
+  type: decimal(4,2)
+  nullable: true
+  logical_type: number
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.film.length_hours
+  transformation:
+  - pass-through

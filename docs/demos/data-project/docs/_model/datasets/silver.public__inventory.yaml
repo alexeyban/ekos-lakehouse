@@ -1,0 +1,84 @@
+name: iceberg.silver_public.inventory
+layer: silver
+model: public__inventory
+page: target/silver/tables/public__inventory.md
+doc_id: DM-TGT-PHY
+specification: TR-013
+description: ''
+primary_key:
+- inventory_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.inventory
+columns:
+- name: inventory_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-098
+    expression: inventory_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-099
+    expression: one row per inventory_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.inventory.inventory_id
+  transformation:
+  - pass-through
+- name: film_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-096
+    expression: film_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-097
+    expression: film_id IN (SELECT film_id FROM public__film)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.inventory.film_id
+  transformation:
+  - pass-through
+- name: store_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-101
+    expression: store_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-102
+    expression: store_id IN (SELECT store_id FROM public__store)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.inventory.store_id
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-100
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.inventory.last_update
+  transformation:
+  - pass-through

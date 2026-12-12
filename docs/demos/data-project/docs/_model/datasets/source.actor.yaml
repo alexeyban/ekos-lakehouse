@@ -1,0 +1,33 @@
+area: OTHER
+columns:
+- definition: ''
+  name: actor_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: first_name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: actor
+origin: live
+page: source/data-model/other/actor.md
+doc_id: DM-SRC-PHY
+primary_key:
+- actor_id
+references: []
+registration_status: candidate
+scope_class: business

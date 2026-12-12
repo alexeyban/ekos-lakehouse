@@ -1,0 +1,10 @@
+$ ekos-lakehouse lakehouse docs generate
+lakehouse-docs: wrote 0 file(s), 203 unchanged, 0 removed → ~/pagila-lakehouse/.ekos/lakehouse/docs/staging
+data-project docs: 243 file(s) — 240 written, 3 unchanged, 0 removed → ~/pagila-lakehouse/docs/estate
+  Must: 20 of 20 generated
+  twin: 146 file(s) in _model/ — 2 written, 0 removed ([docs.twin] publish = "repo")
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:54Z at ledger e84759be19a3, ledger now e84759be19a3; twin repo
+ok: no finding
+(exit 0)
+$ grep streaming_url docs/estate/source/data-model/other/film.md
+| `streaming_url` | text |  |  |  |  |  |  |

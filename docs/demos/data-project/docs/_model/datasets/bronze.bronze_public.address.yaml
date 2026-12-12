@@ -1,0 +1,105 @@
+name: iceberg.bronze_public.address
+layer: bronze
+page: source/tables/public.address.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- address_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-009
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.address
+columns:
+- name: address_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.address_id
+- name: address
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.address
+- name: address2
+  type: varchar
+  source_type: text
+  nullable: true
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.address2
+- name: district
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.district
+- name: city_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.city_id
+- name: postal_code
+  type: varchar
+  source_type: text
+  nullable: true
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.postal_code
+- name: phone
+  type: varchar
+  source_type: text
+  nullable: false
+  classification: Confidential
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.phone
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.address.last_update

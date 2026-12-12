@@ -1,0 +1,8 @@
+{
+ "dashboards": [],
+ "not_evaluated": [
+  "chart reconciliation (RFC 0248 \u00a72.4 is not built; the mart's reconciliation with silver stands in)",
+  "drift from the published bundle (RFC 0258 phase 4)",
+  "stale instructions or synonyms and requirement approval validity (no bundle records a chart's terms)"
+ ]
+}

@@ -1,0 +1,50 @@
+name: iceberg.bronze_public.film_embedding
+layer: bronze
+page: source/tables/public.film_embedding.md
+doc_id: DM-SRC-PHY
+description: ''
+primary_key:
+- film_id
+load_mode: full
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-017
+  expression: 'source and bronze agree: V1 counts, V2 bucket hashes, V3 row hashes'
+  dimension: Accuracy
+inputs:
+- pagila.public.film_embedding
+columns:
+- name: film_id
+  type: integer
+  source_type: integer
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film_embedding.film_id
+- name: embedding
+  type: array(real)
+  source_type: vector(20)
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film_embedding.embedding
+- name: last_update
+  type: timestamp(6) with time zone
+  source_type: timestamp with time zone
+  nullable: false
+  classification: Internal
+  definition: ''
+  value_domain: []
+  lossiness: exact
+  rules: []
+  inputs:
+  - pagila.public.film_embedding.last_update

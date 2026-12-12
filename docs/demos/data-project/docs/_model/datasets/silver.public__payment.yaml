@@ -1,0 +1,124 @@
+name: iceberg.silver_public.payment
+layer: silver
+model: public__payment
+page: target/silver/tables/public__payment.md
+doc_id: DM-TGT-PHY
+specification: TR-015
+description: ''
+primary_key:
+- payment_date
+- payment_id
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-107
+  expression: one row per (payment_date, payment_id)
+  dimension: Uniqueness
+inputs:
+- iceberg.bronze_public.payment
+columns:
+- name: payment_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-111
+    expression: payment_id IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.payment_id
+  transformation:
+  - pass-through
+- name: customer_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-109
+    expression: customer_id IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.customer_id
+  transformation:
+  - pass-through
+- name: staff_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-113
+    expression: staff_id IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.staff_id
+  transformation:
+  - pass-through
+- name: rental_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-112
+    expression: rental_id IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.rental_id
+  transformation:
+  - pass-through
+- name: amount
+  type: decimal(5,2)
+  nullable: false
+  logical_type: amount
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-108
+    expression: amount IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.amount
+  transformation:
+  - pass-through
+- name: payment_date
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-110
+    expression: payment_date IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.payment_date
+  transformation:
+  - pass-through
+- name: uuid
+  type: uuid
+  nullable: false
+  logical_type: other
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-114
+    expression: uuid IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.payment.uuid
+  transformation:
+  - pass-through

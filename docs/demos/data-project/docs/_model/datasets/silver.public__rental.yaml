@@ -1,0 +1,144 @@
+name: iceberg.silver_public.rental
+layer: silver
+model: public__rental
+page: target/silver/tables/public__rental.md
+doc_id: DM-TGT-PHY
+specification: TR-016
+description: ''
+primary_key:
+- rental_id
+steward: []
+registration_status: recorded
+rules: []
+inputs:
+- iceberg.bronze_public.rental
+columns:
+- name: rental_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-121
+    expression: rental_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-122
+    expression: one row per rental_id
+    dimension: Uniqueness
+  inputs:
+  - iceberg.bronze_public.rental.rental_id
+  transformation:
+  - pass-through
+- name: rental_date
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-120
+    expression: rental_date IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.rental.rental_date
+  transformation:
+  - pass-through
+- name: inventory_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-117
+    expression: inventory_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-118
+    expression: inventory_id IN (SELECT inventory_id FROM public__inventory)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.rental.inventory_id
+  transformation:
+  - pass-through
+- name: customer_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-115
+    expression: customer_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-116
+    expression: customer_id IN (SELECT customer_id FROM public__customer)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.rental.customer_id
+  transformation:
+  - pass-through
+- name: return_date
+  type: timestamp(6) with time zone
+  nullable: true
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.bronze_public.rental.return_date
+  transformation:
+  - pass-through
+- name: staff_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-123
+    expression: staff_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-124
+    expression: staff_id IN (SELECT staff_id FROM public__staff)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.rental.staff_id
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-119
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.rental.last_update
+  transformation:
+  - pass-through
+- name: uuid
+  type: uuid
+  nullable: false
+  logical_type: other
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-125
+    expression: uuid IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.rental.uuid
+  transformation:
+  - pass-through

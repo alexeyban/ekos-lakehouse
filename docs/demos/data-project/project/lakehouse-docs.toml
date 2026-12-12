@@ -1,0 +1,16 @@
+# lakehouse-docs.toml — what only people know. A key left out becomes a marked section on its
+# page for a person to fill (kept across regeneration), never an invented sentence.
+project = "Pagila rentals lakehouse (EKOS demo)"
+domain = "Retail / DVD rental"
+purpose = "Monthly rentals and revenue per customer for the retention and finance teams, built from the Pagila rental database."
+scope = "Customers, films, inventory, rentals and payments of both stores."
+out-of-scope = "Staff and store operations; real-time dashboards."
+source-system = "PostgreSQL 18 (Pagila sample database)"
+source-description = "The rental OLTP database of the store front-ends. Public sample data (PostgreSQL License)."
+
+# The stack this project runs on: the lakehouse compose file the project was installed with.
+deployment = ["../deploy/docker-compose.lakehouse.yml"]
+
+[glossary]
+"rental" = "One loan of one inventory item to one customer."
+"revenue" = "The sum of payments received, by payment date."

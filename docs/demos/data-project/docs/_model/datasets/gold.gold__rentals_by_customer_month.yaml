@@ -1,0 +1,73 @@
+name: iceberg.gold.rentals_by_customer_month
+layer: gold
+model: gold__rentals_by_customer_month
+page: target/gold/marts/rentals_by_customer_month.md
+doc_id: DM-TGT-PHY
+specification: TR-001
+description: 'How many films each customer rented per month (returned rentals only).
+
+  Used by the retention team to spot customers whose activity is falling.'
+primary_key:
+- customer
+- month
+steward: []
+registration_status: approved
+rules:
+- id: DQ-024
+  expression: singular test dbt/tests/gold/gold__rentals_by_customer_month__rentals_reconciles.sql
+  dimension: Validity
+- id: DQ-027
+  expression: one row per (customer, month)
+  dimension: Uniqueness
+inputs:
+- iceberg.silver_public.customer
+- iceberg.silver_public.rental
+columns:
+- name: customer
+  type: integer
+  nullable: true
+  logical_type: number
+  classification: Internal
+  definition: customer.customer_id — column `customer.customer_id`
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.silver_public.customer.customer_id
+  transformation:
+  - '"customer"."customer_id"'
+- name: customer_email
+  type: varchar
+  nullable: true
+  logical_type: text
+  classification: Confidential
+  definition: customer.email — column `customer.email`
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.silver_public.customer.email
+  transformation:
+  - '"customer"."email"'
+- name: month
+  type: timestamp(6) with time zone
+  nullable: true
+  logical_type: timestamp
+  classification: Internal
+  definition: month of rental.rental_date — `rental.rental_date` truncated to the month
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.silver_public.rental.rental_date
+  transformation:
+  - DATE_TRUNC('MONTH', "rental"."rental_date")
+- name: rentals
+  type: integer
+  nullable: true
+  logical_type: number
+  classification: Internal
+  definition: count of rental.rental_id — count over `rental.rental_id`
+  value_domain: []
+  rules: []
+  inputs:
+  - iceberg.silver_public.rental.rental_id
+  transformation:
+  - COUNT("rental"."rental_id")

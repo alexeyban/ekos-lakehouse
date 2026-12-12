@@ -1,0 +1,29 @@
+area: FILM
+columns:
+- definition: ''
+  name: film_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: embedding
+  nullable: false
+  primary_key: false
+  type: vector(20)
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: film_embedding
+origin: live
+page: source/data-model/film/film_embedding.md
+doc_id: DM-SRC-PHY
+primary_key:
+- film_id
+references:
+- FILM
+registration_status: candidate
+scope_class: business

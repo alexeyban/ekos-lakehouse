@@ -1,0 +1,3 @@
+$ ekos-lakehouse lakehouse docs twin --repo
+[docs.twin] publish = "repo" in ~/pagila-lakehouse/ekos.toml: write _model/ beside the pages; it stays in the repository and no wiki receives it
+(exit 0)

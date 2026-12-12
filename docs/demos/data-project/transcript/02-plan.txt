@@ -1,0 +1,17 @@
+public.actor                     → bronze_public.actor                    full                               4 cols (0 widened, 0 as text, 0 measured)
+public.address                   → bronze_public.address                  full                               8 cols (0 widened, 0 as text, 0 measured)
+public.category                  → bronze_public.category                 full                               3 cols (0 widened, 0 as text, 0 measured)
+public.city                      → bronze_public.city                     full                               4 cols (0 widened, 0 as text, 0 measured)
+public.country                   → bronze_public.country                  full                               3 cols (0 widened, 0 as text, 0 measured)
+public.customer                  → bronze_public.customer                 incremental by last_update + deletes 11 cols (0 widened, 0 as text, 0 measured)
+public.film                      → bronze_public.film                     full                               15 cols (2 widened, 1 as text, 0 measured), 1 not compared
+public.film_actor                → bronze_public.film_actor               full                               3 cols (0 widened, 0 as text, 0 measured)
+public.film_category             → bronze_public.film_category            full                               3 cols (0 widened, 0 as text, 0 measured)
+public.film_embedding            → bronze_public.film_embedding           full                               3 cols (0 widened, 0 as text, 0 measured), 1 not compared
+public.inventory                 → bronze_public.inventory                full                               4 cols (0 widened, 0 as text, 0 measured)
+public.language                  → bronze_public.language                 full                               3 cols (0 widened, 0 as text, 0 measured)
+public.payment                   → bronze_public.payment                  full                               7 cols (0 widened, 0 as text, 0 measured)
+public.rental                    → bronze_public.rental                   incremental by last_update + deletes 8 cols (0 widened, 0 as text, 0 measured)
+public.staff                     → bronze_public.staff                    full                               11 cols (0 widened, 0 as text, 0 measured)
+public.store                     → bronze_public.store                    full                               4 cols (0 widened, 0 as text, 0 measured)
+16 tables planned, 0 refused

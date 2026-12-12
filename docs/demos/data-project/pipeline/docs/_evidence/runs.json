@@ -1,0 +1,662 @@
+[
+ {
+  "table": "public.actor",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055855,
+  "rows": 200,
+  "duration_ms": 301,
+  "message": null
+ },
+ {
+  "table": "public.actor",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055955,
+  "rows": 200,
+  "duration_ms": 202,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055855,
+  "rows": 1003,
+  "duration_ms": 353,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055956,
+  "rows": 1003,
+  "duration_ms": 210,
+  "message": null
+ },
+ {
+  "table": "public.category",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055856,
+  "rows": 16,
+  "duration_ms": 287,
+  "message": null
+ },
+ {
+  "table": "public.category",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055956,
+  "rows": 16,
+  "duration_ms": 198,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055857,
+  "rows": 600,
+  "duration_ms": 228,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055956,
+  "rows": 600,
+  "duration_ms": 198,
+  "message": null
+ },
+ {
+  "table": "public.country",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055861,
+  "rows": 109,
+  "duration_ms": 243,
+  "message": null
+ },
+ {
+  "table": "public.country",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055961,
+  "rows": 109,
+  "duration_ms": 215,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055861,
+  "rows": 86,
+  "duration_ms": 755,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055963,
+  "rows": 86,
+  "duration_ms": 598,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055862,
+  "rows": 1000,
+  "duration_ms": 338,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055962,
+  "rows": 1000,
+  "duration_ms": 243,
+  "message": null
+ },
+ {
+  "table": "public.film_actor",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055863,
+  "rows": 5462,
+  "duration_ms": 224,
+  "message": null
+ },
+ {
+  "table": "public.film_actor",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055963,
+  "rows": 5462,
+  "duration_ms": 211,
+  "message": null
+ },
+ {
+  "table": "public.film_category",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055867,
+  "rows": 2367,
+  "duration_ms": 227,
+  "message": null
+ },
+ {
+  "table": "public.film_category",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055967,
+  "rows": 2367,
+  "duration_ms": 230,
+  "message": null
+ },
+ {
+  "table": "public.film_embedding",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055868,
+  "rows": 1000,
+  "duration_ms": 252,
+  "message": null
+ },
+ {
+  "table": "public.film_embedding",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055968,
+  "rows": 1000,
+  "duration_ms": 244,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055869,
+  "rows": 4581,
+  "duration_ms": 246,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055969,
+  "rows": 4581,
+  "duration_ms": 216,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055869,
+  "rows": 6,
+  "duration_ms": 203,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055970,
+  "rows": 6,
+  "duration_ms": 198,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055873,
+  "rows": 51061,
+  "duration_ms": 449,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055973,
+  "rows": 51061,
+  "duration_ms": 378,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055874,
+  "rows": 1,
+  "duration_ms": 925,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055975,
+  "rows": 1,
+  "duration_ms": 817,
+  "message": null
+ },
+ {
+  "table": "public.staff",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055875,
+  "rows": 1500,
+  "duration_ms": 257,
+  "message": null
+ },
+ {
+  "table": "public.staff",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055975,
+  "rows": 1500,
+  "duration_ms": 217,
+  "message": null
+ },
+ {
+  "table": "public.store",
+  "layer": "bronze",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055875,
+  "rows": 500,
+  "duration_ms": 227,
+  "message": null
+ },
+ {
+  "table": "public.store",
+  "layer": "bronze",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797055976,
+  "rows": 500,
+  "duration_ms": 203,
+  "message": null
+ },
+ {
+  "table": "gold.rentals_by_customer_month",
+  "layer": "gold",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 25611,
+  "duration_ms": 472,
+  "message": null
+ },
+ {
+  "table": "gold.revenue_by_customer_month",
+  "layer": "gold",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 27047,
+  "duration_ms": 427,
+  "message": null
+ },
+ {
+  "table": "public.actor",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 200,
+  "duration_ms": 512,
+  "message": null
+ },
+ {
+  "table": "public.actor",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 200,
+  "duration_ms": 590,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 1003,
+  "duration_ms": 506,
+  "message": null
+ },
+ {
+  "table": "public.address",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 1003,
+  "duration_ms": 594,
+  "message": null
+ },
+ {
+  "table": "public.category",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 16,
+  "duration_ms": 466,
+  "message": null
+ },
+ {
+  "table": "public.category",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 16,
+  "duration_ms": 435,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 600,
+  "duration_ms": 465,
+  "message": null
+ },
+ {
+  "table": "public.city",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 600,
+  "duration_ms": 439,
+  "message": null
+ },
+ {
+  "table": "public.country",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 109,
+  "duration_ms": 535,
+  "message": null
+ },
+ {
+  "table": "public.country",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 109,
+  "duration_ms": 355,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 999,
+  "duration_ms": 596,
+  "message": null
+ },
+ {
+  "table": "public.customer",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 999,
+  "duration_ms": 412,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 1000,
+  "duration_ms": 555,
+  "message": null
+ },
+ {
+  "table": "public.film",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 1000,
+  "duration_ms": 355,
+  "message": null
+ },
+ {
+  "table": "public.film_actor",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 5462,
+  "duration_ms": 523,
+  "message": null
+ },
+ {
+  "table": "public.film_actor",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 5462,
+  "duration_ms": 324,
+  "message": null
+ },
+ {
+  "table": "public.film_category",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 2367,
+  "duration_ms": 311,
+  "message": null
+ },
+ {
+  "table": "public.film_category",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056013,
+  "rows": 2367,
+  "duration_ms": 503,
+  "message": null
+ },
+ {
+  "table": "public.film_embedding",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 1000,
+  "duration_ms": 349,
+  "message": null
+ },
+ {
+  "table": "public.film_embedding",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 1000,
+  "duration_ms": 444,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 4581,
+  "duration_ms": 357,
+  "message": null
+ },
+ {
+  "table": "public.inventory",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 4581,
+  "duration_ms": 456,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 6,
+  "duration_ms": 355,
+  "message": null
+ },
+ {
+  "table": "public.language",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 6,
+  "duration_ms": 424,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 51061,
+  "duration_ms": 552,
+  "message": null
+ },
+ {
+  "table": "public.payment",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 51061,
+  "duration_ms": 639,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 51805,
+  "duration_ms": 679,
+  "message": null
+ },
+ {
+  "table": "public.rental",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 51805,
+  "duration_ms": 792,
+  "message": null
+ },
+ {
+  "table": "public.staff",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055912,
+  "rows": 1500,
+  "duration_ms": 403,
+  "message": null
+ },
+ {
+  "table": "public.staff",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 1500,
+  "duration_ms": 354,
+  "message": null
+ },
+ {
+  "table": "public.store",
+  "layer": "silver",
+  "run_id": "3958f894-61c7-4f86-ba84-b500e1b90b00",
+  "ok": true,
+  "at": 1797055913,
+  "rows": 500,
+  "duration_ms": 389,
+  "message": null
+ },
+ {
+  "table": "public.store",
+  "layer": "silver",
+  "run_id": "92a00754-d5f4-4408-9704-958dbfcad7d6",
+  "ok": true,
+  "at": 1797056014,
+  "rows": 500,
+  "duration_ms": 357,
+  "message": null
+ }
+]

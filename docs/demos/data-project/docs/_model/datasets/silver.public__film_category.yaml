@@ -1,0 +1,70 @@
+name: iceberg.silver_public.film_category
+layer: silver
+model: public__film_category
+page: target/silver/tables/public__film_category.md
+doc_id: DM-TGT-PHY
+specification: TR-011
+description: ''
+primary_key:
+- film_id
+- category_id
+steward: []
+registration_status: recorded
+rules:
+- id: DQ-085
+  expression: one row per (film_id, category_id)
+  dimension: Uniqueness
+inputs:
+- iceberg.bronze_public.film_category
+columns:
+- name: film_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-088
+    expression: film_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-089
+    expression: film_id IN (SELECT film_id FROM public__film)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.film_category.film_id
+  transformation:
+  - pass-through
+- name: category_id
+  type: integer
+  nullable: false
+  logical_type: identifier
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-086
+    expression: category_id IS NOT NULL
+    dimension: Completeness
+  - id: DQ-087
+    expression: category_id IN (SELECT category_id FROM public__category)
+    dimension: Consistency
+  inputs:
+  - iceberg.bronze_public.film_category.category_id
+  transformation:
+  - pass-through
+- name: last_update
+  type: timestamp(6) with time zone
+  nullable: false
+  logical_type: timestamp
+  classification: Internal
+  definition: ''
+  value_domain: []
+  rules:
+  - id: DQ-090
+    expression: last_update IS NOT NULL
+    dimension: Completeness
+  inputs:
+  - iceberg.bronze_public.film_category.last_update
+  transformation:
+  - pass-through

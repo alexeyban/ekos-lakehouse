@@ -1,0 +1,21 @@
+$ psql -d pagila -c "ALTER TABLE public.film DROP COLUMN streaming_url"
+$ for s in build recover resolve compile commit; do ekos-lakehouse $s; done
+$ ekos-lakehouse lakehouse docs generate
+lakehouse-docs: wrote 0 file(s), 203 unchanged, 0 removed → ~/pagila-lakehouse/.ekos/lakehouse/docs/staging
+data-project docs: 243 file(s) — 240 written, 3 unchanged, 0 removed → ~/pagila-lakehouse/docs/estate
+  Must: 20 of 20 generated
+  twin: 146 file(s) in _model/ — 2 written, 0 removed ([docs.twin] publish = "repo")
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:57Z at ledger 913d3335960f, ledger now 913d3335960f; twin repo
+ok: no finding
+(exit 0)
+$ ekos-lakehouse lakehouse docs check --live
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:57Z at ledger 913d3335960f, ledger now 913d3335960f; twin repo
+ok: no finding
+(exit 0)
+$ grep -c streaming_url docs/estate/source/data-model/other/film.md
+0
+$ # the hand-written notes survived every regeneration:
+<!-- ekos:manual id="table.film.notes" -->
+The store charges `film.rental_rate` per rental period (`film.rental_duration` days); late fees come from `film.replacement_cost`.
+<!-- /ekos:manual -->
+Monthly rentals and revenue per customer for the retention and finance teams, built from the Pagila rental database. *(Written by hand: this section is kept when the pages are regenerated.)*

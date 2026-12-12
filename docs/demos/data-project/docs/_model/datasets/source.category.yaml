@@ -1,0 +1,28 @@
+area: OTHER
+columns:
+- definition: ''
+  name: category_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: name
+  nullable: false
+  primary_key: false
+  type: text
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+description: ''
+layer: source
+name: category
+origin: live
+page: source/data-model/other/category.md
+doc_id: DM-SRC-PHY
+primary_key:
+- category_id
+references: []
+registration_status: candidate
+scope_class: business

@@ -1,0 +1,6 @@
+$ psql -d pagila -c "ALTER TABLE public.film ADD COLUMN streaming_url text"
+$ ekos-lakehouse lakehouse docs check --live
+docs check: ~/pagila-lakehouse/docs/estate — generated 2026-12-12T06:14:49Z at ledger 8a8ae3d0b35f, ledger now 8a8ae3d0b35f; twin repo
+  live     public.film.streaming_url: new nullable column: the source differs from the documented physical model
+1 finding(s)
+(exit 1)

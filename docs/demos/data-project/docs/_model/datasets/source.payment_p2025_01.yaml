@@ -1,0 +1,49 @@
+area: PAYMENT
+columns:
+- definition: ''
+  name: payment_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: customer_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: staff_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: rental_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: amount
+  nullable: false
+  primary_key: false
+  type: numeric(5,2)
+- definition: ''
+  name: payment_date
+  nullable: false
+  primary_key: true
+  type: timestamp with time zone
+- definition: ''
+  name: uuid
+  nullable: false
+  primary_key: false
+  type: uuid
+description: ''
+layer: source
+name: payment_p2025_01
+origin: live
+page: source/data-model/payment/payment_p2025_01.md
+doc_id: DM-SRC-PHY
+primary_key:
+- payment_date
+- payment_id
+references: []
+registration_status: candidate
+scope_class: business

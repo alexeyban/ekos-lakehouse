@@ -1,3 +1,11 @@
+# Demos
+
+**[data-project](data-project/README.md)**: a data project documented by EKOS. Pagila is loaded
+into Iceberg (bronze, silver, two gold marts, two measured runs). Then
+`lakehouse docs generate` writes 240 pages to the standard deliverables, all 20 Must, plus a
+machine-readable twin. `docs check` catches each kind of drift. Rebuilt from nothing by its
+`run.sh`.
+
 # Migration evidence packs: public pilots
 
 Each directory is the evidence pack `lakehouse migrate run` wrote for one public project (EKOS RFC 0288): a

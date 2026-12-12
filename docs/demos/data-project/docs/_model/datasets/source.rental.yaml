@@ -1,0 +1,56 @@
+area: OTHER
+columns:
+- definition: ''
+  name: rental_id
+  nullable: false
+  primary_key: true
+  type: integer
+- definition: ''
+  name: rental_date
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+- definition: ''
+  name: inventory_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: customer_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: return_date
+  nullable: true
+  primary_key: false
+  type: timestamp with time zone
+- definition: ''
+  name: staff_id
+  nullable: false
+  primary_key: false
+  type: integer
+- definition: ''
+  name: last_update
+  nullable: false
+  primary_key: false
+  type: timestamp with time zone
+- definition: ''
+  name: uuid
+  nullable: false
+  primary_key: false
+  type: uuid
+description: ''
+layer: source
+name: rental
+origin: live
+page: source/data-model/other/rental.md
+doc_id: DM-SRC-PHY
+primary_key:
+- rental_id
+references:
+- CUSTOMER
+- INVENTORY
+- STAFF
+registration_status: candidate
+scope_class: business
