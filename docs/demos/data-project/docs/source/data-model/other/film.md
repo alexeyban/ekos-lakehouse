@@ -7,7 +7,7 @@ doc_id: DM-SRC-PHY
 purpose: "Tables, engine types, keys and constraints of the source as the database states them."
 owner: "Data Architect"
 status: generated
-version: 2.8ac167
+version: 2.237d4a
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -75,7 +75,7 @@ erDiagram
 
 ## Codes
 
-The values the application's code or the database's enum types name for 1 coded column(s), each with its label where one is recorded. No value is read from a row.
+The values the database's enum types name for 1 coded column(s), each with its label where one is recorded. No value is read from a row.
 
 | column | value |
 |---|---|
