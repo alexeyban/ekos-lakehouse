@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.d7516d
+version: 2.170128
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Staff (`staff`) is a core entity of this data: this page says what one row is, h
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/staff.md#what-it-is" facts="05955eadfa509897" status="template" -->
+<!-- ekos:narrated key="guide/entities/staff.md#what-it-is" facts="773bd5fa91a4694c" status="template" -->
 One row is one staff, identified by `staff_id`.
 <!-- /ekos:narrated -->
 

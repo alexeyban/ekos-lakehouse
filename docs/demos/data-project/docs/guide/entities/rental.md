@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.e0c431
+version: 2.60fc48
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Rental (`rental`) is a core entity of this data: this page says what one row is,
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/rental.md#what-it-is" facts="47a2a47da2c105f2" status="template" -->
+<!-- ekos:narrated key="guide/entities/rental.md#what-it-is" facts="394ebacbf61ea91c" status="template" -->
 One row is one rental, identified by `rental_id`.
 <!-- /ekos:narrated -->
 

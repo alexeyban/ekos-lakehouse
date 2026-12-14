@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.6e439c
+version: 2.c76c07
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Film embedding (`film_embedding`) is a core entity of this data: this page says 
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/film_embedding.md#what-it-is" facts="1e39d135275a40c2" status="template" -->
+<!-- ekos:narrated key="guide/entities/film_embedding.md#what-it-is" facts="42545caeea1ec619" status="template" -->
 One row is one film embedding, identified by `film_id`.
 <!-- /ekos:narrated -->
 

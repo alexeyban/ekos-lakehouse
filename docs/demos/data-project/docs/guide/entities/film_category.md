@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.6ca648
+version: 2.1fb4c6
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Film category (`film_category`) is a core entity of this data: this page says wh
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/film_category.md#what-it-is" facts="f99ce1a1c3d29464" status="template" -->
+<!-- ekos:narrated key="guide/entities/film_category.md#what-it-is" facts="e0d1f67c9807cc77" status="template" -->
 One row per combination of `film_id`, `category_id`.
 <!-- /ekos:narrated -->
 

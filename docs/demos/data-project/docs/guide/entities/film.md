@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.01c9aa
+version: 2.b74f36
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Film (`film`) is a core entity of this data: this page says what one row is, how
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/film.md#what-it-is" facts="f5603617afa0c51e" status="template" -->
+<!-- ekos:narrated key="guide/entities/film.md#what-it-is" facts="9df8b174f9d99b91" status="template" -->
 One row is one film, identified by `film_id`.
 <!-- /ekos:narrated -->
 

@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.9d8a38
+version: 2.22b83f
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ City (`city`) is a core entity of this data: this page says what one row is, how
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/city.md#what-it-is" facts="a781d8a1edefb561" status="template" -->
+<!-- ekos:narrated key="guide/entities/city.md#what-it-is" facts="3c2eb36e5052a862" status="template" -->
 One row is one city, identified by `city_id`.
 <!-- /ekos:narrated -->
 

@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.940ba0
+version: 2.3fecf1
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Customer (`customer`) is a core entity of this data: this page says what one row
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/customer.md#what-it-is" facts="d22dc3a7d69e1bf5" status="template" -->
+<!-- ekos:narrated key="guide/entities/customer.md#what-it-is" facts="4b17994a760c092c" status="template" -->
 One row is one customer, identified by `customer_id`.
 <!-- /ekos:narrated -->
 

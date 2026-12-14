@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.aac70b
+version: 2.eabdf7
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Address (`address`) is a core entity of this data: this page says what one row i
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/address.md#what-it-is" facts="9d25cbddcca79b47" status="template" -->
+<!-- ekos:narrated key="guide/entities/address.md#what-it-is" facts="626bfbf56df0dac4" status="template" -->
 One row is one address, identified by `address_id`.
 <!-- /ekos:narrated -->
 

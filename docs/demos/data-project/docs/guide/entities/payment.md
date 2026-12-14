@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.9f6c4e
+version: 2.7ac1d2
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Payment (`payment`) is a core entity of this data: this page says what one row i
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/payment.md#what-it-is" facts="6f8f58b4ace8a748" status="template" -->
+<!-- ekos:narrated key="guide/entities/payment.md#what-it-is" facts="21080f11edea2404" status="template" -->
 One row per combination of `payment_date`, `payment_id`.
 <!-- /ekos:narrated -->
 

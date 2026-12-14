@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.c5e5b7
+version: 2.de0db6
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Film actor (`film_actor`) is a core entity of this data: this page says what one
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/film_actor.md#what-it-is" facts="aca8e9af47dfe95c" status="template" -->
+<!-- ekos:narrated key="guide/entities/film_actor.md#what-it-is" facts="ad94e89989f05afd" status="template" -->
 One row per combination of `actor_id`, `film_id`.
 <!-- /ekos:narrated -->
 

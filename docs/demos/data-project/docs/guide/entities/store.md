@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.0da640
+version: 2.f28dcf
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Store (`store`) is a core entity of this data: this page says what one row is, h
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/store.md#what-it-is" facts="9e58678c61dbf725" status="template" -->
+<!-- ekos:narrated key="guide/entities/store.md#what-it-is" facts="98d859d1a0b36274" status="template" -->
 One row is one store, identified by `store_id`.
 <!-- /ekos:narrated -->
 

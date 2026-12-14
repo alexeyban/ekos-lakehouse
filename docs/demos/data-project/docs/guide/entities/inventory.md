@@ -7,7 +7,7 @@ doc_id: GUIDE
 purpose: "Where a reader starts by what they came to do, the core entities, the questions the marts answer and what needs a person."
 owner: "Data Architect"
 status: generated
-version: 2.51840f
+version: 2.59bdc7
 last_updated: 2026-12-12T20:46:37Z
 ledger_commit: 7543bb0b8207
 ekos_docs_profile: data-project@2
@@ -19,7 +19,7 @@ Inventory (`inventory`) is a core entity of this data: this page says what one r
 
 ## What it is
 
-<!-- ekos:narrated key="guide/entities/inventory.md#what-it-is" facts="fd179213b2955e0f" status="template" -->
+<!-- ekos:narrated key="guide/entities/inventory.md#what-it-is" facts="f95881b356fc206a" status="template" -->
 One row is one inventory, identified by `inventory_id`.
 <!-- /ekos:narrated -->
 
