@@ -1109,7 +1109,29 @@ impl EkosExtension for LakehouseExtension {
                         )
                         .subcommand(
                             clap::Command::new("generate")
-                                .about("Write the estate pages from the ledger into [docs] output"),
+                                .about(
+                                    "Write the project's documentation into [docs] output: the \
+                                     estate from the ledger and lakehouse-docs' pages, composed \
+                                     (EKOS RFC 0292)",
+                                )
+                                .arg(
+                                    clap::Arg::new("narrate")
+                                        .long("narrate")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help(
+                                            "EKOS RFC 0298: a model rewrites the guide's \"what it \
+                                             is\" paragraphs from their facts ([llm] in ekos.toml); \
+                                             every sentence must cite them, or the template text \
+                                             stays. Answers are cached by their facts",
+                                        ),
+                                )
+                                .arg(
+                                    clap::Arg::new("allow-metered")
+                                        .long("allow-metered")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .requires("narrate")
+                                        .help("With --narrate: allow a model that is not local (the call may be billed)"),
+                                ),
                         )
                         .subcommand(
                             clap::Command::new("check")

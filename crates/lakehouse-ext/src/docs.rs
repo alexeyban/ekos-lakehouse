@@ -725,7 +725,7 @@ pub fn cmd(
             }
             Ok(())
         }
-        Some(("generate", _)) => {
+        Some(("generate", m)) => {
             let out = output_dir(ctx, &s);
             let level =
                 ekos::commands::docs_project::Level::parse(s.profile.as_deref().unwrap_or("auto"))
@@ -735,7 +735,16 @@ pub fn cmd(
                 .into_iter()
                 .collect();
             let config = estate_config(&settings, ctx);
-            ekos::commands::docs_project::generate(&config, ctx.cwd, &out, level, &includes, None)?;
+            // EKOS RFC 0298: narration through the same composer call, so the target-catalog
+            // exclusion `estate_config` adds holds for a narrated run too.
+            let narration =
+                m.get_flag("narrate")
+                    .then(|| ekos::commands::docs_project::Narration {
+                        allow_metered: m.get_flag("allow-metered"),
+                    });
+            ekos::commands::docs_project::generate_with(
+                &config, ctx.cwd, &out, level, &includes, None, narration,
+            )?;
             // EKOS RFC 0297: the check runs after every generation; the page shows its result.
             // RFC 0298: with the readability rules, as warnings.
             let opts = ekos::commands::docs_check::Options {
