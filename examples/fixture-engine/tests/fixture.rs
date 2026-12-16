@@ -263,7 +263,7 @@ fn run_table(
             .iceberg_type;
         watermark = render::watermark_literal(r.rows[0][0].as_str(), ty);
     }
-    for file in [Some(render::load_sql(t, s)), render::deletes_sql(t, s)]
+    for file in [render::load_sql(t, s), render::deletes_sql(t, s)]
         .into_iter()
         .flatten()
     {

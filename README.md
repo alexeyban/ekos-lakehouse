@@ -29,6 +29,11 @@ exact, rewritten, llm-drafted or gap, JavaScript and Java steps included, propos
 [docs/pentaho.md](docs/pentaho.md)).
 An Oracle database is a source too: catalog, type map and reconciliation behind one source-engine seam
 ([RFC 0216](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0216-lakehouse-source-engine-oracle.md)).
+An Oracle source can also be streamed: where [ekos-cdc](https://github.com/alexeyban/ekos-cdc)'s
+preflight passes, the plan proposes the `cdc` load mode, ekos-cdc writes every change from the redo
+log into the same bronze tables, and reconciliation waits for it to catch up
+([RFC 0303](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0303-cdc-into-bronze.md);
+[docs/cdc.md](docs/cdc.md)).
 
 ## Install
 

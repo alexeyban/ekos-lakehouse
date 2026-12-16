@@ -284,7 +284,7 @@ fn the_conformance_kit_passes_on_oracle() {
 
 /// A full load, as the orchestrator runs one.
 fn load(admin: &Client, t: &TablePlan, plan: &Plan) {
-    let file = render::load_sql(t, &plan.settings);
+    let file = render::load_sql(t, &plan.settings).expect("a batch load");
     for stmt in render::statements(&render::fill(&file, "o216-run-1", "", "NULL")) {
         admin
             .execute(&stmt)
@@ -447,7 +447,12 @@ fn incremental(admin: &Client, t: &TablePlan, plan: &Plan, run: &str) {
         .unwrap()
         .iceberg_type;
     let wm = render::watermark_literal(text.as_deref(), ty);
-    for stmt in render::statements(&render::fill(&render::load_sql(t, s), run, "", &wm)) {
+    for stmt in render::statements(&render::fill(
+        &render::load_sql(t, s).expect("a batch load"),
+        run,
+        "",
+        &wm,
+    )) {
         admin
             .execute(&stmt)
             .unwrap_or_else(|e| panic!("{e}\n{stmt}"));

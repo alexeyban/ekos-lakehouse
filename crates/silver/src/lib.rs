@@ -166,7 +166,7 @@ pub fn model_sql(t: &TablePlan, s: &SilverSettings, report: &mut SilverReport) -
     );
     let body = match (&t.decision.mode, t.primary_key.is_empty()) {
         (LoadMode::Full, _) => format!("{source}\n\nselect\n{select}\nfrom bronze\n"),
-        (LoadMode::Incremental { .. }, false)
+        (LoadMode::Incremental { .. } | LoadMode::Cdc, false)
             if ekos_lakehouse_bronze::render::retains_purges(t) =>
         {
             let key = t
@@ -191,7 +191,7 @@ pub fn model_sql(t: &TablePlan, s: &SilverSettings, report: &mut SilverReport) -
                  where \"_ekos_rn\" = 1 and \"_ekos_op\" != 'delete'\n"
             )
         }
-        (LoadMode::Incremental { .. }, false) => {
+        (LoadMode::Incremental { .. } | LoadMode::Cdc, false) => {
             let key = t
                 .primary_key
                 .iter()
@@ -205,7 +205,7 @@ pub fn model_sql(t: &TablePlan, s: &SilverSettings, report: &mut SilverReport) -
             )
         }
         // No key: a re-read row cannot be told from its earlier copy except by its values.
-        (LoadMode::Incremental { .. }, true) => format!(
+        (LoadMode::Incremental { .. } | LoadMode::Cdc, true) => format!(
             "{source}\n\nselect distinct\n{select}\nfrom bronze\nwhere \"_ekos_op\" != 'delete'\n"
         ),
     };
@@ -706,7 +706,8 @@ fn snapshot_yaml(t: &TablePlan) -> Value {
             cfg.insert("strategy".into(), "timestamp".into());
             cfg.insert("updated_at".into(), watermark.clone().into());
         }
-        LoadMode::Full => {
+        // A CDC table has no watermark: compare the columns, as for a full table.
+        LoadMode::Full | LoadMode::Cdc => {
             cfg.insert("strategy".into(), "check".into());
             cfg.insert("check_cols".into(), "all".into());
         }

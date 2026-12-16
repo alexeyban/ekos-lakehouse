@@ -28,6 +28,10 @@ pub struct PlanSettings {
     /// lock file is unchanged byte for byte.
     #[serde(skip_serializing_if = "GoldEngine::is_trino")]
     pub gold_engine: GoldEngine,
+    /// EKOS RFC 0303: where ekos-cdc reads and writes, when `[extensions.lakehouse.cdc]` is set.
+    /// Not written otherwise, so an existing lock file is unchanged.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cdc: Option<crate::cdc::CdcTarget>,
 }
 
 /// EKOS RFC 0259 §3.2 L1: where gold marts are built. Bronze and silver are always Trino.
@@ -66,6 +70,7 @@ impl Default for PlanSettings {
             maintenance_schedule: "0 3 * * *".into(),
             source_engine: SourceEngine::POSTGRES,
             gold_engine: GoldEngine::Trino,
+            cdc: None,
         }
     }
 }

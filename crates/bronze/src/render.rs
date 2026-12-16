@@ -77,10 +77,11 @@ pub fn namespace_sql(namespace: &str, s: &PlanSettings) -> String {
 }
 
 /// The load statement. Full: replace the table in one commit. Incremental: create it once, then
-/// append rows at or after the watermark.
-pub fn load_sql(t: &TablePlan, s: &PlanSettings) -> String {
+/// append rows at or after the watermark. CDC: none — ekos-cdc appends (EKOS RFC 0303).
+pub fn load_sql(t: &TablePlan, s: &PlanSettings) -> Option<String> {
     let (tgt, src) = (target(t, s), source(t, s));
-    match &t.decision.mode {
+    Some(match &t.decision.mode {
+        LoadMode::Cdc => return None,
         LoadMode::Full => format!(
             "{HEADER}CREATE OR REPLACE TABLE {tgt}\nWITH (format = 'PARQUET')\nAS SELECT\n  {}\nFROM {src}\n",
             select_list(t, "load")
@@ -93,12 +94,13 @@ pub fn load_sql(t: &TablePlan, s: &PlanSettings) -> String {
                 select_list(t, "upsert")
             )
         }
-    }
+    })
 }
 
-/// For an incremental table: create it, empty, with bronze's columns. Run before the first load.
+/// For an incremental or CDC table: create it, empty, with bronze's columns. Run before the first
+/// load (for CDC, before ekos-cdc starts: its sink appends to this table).
 pub fn create_sql(t: &TablePlan, s: &PlanSettings) -> Option<String> {
-    matches!(t.decision.mode, LoadMode::Incremental { .. }).then(|| {
+    t.decision.mode.versioned().then(|| {
         format!(
             "{HEADER}CREATE TABLE IF NOT EXISTS {}\nWITH (format = 'PARQUET')\nAS SELECT\n  {}\nFROM {}\nWITH NO DATA\n",
             target(t, s),
@@ -116,7 +118,7 @@ pub fn watermark_sql(t: &TablePlan, s: &PlanSettings) -> Option<String> {
             ident(watermark),
             target(t, s)
         )),
-        LoadMode::Full => None,
+        LoadMode::Full | LoadMode::Cdc => None,
     }
 }
 
@@ -127,7 +129,7 @@ pub fn current_sql(t: &TablePlan, s: &PlanSettings) -> String {
     let cols = cols.join(", ");
     match &t.decision.mode {
         LoadMode::Full => format!("SELECT {cols} FROM {}", target(t, s)),
-        LoadMode::Incremental { .. } => {
+        LoadMode::Incremental { .. } | LoadMode::Cdc => {
             let key: Vec<String> = t.primary_key.iter().map(|k| ident(k)).collect();
             format!(
                 "SELECT {cols} FROM (SELECT *, row_number() OVER (PARTITION BY {} \
@@ -225,7 +227,7 @@ fn tombstones(t: &TablePlan, s: &PlanSettings, op: &str, tail: &str) -> String {
 /// their planned type, which promotes a widened one and is a no-op otherwise (measured: no new
 /// metadata version).
 pub fn schema_sql(t: &TablePlan, s: &PlanSettings) -> Option<String> {
-    if !matches!(t.decision.mode, LoadMode::Incremental { .. }) {
+    if !t.decision.mode.versioned() {
         return None;
     }
     let tgt = target(t, s);
@@ -307,11 +309,16 @@ pub fn files(plan: &Plan) -> BTreeMap<String, String> {
             .to_string(),
     );
     out.insert("dagster/definitions.py".to_string(), dagster(s.gold_engine));
+    if let Some((path, text)) = crate::cdc::properties(plan) {
+        out.insert(path, text);
+    }
     for t in &plan.tables {
         let dir = format!("bronze/{}/{}", t.schema, t.table);
         out.entry(format!("bronze/{}/_namespace.sql", t.schema))
             .or_insert_with(|| namespace_sql(&t.namespace, s));
-        out.insert(format!("{dir}/load.sql"), load_sql(t, s));
+        if let Some(sql) = load_sql(t, s) {
+            out.insert(format!("{dir}/load.sql"), sql);
+        }
         out.insert(format!("{dir}/maintenance.sql"), maintenance_sql(t, s));
         out.insert(
             format!("{dir}/current.sql"),

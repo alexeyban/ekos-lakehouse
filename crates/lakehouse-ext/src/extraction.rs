@@ -472,6 +472,10 @@ pub fn finalize(
     }
 }
 
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
 /// The counts an approval records and the page shows.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Counts {
@@ -480,6 +484,10 @@ pub struct Counts {
     /// Incremental without a delete plan (a trigger-proven watermark with a key-set diff).
     pub incremental_other: usize,
     pub full: usize,
+    /// EKOS RFC 0303: streamed by ekos-cdc. Omitted when zero, so an approval of a plan without
+    /// CDC tables records what it always did.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub cdc: usize,
     pub refused: usize,
     pub excluded: usize,
     pub masked_columns: usize,
@@ -498,6 +506,7 @@ pub fn counts(f: &Final) -> Counts {
             t.decision.deletes.as_ref().map(|d| d.cadence),
         ) {
             (LoadMode::Full, _) => c.full += 1,
+            (LoadMode::Cdc, _) => c.cdc += 1,
             (_, Some(Cadence::Run)) => c.incremental_every_run += 1,
             (_, Some(Cadence::Audit { .. })) => c.incremental_audited += 1,
             (_, None) => c.incremental_other += 1,
@@ -810,8 +819,13 @@ impl State {
 }
 
 fn plan_words(c: &Counts) -> String {
+    let cdc = if c.cdc > 0 {
+        format!("{} cdc, ", c.cdc)
+    } else {
+        String::new()
+    };
     format!(
-        "{} incremental, {} full, {} refused, {} out of scope",
+        "{cdc}{} incremental, {} full, {} refused, {} out of scope",
         c.incremental_every_run + c.incremental_audited + c.incremental_other,
         c.full,
         c.refused,
@@ -863,6 +877,7 @@ fn mode_words(t: &ekos_lakehouse_bronze::TablePlan) -> (&'static str, Option<Str
     match &t.decision.mode {
         LoadMode::Full => ("full", None),
         LoadMode::Incremental { watermark, .. } => ("incremental", Some(watermark.clone())),
+        LoadMode::Cdc => ("cdc", None),
     }
 }
 
@@ -1044,6 +1059,7 @@ pub fn show(
             "incremental_audited": c.incremental_audited,
             "incremental_other": c.incremental_other,
             "full": c.full,
+            "cdc": c.cdc,
             "refused": c.refused,
             "excluded": c.excluded,
             "masked_columns": c.masked_columns,

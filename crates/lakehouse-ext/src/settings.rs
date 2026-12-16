@@ -108,6 +108,8 @@ pub struct Settings {
     pub dashboards: crate::dashboards::DashboardsSettings,
     /// EKOS RFC 0259: `[extensions.lakehouse.gold]` — the engine gold marts are built on.
     pub gold: GoldSettings,
+    /// EKOS RFC 0303: `[extensions.lakehouse.cdc]` — streaming an Oracle source with ekos-cdc.
+    pub cdc: CdcSettings,
     /// For `oracle`: the `[[databases]]` entry `source-database` names, filled in by [`load`].
     #[serde(skip)]
     pub database: Option<ekos_compiler_core::DatabaseConfig>,
@@ -202,6 +204,46 @@ pub fn etl_sources(
     Ok(extras)
 }
 
+/// `[extensions.lakehouse.cdc]` (EKOS RFC 0303). Names, endpoints and variable names only.
+/// Set `user` (and `cdb-service`) to offer the `cdc` load mode: `lakehouse plan` then runs
+/// `ekos-cdc preflight` and proposes `cdc` for every keyed table when it passes.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+pub struct CdcSettings {
+    /// `auto` (default): propose `cdc` where the preflight passes; `off`: never.
+    pub mode: Option<String>,
+    /// The ekos-cdc executable. Default `ekos-cdc` (on `PATH`).
+    pub binary: Option<String>,
+    /// The capture user: a common user (`C##EKOSCDC`) in a container database.
+    pub user: Option<String>,
+    /// The variable holding its password. Default `ORACLE_CDC_PASSWORD`. (Not `EKOS_CDC_…`:
+    /// ekos-cdc reads those as configuration keys.)
+    pub password_env: Option<String>,
+    /// The container database's service, where LogMiner runs (`FREE`, `XE`, `ORCLCDB`).
+    pub cdb_service: Option<String>,
+    /// The pluggable database. Default: the service of the `[[databases]]` connect string.
+    /// Empty for a non-CDB database.
+    pub pdb: Option<String>,
+    /// The Polaris realm header. Default `POLARIS`; empty for another REST catalog.
+    pub realm: Option<String>,
+    /// How long `reconcile` waits for bronze to reach the source's current SCN. Default 120.
+    pub quiesce_timeout_secs: Option<u64>,
+    /// EKOS RFC 0304: the signal table, `SCHEMA.TABLE` in the PDB (`ID VARCHAR2(42)`,
+    /// `TYPE VARCHAR2(32)`, `DATA VARCHAR2(2048)`; the capture user needs `INSERT` on it). Set,
+    /// `lakehouse cdc resnapshot` reads a table again while streaming goes on.
+    pub signal_table: Option<String>,
+}
+
+impl CdcSettings {
+    pub fn binary(&self) -> String {
+        self.binary.clone().unwrap_or_else(|| "ekos-cdc".into())
+    }
+
+    pub fn enabled(&self) -> bool {
+        self.user.is_some() && self.mode.as_deref() != Some("off")
+    }
+}
+
 /// `[extensions.lakehouse.gold]` (EKOS RFC 0259). Endpoints and variable names only.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
@@ -266,7 +308,46 @@ impl Settings {
                 .unwrap_or(d.maintenance_schedule),
             source_engine: self.engine(),
             gold_engine: self.gold.engine.unwrap_or_default(),
+            cdc: self.cdc_target(),
         }
+    }
+
+    /// EKOS RFC 0303: where ekos-cdc reads and writes, when the source is Oracle and
+    /// `[extensions.lakehouse.cdc]` names a capture user and the container database.
+    pub fn cdc_target(&self) -> Option<ekos_lakehouse_bronze::cdc::CdcTarget> {
+        let c = &self.cdc;
+        if !c.enabled() || self.engine() != ekos_lakehouse_bronze::SourceEngine::ORACLE {
+            return None;
+        }
+        let db = self.database.as_ref()?;
+        let (host, port, service) = ekos_lakehouse_bronze::cdc::easy_connect(&db.connect)?;
+        let g = self.duckdb_gold();
+        let s3 = self
+            .s3_url
+            .clone()
+            .unwrap_or_else(|| "http://127.0.0.1:58333".into());
+        Some(ekos_lakehouse_bronze::cdc::CdcTarget {
+            source: db.name.clone(),
+            host,
+            port,
+            cdb_service: c.cdb_service.clone()?,
+            pdb: c.pdb.clone().unwrap_or(service),
+            user: c.user.clone()?,
+            password_env: c
+                .password_env
+                .clone()
+                .unwrap_or_else(|| "ORACLE_CDC_PASSWORD".into()),
+            catalog_url: g.catalog_url,
+            warehouse: g.warehouse,
+            realm: c.realm.clone().unwrap_or_else(|| "POLARIS".into()),
+            client_id_env: g.client_id_env,
+            client_secret_env: g.client_secret_env,
+            s3_endpoint: s3,
+            s3_region: g.s3_region,
+            s3_key_id_env: g.s3_key_id_env,
+            s3_secret_env: g.s3_secret_env,
+            signal_table: c.signal_table.clone().unwrap_or_default().to_uppercase(),
+        })
     }
 
     /// Where dbt-duckdb reads silver (EKOS RFC 0259 L2): the catalog and S3 endpoints, and the

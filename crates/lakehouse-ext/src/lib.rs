@@ -6,6 +6,7 @@
 
 pub mod ask_cmd;
 pub mod capabilities;
+pub mod cdc;
 pub mod check;
 pub mod console;
 pub mod dashboard_adopt;
@@ -688,6 +689,7 @@ impl EkosExtension for LakehouseExtension {
                 )
                 .subcommand(migration_cmd::command())
                 .subcommand(migrate_cmd::command())
+                .subcommand(cdc::command())
                 .subcommand(
                     clap::Command::new("pentaho")
                         .about("Pentaho packages into silver and gold dbt models (RFC 0200)")
@@ -1262,6 +1264,12 @@ impl EkosExtension for LakehouseExtension {
                                         .help("Load it incrementally on the application watermark (needs --reason when the facts keep it full)"),
                                 )
                                 .arg(
+                                    clap::Arg::new("cdc")
+                                        .long("cdc")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Stream it with ekos-cdc (EKOS RFC 0303; needs [extensions.lakehouse.cdc], a key and no LOB column)"),
+                                )
+                                .arg(
                                     clap::Arg::new("deletes-every-run")
                                         .long("deletes-every-run")
                                         .action(clap::ArgAction::SetTrue)
@@ -1302,6 +1310,7 @@ impl EkosExtension for LakehouseExtension {
                                         .args([
                                             "full",
                                             "incremental",
+                                            "cdc",
                                             "deletes-every-run",
                                             "deletes-audit",
                                             "keep-purged",
@@ -1568,6 +1577,13 @@ impl EkosExtension for LakehouseExtension {
             // ledger, translates, verifies on a throwaway Trino and writes the pack.
             ("lakehouse migrate status", Class::Read, false),
             ("lakehouse migrate run", Class::External, false),
+            // EKOS RFC 0303: preflight and run reach the source; run also writes bronze (through
+            // ekos-cdc) and progress facts; status reads bronze's table properties.
+            ("lakehouse cdc preflight", Class::External, false),
+            ("lakehouse cdc run", Class::External, false),
+            ("lakehouse cdc status", Class::Read, false),
+            // EKOS RFC 0304: writes one row to the source's signal table (as the capture user).
+            ("lakehouse cdc resnapshot", Class::External, false),
             ("lakehouse tables", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
             ("lakehouse run", Class::External, false),
@@ -1835,9 +1851,25 @@ impl EkosExtension for LakehouseExtension {
                         .unwrap_or(0);
                     format!("manual-{secs}")
                 });
+                let cdc_dir = cdc::state_dir(ctx);
                 let results = off_runtime(|| {
                     let src = plan_cmd::connect_source(&settings, &format!("lakehouse-{run}"))?;
                     let tgt = ekos_lakehouse_trino::TrinoReader::new(settings.trino_connection()?)?;
+                    // EKOS RFC 0303 §7: a CDC table is compared once bronze holds every
+                    // transaction the source committed before now.
+                    let streams = plan.tables.iter().any(|t| {
+                        matches!(t.decision.mode, ekos_lakehouse_bronze::LoadMode::Cdc)
+                            && (wanted.is_empty()
+                                || wanted.contains(&format!("{}.{}", t.schema, t.table)))
+                    });
+                    if let (true, Some(c)) = (streams, &plan.settings.cdc) {
+                        let target = cdc::source_scn(src.reader())?;
+                        let timeout = std::time::Duration::from_secs(
+                            settings.cdc.quiesce_timeout_secs.unwrap_or(120),
+                        );
+                        let got = cdc::quiesce(&cdc_dir, &c.source, target, timeout)?;
+                        eprintln!("cdc: bronze holds the source up to SCN {got} (asked {target})");
+                    }
                     // RFC 0255 §3.5: a dialect that has not passed the conformance kit on this
                     // source proves nothing by agreeing; its tables are never healthy.
                     let provider = settings.engines.get(&plan.settings.source_engine)?.clone();
@@ -2243,6 +2275,10 @@ impl EkosExtension for LakehouseExtension {
             Some(("migrate", m)) => {
                 let settings = settings::load_with(ctx.config, engines)?;
                 migrate_cmd::run(ctx, m, &settings)
+            }
+            Some(("cdc", m)) => {
+                let settings = settings::load_with(ctx.config, engines)?;
+                cdc::dispatch(ctx, m, &settings)
             }
             Some(("migration", m)) => {
                 let settings = settings::load_with(ctx.config, engines)?;
@@ -3891,6 +3927,16 @@ fn fresh(
     }
     // RFC 0227: what the application model says about each column, for silver.
     ekos_lakehouse_bronze::attach_code(&mut plan, &ledger.code);
+    // EKOS RFC 0303 §7: where ekos-cdc's preflight passes, keyed tables are proposed as `cdc`.
+    if let Some(target) = settings.cdc_target() {
+        let dir = cdc::state_dir(ctx);
+        let tables = cdc::candidates(&plan);
+        let prefix = plan.settings.namespace_prefix.clone();
+        let pf = off_runtime(|| Ok(cdc::preflight(settings, &target, &prefix, &tables, &dir)))?;
+        for line in cdc::propose(&mut plan, &pf) {
+            eprintln!("{line}");
+        }
+    }
     let mut excluded = step3.apply_plan(&mut plan);
     excluded.extend(step3.hold_unsigned(&mut plan, deployed.as_ref()));
     excluded.sort_by(|a, b| a.table.cmp(&b.table));
@@ -4139,6 +4185,8 @@ fn extraction_cmd(
                 Change::Mode(ModeChoice::Full)
             } else if m.get_flag("incremental") {
                 Change::Mode(ModeChoice::Incremental)
+            } else if m.get_flag("cdc") {
+                Change::Mode(ModeChoice::Cdc)
             } else if m.get_flag("deletes-every-run") {
                 Change::Deletes(CadenceChoice::Run)
             } else if m.get_flag("deletes-audit") {

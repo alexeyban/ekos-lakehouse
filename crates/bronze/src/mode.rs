@@ -16,6 +16,16 @@ pub enum LoadMode {
         watermark: String,
         keyset_deletes: bool,
     },
+    /// EKOS RFC 0303: ekos-cdc appends every change from the source's log to the table itself;
+    /// the lakehouse creates the table and reads it, and loads nothing.
+    Cdc,
+}
+
+impl LoadMode {
+    /// Bronze holds versions of rows by key: the latest per key is current (incremental, cdc).
+    pub fn versioned(&self) -> bool {
+        !matches!(self, LoadMode::Full)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

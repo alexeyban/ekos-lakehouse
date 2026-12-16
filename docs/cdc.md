@@ -1,0 +1,99 @@
+# Streaming an Oracle source into bronze with ekos-cdc
+
+EKOS RFC 0303. For an Oracle source, `lakehouse plan` can propose a third load mode, `cdc`, next to
+`full` and `incremental`. [ekos-cdc](https://github.com/alexeyban/ekos-cdc) then reads every insert,
+update and delete from Oracle's redo log through LogMiner. It appends them to the same bronze tables a
+batch load would fill, through its Iceberg sink. Silver, gold, reconciliation and the docs are
+unchanged.
+
+## What you need
+
+- ekos-cdc 0.1 or later and Oracle Instant Client on `LD_LIBRARY_PATH` (ekos-cdc's README).
+- A capture user in the container database (a common user, `C##…`). `lakehouse cdc preflight` prints
+  every grant it lacks.
+- The source in `ARCHIVELOG` mode with supplemental logging. The preflight prints that DBA script too:
+  ekos-cdc changes nothing in the database itself.
+
+## Configure
+
+```toml
+[extensions.lakehouse.cdc]
+user = "C##EKOSCDC"            # the capture user
+cdb-service = "XE"             # the container database's service, where LogMiner runs
+pdb = "XEPDB1"                 # default: the service of the [[databases]] connect string
+# password-env = "ORACLE_CDC_PASSWORD"   # the variable holding its password (the default)
+# binary = "ekos-cdc"                    # default: on PATH
+# signal-table = "CDC_SIGNAL.DBZ_SIGNAL" # EKOS RFC 0304: enables `lakehouse cdc resnapshot`
+# quiesce-timeout-secs = 120             # how long reconcile waits for bronze to catch up
+```
+
+Host and port come from the `[[databases]]` entry `source-database` names. The Iceberg catalog and S3
+settings come from `[extensions.lakehouse.gold]` and `s3-url`, with the same variable names: Polaris'
+client id and secret, and the S3 key pair. Only variable names are written anywhere, never a value.
+
+## Check, plan, generate
+
+```bash
+lakehouse cdc preflight          # the checks and the DBA script; "cdc can run" when all pass
+lakehouse plan                   # "cdc proposed for N tables (ekos-cdc preflight passed)"
+lakehouse generate               # writes cdc/<source>.properties with the pipeline
+```
+
+- **What the plan proposes.** When the preflight passes, every table with a primary key and no LOB
+  column is proposed as `cdc`. The evidence names the mode it replaces. A table with a LOB column, or
+  without a key, stays in its batch mode, and its notes say why: ekos-cdc 0.1 does not carry LOB values
+  in a change.
+- **When the preflight fails.** Every table keeps its batch mode and the plan names the failed checks.
+- **Changing a table's mode.** In the extraction plan (step 5), `--cdc`, `--full` or `--incremental`
+  moves a table to that mode.
+- **What `generate` writes for a `cdc` table.** `create.sql` and `schema.sql`, as for an incremental
+  table, but no `load.sql`, `watermark.sql` or `deletes.sql`. `cdc/<source>.properties` is ekos-cdc's
+  configuration: Debezium keys, the table list, and the Iceberg sink set to
+  `create.tables=false, evolve=ignore`, so the lakehouse keeps owning bronze's tables and columns.
+
+## Run
+
+```bash
+lakehouse cdc run                # creates the tables, then runs ekos-cdc until it stops
+lakehouse cdc status             # each table's committed position in bronze
+```
+
+`cdc run` first creates every CDC table's namespace and table and brings its columns to the plan. It
+then starts ekos-cdc with the generated file and the run's state under the project's state directory:
+`lakehouse/cdc/<source>.{offsets.json,history.jsonl,progress.jsonl}`.
+
+1. **Snapshot.** ekos-cdc takes an initial snapshot. Each table's rows are committed to bronze in one
+   Iceberg commit, as `_ekos_op = 'load'`.
+2. **Streaming.** It then streams. Rows are committed every 10 seconds as `upsert` or `delete`, with
+   the transaction's commit SCN in `_ekos_source_lsn`.
+3. **Progress facts.** About once a minute the run records a `LakehouseCdcProgress` fact in the
+   project's ledger: position, lag, events per table, never a row value.
+
+Run it under a supervisor (systemd, a container restart policy). After a crash, `cdc run` resumes from
+the stored offset, and no change is written to bronze twice: each table's commit records how far it got
+(table property `ekos-cdc.progress`). An interrupted snapshot restarts at its own SCN.
+
+The Dagster asset of a `cdc` table still runs. It creates the table and adds approved columns, loads
+nothing, and reports and reconciles.
+
+## Reconcile
+
+`lakehouse reconcile` compares a `cdc` table like any other (V1–V3 with the planted control). It first
+reads the source's current SCN and waits until ekos-cdc's stored offset reaches it. That offset is
+written only after the sink committed, so the comparison sees every transaction committed before it
+started.
+
+## Measured
+
+On the iDempiere testbed (Oracle XE 21c, 903 tables, 2026-12-16):
+- **Plan.** 850 tables were proposed as `cdc`. 51 stayed batch (LOB columns or no key), and 2 were
+  refused for 39- and 40-digit rates, as before.
+- **iDempiere's web UI.** A sales invoice was created, changed and deleted in the UI. It appeared in
+  bronze as `upsert`, `upsert`, `delete` about 15 seconds after each save, with the same commit SCNs
+  ekos-cdc's Kafka sink published.
+- **Reconciliation.** All 850 CDC tables were reconciled at V1–V3: 849 green (442 with rows, control
+  fired). M_COST diverged because the plan measured its unconstrained `NUMBER`s at scale 0, and the
+  iDempiere server's start then wrote 67.5. Bronze rounds to the planned scale, as a batch load's cast
+  does, and reconciliation caught it.
+- **Re-reading a table.** With `signal-table` set, `lakehouse cdc resnapshot --table SCHEMA.TABLE`
+  reads it again while streaming goes on (an incremental snapshot, EKOS RFC 0304).

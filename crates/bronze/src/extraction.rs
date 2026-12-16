@@ -15,6 +15,8 @@ use std::collections::BTreeMap;
 pub enum ModeChoice {
     Full,
     Incremental,
+    /// EKOS RFC 0303: streamed by ekos-cdc.
+    Cdc,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,6 +61,7 @@ impl Change {
         match self {
             Change::Mode(ModeChoice::Full) => "load in full".into(),
             Change::Mode(ModeChoice::Incremental) => "load incrementally".into(),
+            Change::Mode(ModeChoice::Cdc) => "stream with ekos-cdc".into(),
             Change::Keep => "keep the planned mode".into(),
             Change::Deletes(CadenceChoice::Run) => "look for deletes every run".into(),
             Change::Deletes(CadenceChoice::Audit) => "audit deletes periodically".into(),
@@ -205,6 +208,27 @@ pub fn apply(
                 col.column
             ));
         }
+        Change::Mode(ModeChoice::Cdc) => {
+            if matches!(t.decision.mode, LoadMode::Cdc) {
+                return Err("already cdc".into());
+            }
+            if settings.cdc.is_none() {
+                return Err(
+                    "cdc is not configured: [extensions.lakehouse.cdc] with an Oracle source"
+                        .into(),
+                );
+            }
+            if let Some(why) = crate::cdc::not_streamable(t) {
+                return Err(why);
+            }
+            set_aside(&mut t.decision);
+            t.decision.mode = LoadMode::Cdc;
+            t.decision.deletes = None;
+            t.decision.evidence.push(
+                "the operator chose cdc: ekos-cdc reads every change from the redo log (EKOS RFC 0303)"
+                    .into(),
+            );
+        }
         Change::Deletes(choice) => {
             let Some(d) = &mut t.decision.deletes else {
                 return Err("the table has no delete plan (it is not incremental)".into());
@@ -346,6 +370,58 @@ mod tests {
 
     fn get<'a>(p: &'a Plan, t: &str) -> &'a TablePlan {
         p.tables.iter().find(|x| x.table == t).unwrap()
+    }
+
+    #[test]
+    fn cdc_needs_the_setting_and_a_key_and_renders_no_load() {
+        let (mut p, f) = setup();
+        let e = apply(
+            &crate::engine::OracleSpec,
+            &mut p,
+            &f,
+            &change("A", Change::Mode(ModeChoice::Cdc), None),
+        );
+        assert!(e.unwrap_err().contains("not configured"));
+        p.settings.cdc = Some(crate::cdc::CdcTarget {
+            source: "idem".into(),
+            ..Default::default()
+        });
+        let e = apply(
+            &crate::engine::OracleSpec,
+            &mut p,
+            &f,
+            &change("D", Change::Mode(ModeChoice::Cdc), None),
+        );
+        assert!(e.unwrap_err().contains("primary key"));
+        apply(
+            &crate::engine::OracleSpec,
+            &mut p,
+            &f,
+            &change("A", Change::Mode(ModeChoice::Cdc), None),
+        )
+        .unwrap();
+        let a = get(&p, "A");
+        assert_eq!(a.decision.mode, LoadMode::Cdc);
+        assert!(a.decision.deletes.is_none());
+        let s = &p.settings;
+        assert!(crate::render::load_sql(a, s).is_none());
+        assert!(crate::render::create_sql(a, s).is_some());
+        assert!(crate::render::watermark_sql(a, s).is_none());
+        assert!(crate::render::deletes_sql(a, s).is_none());
+        assert!(
+            crate::render::current_sql(a, s).contains("row_number() OVER (PARTITION BY \"ID\"")
+        );
+        let files = crate::render::files(&p);
+        let props = &files["cdc/idem.properties"];
+        assert!(
+            props.contains("table.include.list=ADEMPIERE.A\n"),
+            "{props}"
+        );
+        assert!(props.contains("database.password=${env:"), "{props}");
+        assert!(!files.contains_key("bronze/ADEMPIERE/A/load.sql"));
+        assert!(files.contains_key("bronze/ADEMPIERE/B/load.sql"));
+        // The same plan renders the same bytes.
+        assert_eq!(crate::render::files(&p), files);
     }
 
     #[test]

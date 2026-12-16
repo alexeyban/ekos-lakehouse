@@ -117,6 +117,7 @@ pub fn render_summary(p: &Plan) -> String {
     for t in &p.tables {
         let mode = match &t.decision.mode {
             LoadMode::Full => "full".to_string(),
+            LoadMode::Cdc => "cdc (ekos-cdc streams the source's log)".to_string(),
             LoadMode::Incremental {
                 watermark,
                 keyset_deletes,

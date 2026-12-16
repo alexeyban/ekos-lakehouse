@@ -137,7 +137,7 @@ fn advice(
 ) -> Advice {
     let watermark = match &t.decision.mode {
         LoadMode::Incremental { watermark, .. } => watermark.as_str(),
-        LoadMode::Full => "",
+        LoadMode::Full | LoadMode::Cdc => "",
     };
     let missed = format!(
         "an incremental load reads the rows whose {watermark} moved; a write outside the code may \

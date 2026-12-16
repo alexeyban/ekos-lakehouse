@@ -1445,6 +1445,7 @@ fn mode_name(m: &LoadMode) -> (&'static str, Option<String>) {
     match m {
         LoadMode::Full => ("full", None),
         LoadMode::Incremental { watermark, .. } => ("incremental", Some(watermark.clone())),
+        LoadMode::Cdc => ("cdc", None),
     }
 }
 

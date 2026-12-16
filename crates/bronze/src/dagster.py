@@ -196,7 +196,9 @@ def _make_asset(table):
             lsn = _source_lsn(cur)
             watermark = "NULL"
             reload = (RELOAD / qualified).is_file()
-            if mode["mode"] == "incremental":
+            # EKOS RFC 0303: a cdc table is created and its columns kept here like an incremental
+            # one; ekos-cdc (`lakehouse cdc run`) appends its rows, so nothing is loaded.
+            if mode["mode"] in ("incremental", "cdc"):
                 for f in ("create.sql", "schema.sql"):
                     for stmt in _statements((base / f).read_text()):
                         try:
@@ -211,7 +213,13 @@ def _make_asset(table):
                                 f"{qualified}: {stmt.strip()} not applied ({e.message}); "
                                 f"run `lakehouse reload --table {qualified}`"
                             )
-                if reload:
+                if mode["mode"] == "cdc":
+                    if reload:
+                        context.log.warning(
+                            f"{qualified} is streamed by ekos-cdc: a reload is a new ekos-cdc "
+                            "snapshot (`ekos-cdc offsets reset`), not a bronze load"
+                        )
+                elif reload:
                     # Emptied, not dropped: the earlier snapshots stay for time travel.
                     _run(cur, f"DELETE FROM {target}")
                     context.log.info(f"{qualified}: full reload requested; bronze emptied")
@@ -249,7 +257,7 @@ def _make_asset(table):
             _ekos("lakehouse", "run-report", "--table", qualified, "--run-id", run_id,
                   "--status", "failed", "--message", str(e)[:500])
             raise
-        if reload:
+        if reload and mode["mode"] != "cdc":
             # A full table is replaced on every load anyway: its request is met all the same.
             (RELOAD / qualified).unlink(missing_ok=True)
         duration_ms = int((time.monotonic() - started) * 1000)
