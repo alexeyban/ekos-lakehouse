@@ -232,6 +232,9 @@ pub struct CdcSettings {
     /// `TYPE VARCHAR2(32)`, `DATA VARCHAR2(2048)`; the capture user needs `INSERT` on it). Set,
     /// `lakehouse cdc resnapshot` reads a table again while streaming goes on.
     pub signal_table: Option<String>,
+    /// EKOS RFC 0306: a MySQL-engine source's server, `mysql` (default) or `mariadb` — which
+    /// Debezium connector's output ekos-cdc writes. ekos-cdc's preflight names a mismatch.
+    pub flavor: Option<String>,
 }
 
 impl CdcSettings {
@@ -326,6 +329,9 @@ impl Settings {
         if self.engine() == ekos_lakehouse_bronze::SourceEngine::POSTGRES {
             return self.postgres_cdc_target();
         }
+        if self.engine() == ekos_lakehouse_bronze::SourceEngine::MYSQL {
+            return self.mysql_cdc_target();
+        }
         if self.engine() != ekos_lakehouse_bronze::SourceEngine::ORACLE {
             return None;
         }
@@ -360,6 +366,7 @@ impl Settings {
             s3_key_id_env: g.s3_key_id_env,
             s3_secret_env: g.s3_secret_env,
             signal_table: c.signal_table.clone().unwrap_or_default().to_uppercase(),
+            mariadb: false,
         })
     }
 
@@ -394,6 +401,42 @@ impl Settings {
             s3_region: g.s3_region,
             s3_key_id_env: g.s3_key_id_env,
             s3_secret_env: g.s3_secret_env,
+            ..Default::default()
+        })
+    }
+
+    /// EKOS RFC 0306: ekos-cdc's MySQL / MariaDB connector over the `[[databases]]` entry's
+    /// `host[:port]` and its owners (the databases read). The capture user is
+    /// `[extensions.lakehouse.cdc]`'s: it needs `REPLICATION SLAVE` and `REPLICATION CLIENT`.
+    fn mysql_cdc_target(&self) -> Option<ekos_lakehouse_bronze::cdc::CdcTarget> {
+        let c = &self.cdc;
+        let db = self.database.as_ref()?;
+        let conn = ekos_plugin_mysql::MySqlConnection::parse(&db.connect, &db.user, "").ok()?;
+        let g = self.duckdb_gold();
+        Some(ekos_lakehouse_bronze::cdc::CdcTarget {
+            engine: ekos_lakehouse_bronze::SourceEngine::MYSQL,
+            database: db.owners.join(","),
+            source: db.name.clone(),
+            host: conn.host,
+            port: conn.port,
+            user: c.user.clone()?,
+            password_env: c
+                .password_env
+                .clone()
+                .unwrap_or_else(|| "MYSQL_CDC_PASSWORD".into()),
+            catalog_url: g.catalog_url,
+            warehouse: g.warehouse,
+            realm: c.realm.clone().unwrap_or_else(|| "POLARIS".into()),
+            client_id_env: g.client_id_env,
+            client_secret_env: g.client_secret_env,
+            s3_endpoint: self
+                .s3_url
+                .clone()
+                .unwrap_or_else(|| "http://127.0.0.1:58333".into()),
+            s3_region: g.s3_region,
+            s3_key_id_env: g.s3_key_id_env,
+            s3_secret_env: g.s3_secret_env,
+            mariadb: c.flavor.as_deref() == Some("mariadb"),
             ..Default::default()
         })
     }
@@ -433,6 +476,7 @@ impl Settings {
             s3_key_id_env: g.s3_key_id_env,
             s3_secret_env: g.s3_secret_env,
             signal_table: String::new(),
+            mariadb: false,
         })
     }
 

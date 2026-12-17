@@ -1,4 +1,4 @@
-# Streaming an Oracle, SQL Server or PostgreSQL source into bronze with ekos-cdc
+# Streaming an Oracle, SQL Server, PostgreSQL, MySQL or MariaDB source into bronze with ekos-cdc
 
 EKOS RFC 0303. For an Oracle source, `lakehouse plan` can propose a third load mode, `cdc`, next to
 `full` and `incremental`. [ekos-cdc](https://github.com/alexeyban/ekos-cdc) then reads every insert,
@@ -159,3 +159,38 @@ Measured on Pagila (PostgreSQL 18.6, Trino 483, 2026-12-17): 16 tables planned, 
 `film` keeps `full` (`length_hours` is a virtual generated column) and `film_embedding` too (pgvector). After
 the snapshot, inserts, updates and hard deletes in two rounds — the partitioned `payment` included — reached
 bronze; `lakehouse reconcile` found 16 of 16 tables green at V1–V3 with the planted control fired on each.
+
+## MySQL and MariaDB
+
+EKOS RFC 0306. A MySQL-engine source (`source-engine = "mysql"`) streams through ekos-cdc's MySQL or MariaDB
+connector, which reads the binlog as a replica:
+
+```toml
+[extensions.lakehouse.cdc]
+user = "sakila_cdc"                    # REPLICATION SLAVE, REPLICATION CLIENT, SELECT; RELOAD for the snapshot lock
+# password-env = "MYSQL_CDC_PASSWORD"  # the variable holding its password (the default)
+# flavor = "mariadb"                   # a MariaDB server: Debezium's MariaDB connector's output
+binary = "/path/to/ekos-cdc"
+```
+
+Host and port come from the `[[databases]]` entry, the databases read from its `owners`. The generated
+configuration gives ekos-cdc a replica id derived from the source's name (stable across runs) and streams
+`bigint unsigned` in precise mode, since bronze holds it as `decimal(20,0)`.
+
+- **Preflight.** The row-based binlog with full row images, no compressed transactions or partial JSON
+  updates, the replication grants, `SELECT` on each table, and per table the columns ekos-cdc leaves out
+  (spatial types, `VECTOR`): such a table stays in its batch mode, with the reason in the plan's notes.
+  A server that does not match `flavor` is reported.
+- **Reconcile** waits until ekos-cdc's stored position reaches the binlog's end (`SHOW BINARY LOG STATUS`): the
+  lakehouse's read-only source role needs `REPLICATION CLIENT` (MariaDB: `BINLOG MONITOR`), which allows no
+  writes. On a quiet source ekos-cdc moves its offset with the server's heartbeats.
+- **Foreign-key cascades** are applied inside InnoDB and never reach the binlog: a child table changed only
+  through `ON DELETE CASCADE` / `SET NULL` drifts from the source under any binlog reader. Keep such a table in
+  a batch mode.
+
+Measured on Sakila (2026-12-18): on MySQL 8.4 `lakehouse plan` proposed `cdc` for 15 of 16 tables (`address`
+stays `full`: its `location` is geometry); on MariaDB 11.4 for all 16 (MariaDB's Trino connector does not
+expose the geometry column, so bronze has none to miss). After the snapshot, streamed inserts, updates and hard
+deletes — a multi-statement transaction and a savepoint rolled back among them — `lakehouse reconcile` found 16
+of 16 tables green at V1–V3 with the planted control fired, on each server, bronze at the source's exact binlog
+position.

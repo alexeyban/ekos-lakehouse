@@ -51,6 +51,19 @@ pub struct CdcTarget {
     /// EKOS RFC 0304: the signal table (`SCHEMA.TABLE` in the PDB) for incremental snapshots.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub signal_table: String,
+    /// EKOS RFC 0306: the source is MariaDB (ekos-cdc writes what Debezium's MariaDB connector
+    /// writes); MySQL otherwise. `database` lists the databases read, comma-separated.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mariadb: bool,
+}
+
+/// EKOS RFC 0306: the replica id ekos-cdc registers with, one per source and stable across runs
+/// (a MySQL server refuses two replicas with one id).
+pub fn mysql_server_id(source: &str) -> u32 {
+    let h = source
+        .bytes()
+        .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(u32::from(b)));
+    5400 + h % 10_000
 }
 
 fn oracle() -> SourceEngine {
@@ -66,6 +79,15 @@ fn is_oracle(e: &SourceEngine) -> bool {
 /// 0307). A table holding one stays in a batch mode. Oracle spells types in upper case, SQL Server
 /// and PostgreSQL in lower.
 const NOT_STREAMED: &[&str] = &[
+    // EKOS RFC 0306: MySQL's spatial types and VECTOR, which ekos-cdc leaves out of a change.
+    "point",
+    "linestring",
+    "polygon",
+    "multipoint",
+    "multilinestring",
+    "multipolygon",
+    "geometrycollection",
+    "vector",
     "CLOB",
     "NCLOB",
     "BLOB",
@@ -177,6 +199,22 @@ pub fn render(t: &CdcTarget, namespace_prefix: &str, tables: &[String]) -> Strin
             format!("publication.name={name}_ekos_cdc"),
             "publication.autocreate.mode=filtered".to_string(),
         ]);
+    } else if t.engine == SourceEngine::MYSQL {
+        // EKOS RFC 0306: ekos-cdc's MySQL / MariaDB connector on the binlog. `bigint unsigned` lands
+        // as decimal(20,0), so it streams in precise mode.
+        lines.extend([
+            format!(
+                "connector.class=io.debezium.connector.{}",
+                if t.mariadb {
+                    "mariadb.MariaDbConnector"
+                } else {
+                    "mysql.MySqlConnector"
+                }
+            ),
+            format!("database.server.id={}", mysql_server_id(&t.source)),
+            format!("database.include.list={}", t.database),
+            "bigint.unsigned.handling.mode=precise".to_string(),
+        ]);
     } else if t.engine == SourceEngine::SQLSERVER {
         // EKOS RFC 0305: ekos-cdc's SQL Server connector, reading the change tables.
         lines.extend([
@@ -284,6 +322,37 @@ mod tests {
             assert!(text.lines().any(|l| l == line), "{line} in\n{text}");
         }
         assert!(!text.contains("database.names"));
+    }
+
+    /// EKOS RFC 0306: MySQL and MariaDB render the binlog connector of their flavour, a stable
+    /// replica id, the databases read and precise `bigint unsigned`.
+    #[test]
+    fn mysql_and_mariadb_render_the_binlog_connector() {
+        let mut t = CdcTarget {
+            engine: SourceEngine::MYSQL,
+            database: "dolibarr".into(),
+            source: "dolibarr".into(),
+            host: "127.0.0.1".into(),
+            port: 3306,
+            user: "dolibarr_cdc".into(),
+            password_env: "MYSQL_CDC_PASSWORD".into(),
+            ..Default::default()
+        };
+        let text = render(&t, "bronze_", &["dolibarr.llx_societe".into()]);
+        for line in [
+            "connector.class=io.debezium.connector.mysql.MySqlConnector",
+            "database.include.list=dolibarr",
+            "bigint.unsigned.handling.mode=precise",
+            "table.include.list=dolibarr.llx_societe",
+            "database.password=${env:MYSQL_CDC_PASSWORD}",
+        ] {
+            assert!(text.lines().any(|l| l == line), "{line} in\n{text}");
+        }
+        let id = format!("database.server.id={}", mysql_server_id("dolibarr"));
+        assert!(text.lines().any(|l| l == id));
+        t.mariadb = true;
+        let text = render(&t, "bronze_", &["dolibarr.llx_societe".into()]);
+        assert!(text.contains("connector.class=io.debezium.connector.mariadb.MariaDbConnector"));
     }
 
     fn sqlserver_target() -> CdcTarget {

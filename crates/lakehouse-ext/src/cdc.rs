@@ -36,13 +36,18 @@ impl Preflight {
     /// optional `generated columns of <schema.table>` check (a generated column the WAL does not
     /// carry). Lower-case `schema.table` → the check's detail.
     pub fn table_limits(&self) -> BTreeMap<String, String> {
-        const PREFIX: &str = "generated columns of ";
+        // Per-table limits ekos-cdc reports: PostgreSQL's generated columns (EKOS RFC 0307), MySQL's
+        // columns of types it leaves out of a change (EKOS RFC 0306).
+        const PREFIXES: &[&str] = &["generated columns of ", "column types of "];
         self.checks
             .iter()
             .filter(|c| c["ok"] == json!(false))
             .filter_map(|c| {
                 let name = c["name"].as_str()?;
-                let table = name.strip_prefix(PREFIX)?.trim_end_matches(" (optional)");
+                let table = PREFIXES
+                    .iter()
+                    .find_map(|p| name.strip_prefix(p))?
+                    .trim_end_matches(" (optional)");
                 Some((
                     table.to_lowercase(),
                     c["detail"].as_str().unwrap_or("").to_string(),
@@ -176,6 +181,11 @@ pub fn propose(plan: &mut Plan, pf: &Preflight) -> Vec<String> {
         .cdc
         .as_ref()
         .is_some_and(|c| c.engine == ekos_lakehouse_bronze::SourceEngine::POSTGRES);
+    let mysql = plan
+        .settings
+        .cdc
+        .as_ref()
+        .is_some_and(|c| c.engine == ekos_lakehouse_bronze::SourceEngine::MYSQL);
     let (checked, log) = if sqlserver {
         (
             "CDC enabled on the database and the table, the agent running, grants",
@@ -185,6 +195,11 @@ pub fn propose(plan: &mut Plan, pf: &Preflight) -> Vec<String> {
         (
             "logical decoding, the replication role, the publication, each table's replica identity",
             "the write-ahead log through a logical replication slot (EKOS RFC 0307)",
+        )
+    } else if mysql {
+        (
+            "the row-based binlog with full row images, the replication grants",
+            "the binlog, read as a replica (EKOS RFC 0306)",
         )
     } else {
         ("archive log, supplemental logging, grants", "the redo log")
@@ -374,6 +389,11 @@ pub fn stored_position(dir: &Path, source: &str) -> Option<u128> {
             None if o.get("ekos_confirmed").is_some() => {
                 vec![o["ekos_confirmed"].as_u64().map(u128::from)]
             }
+            // EKOS RFC 0306: MySQL's binlog file and position, as one number.
+            None if o.get("file").is_some() => vec![binlog_position(
+                o["file"].as_str().unwrap_or_default(),
+                o["pos"].as_u64().unwrap_or(0),
+            )],
             None => o
                 .as_object()
                 .into_iter()
@@ -396,6 +416,20 @@ pub fn source_position(
 ) -> Result<u128> {
     if reader.dialect().name() == "sqlserver" {
         return sqlserver_position(reader, tables);
+    }
+    if reader.dialect().name() == "mysql" {
+        // EKOS RFC 0306: the binlog's end. ekos-cdc's offset reaches it once every transaction
+        // before it is in bronze (a heartbeat moves it past what no captured table wrote).
+        for sql in ["SHOW BINARY LOG STATUS", "SHOW MASTER STATUS"] {
+            if let Ok(rows) = reader.query(sql)
+                && let Some(r) = rows.first()
+                && let (Some(f), Some(p)) = (r.first(), r.get(1))
+                && let Some(n) = binlog_position(f, p.trim().parse().unwrap_or(0))
+            {
+                return Ok(n);
+            }
+        }
+        bail!("the source's binlog position could not be read (SHOW BINARY LOG STATUS)");
     }
     if reader.dialect().name() == "postgres" {
         // EKOS RFC 0307: the current WAL position, as a number. ekos-cdc's confirmed position
@@ -422,6 +456,12 @@ pub fn source_position(
         }
     }
     bail!("the source's current SCN could not be read (v$database or TIMESTAMP_TO_SCN)")
+}
+
+/// A binlog position as one number: the file's sequence number, then the position in it.
+pub fn binlog_position(file: &str, pos: u64) -> Option<u128> {
+    let seq: u128 = file.rsplit('.').next()?.parse().ok()?;
+    Some((seq << 64) | u128::from(pos))
 }
 
 /// The newest `__$start_lsn` in the change tables of `tables`; 0 when they hold no change.
@@ -605,7 +645,7 @@ pub fn command() -> clap::Command {
             .help("Machine-readable output")
     };
     clap::Command::new("cdc")
-        .about("Stream an Oracle, SQL Server or PostgreSQL source into bronze with ekos-cdc (EKOS RFC 0303, 0322, 0307)")
+        .about("Stream an Oracle, SQL Server, PostgreSQL, MySQL or MariaDB source into bronze with ekos-cdc (EKOS RFC 0303, 0322, 0307, 0306)")
         .subcommand_required(true)
         .subcommand(
             clap::Command::new("preflight")
@@ -692,6 +732,8 @@ pub fn dispatch(
                             "a sysadmin or the database owner"
                         } else if target.engine == ekos_lakehouse_bronze::SourceEngine::POSTGRES {
                             "a superuser or the tables' owner"
+                        } else if target.engine == ekos_lakehouse_bronze::SourceEngine::MYSQL {
+                            "an administrator with the GRANT OPTION"
                         } else {
                             "SYSDBA"
                         }
@@ -851,6 +893,15 @@ mod tests {
             r#"[{"partition":{"server":"aw"},"offset":{"AW":{"commit_lsn":"0000002a:000004f8:0003","change_lsn":"0000002a:000004f8:0002"},"AW2":{"commit_lsn":"0000002b:00000001:0001"}}}]"#,
         )
         .unwrap();
+        // EKOS RFC 0306: MySQL's offset is a binlog file and position.
+        std::fs::write(
+            d.path().join("my.offsets.json"),
+            r#"[{"partition":{"server":"my"},"offset":{"ts_sec":1,"file":"mysql-bin.000003","pos":311481,"gtids":"u:1-9"}}]"#,
+        )
+        .unwrap();
+        let my = stored_position(d.path(), "my").unwrap();
+        assert_eq!(Some(my), binlog_position("mysql-bin.000003", 311481));
+        assert!(binlog_position("mysql-bin.000004", 4).unwrap() > my);
         let p = stored_position(d.path(), "aw").unwrap();
         assert_eq!(p, lsn("0000002A000004F80003").unwrap());
         assert!(lsn("0000002A000004F80004").unwrap() > p);
