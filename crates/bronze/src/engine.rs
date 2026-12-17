@@ -26,6 +26,8 @@ impl SourceEngine {
     pub const ORACLE: Self = Self(Cow::Borrowed("oracle"));
     /// EKOS RFC 0322.
     pub const SQLSERVER: Self = Self(Cow::Borrowed("sqlserver"));
+    /// MySQL and MariaDB (EKOS RFC 0323).
+    pub const MYSQL: Self = Self(Cow::Borrowed("mysql"));
 
     /// An engine by name, checked against the name rule.
     pub fn new(name: impl Into<String>) -> Result<Self, String> {
@@ -40,6 +42,7 @@ impl SourceEngine {
             "postgres" => Self::POSTGRES,
             "oracle" => Self::ORACLE,
             "sqlserver" => Self::SQLSERVER,
+            "mysql" | "mariadb" => Self::MYSQL,
             _ => Self(Cow::Owned(name)),
         })
     }
@@ -252,13 +255,69 @@ impl EngineSpec for SqlServerSpec {
     }
 }
 
+/// MySQL and MariaDB (EKOS RFC 0323).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MySqlSpec;
+
+impl EngineSpec for MySqlSpec {
+    fn engine(&self) -> SourceEngine {
+        SourceEngine::MYSQL
+    }
+    fn map_column(&self, column: &SourceColumn) -> Mapping {
+        crate::typemap_mysql::map_column(column)
+    }
+    /// Date-time types and integers order a watermark (a column the server maintains with
+    /// `ON UPDATE CURRENT_TIMESTAMP` is still tested for monotonic values before it is trusted).
+    fn orderable(&self, source_type: &str) -> bool {
+        matches!(
+            crate::typemap_mysql::base(&source_type.to_ascii_lowercase()),
+            "date"
+                | "datetime"
+                | "timestamp"
+                | "int"
+                | "integer"
+                | "bigint"
+                | "mediumint"
+                | "smallint"
+        )
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::of([
+            (C::Catalog, Support::Provided),
+            // `START TRANSACTION READ ONLY`, and the user's grants read as the proof.
+            (C::ReadOnlyProof, Support::Provided),
+            (C::DeclaredKeys, Support::Provided),
+            // `COMMENT` clauses on tables and columns.
+            (C::Descriptions, Support::Provided),
+            (
+                C::ValueLists,
+                Support::partial("ENUM and SET lists; `CHECK (c IN (…))` lists are not read"),
+            ),
+            (
+                C::Routines,
+                Support::partial(
+                    "procedures and functions; triggers and events only for a user with the                      TRIGGER / EVENT privilege, which MySQL requires to list them",
+                ),
+            ),
+            (C::ColumnIdentity, Support::Provided),
+            (
+                C::UsageStats,
+                Support::absent("performance_schema digests are not read yet"),
+            ),
+            (C::Profiling, Support::Provided),
+            (C::Reconcile, Support::Provided),
+        ])
+    }
+}
+
 static POSTGRES: PostgresSpec = PostgresSpec;
 static ORACLE: OracleSpec = OracleSpec;
 static SQLSERVER: SqlServerSpec = SqlServerSpec;
+static MYSQL: MySqlSpec = MySqlSpec;
 
 /// The engines every build has, in registration order.
-pub fn builtins() -> [&'static dyn EngineSpec; 3] {
-    [&POSTGRES, &ORACLE, &SQLSERVER]
+pub fn builtins() -> [&'static dyn EngineSpec; 4] {
+    [&POSTGRES, &ORACLE, &SQLSERVER, &MYSQL]
 }
 
 /// A built-in engine's spec, or `None` for an engine this crate does not define.
@@ -311,16 +370,21 @@ mod tests {
     }
 
     #[test]
-    fn the_builtins_are_postgres_oracle_and_sqlserver() {
+    fn the_builtins_are_postgres_oracle_sqlserver_and_mysql() {
         let names: Vec<SourceEngine> = builtins().iter().map(|s| s.engine()).collect();
         assert_eq!(
             names,
             [
                 SourceEngine::POSTGRES,
                 SourceEngine::ORACLE,
-                SourceEngine::SQLSERVER
+                SourceEngine::SQLSERVER,
+                SourceEngine::MYSQL
             ]
         );
+        let my = builtin(&SourceEngine::MYSQL).unwrap();
+        assert!(my.orderable("datetime(3)") && my.orderable("int unsigned"));
+        assert!(!my.orderable("varchar(30)"));
+        assert_eq!(SourceEngine::new("mariadb").unwrap(), SourceEngine::MYSQL);
         let ss = builtin(&SourceEngine::SQLSERVER).unwrap();
         assert!(ss.orderable("datetime2(7)") && ss.orderable("int"));
         assert!(!ss.orderable("nvarchar(50)"));
@@ -337,7 +401,7 @@ mod tests {
         );
         let e = not_in_this_build(&SourceEngine::new("sap").unwrap(), &names);
         assert!(e.starts_with(
-            "source engine `sap` is not in this build (it has: postgres, oracle, sqlserver)"
+            "source engine `sap` is not in this build (it has: postgres, oracle, sqlserver, mysql)"
         ));
     }
 }

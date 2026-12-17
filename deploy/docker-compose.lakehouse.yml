@@ -146,6 +146,8 @@ services:
       ORA_PASSWORD: ${EKOS_ORACLE_PASSWORD:-ekos-ro-local-only}
       # EKOS RFC 0322: the SQL Server testbed's read-only login (trino/catalog/adventureworks.properties).
       MSSQL_PASSWORD: ${EKOS_SQLSERVER_PASSWORD:-Ekos-ro-local-only1}
+      # EKOS RFC 0323: the MySQL / MariaDB testbed's read-only user (trino/catalog/sakila*.properties).
+      MYSQL_PASSWORD: ${EKOS_MYSQL_PASSWORD:-ekos-ro-local-only}
     # RFC 0199: passwords of the sources `lakehouse install --source` added (one variable per
     # catalog, owner-readable file); absent for the sandbox alone.
     env_file:

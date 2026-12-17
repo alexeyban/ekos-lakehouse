@@ -83,12 +83,13 @@ pub trait SourceProvider: Send + Sync {
 pub struct Engines(Arc<[Arc<dyn SourceProvider>]>);
 
 impl Engines {
-    /// PostgreSQL, Oracle and SQL Server.
+    /// PostgreSQL, Oracle, SQL Server and MySQL / MariaDB.
     pub fn builtin() -> Self {
         Self(Arc::from(vec![
             Arc::new(Postgres) as Arc<dyn SourceProvider>,
             Arc::new(Oracle) as Arc<dyn SourceProvider>,
             Arc::new(SqlServer) as Arc<dyn SourceProvider>,
+            Arc::new(MySql) as Arc<dyn SourceProvider>,
         ]))
     }
 
@@ -321,6 +322,60 @@ impl SourceProvider for SqlServer {
     }
 }
 
+/// MySQL and MariaDB (EKOS RFC 0323): the connection is the project's `[[databases]]` entry
+/// (`kind = "mysql"`, its owners the databases); reconciliation reads in MySQL's canonical form,
+/// EKOS `migrate-validate`'s registered dialect.
+pub struct MySql;
+
+impl SourceProvider for MySql {
+    fn spec(&self) -> Arc<dyn EngineSpec> {
+        Arc::new(ekos_lakehouse_bronze::MySqlSpec)
+    }
+
+    fn check_settings(
+        &self,
+        settings: &mut Settings,
+        databases: &[DatabaseConfig],
+    ) -> anyhow::Result<()> {
+        crate::settings::resolve_database(settings, databases)
+    }
+
+    fn connect(&self, s: &Settings, _purpose: &str) -> anyhow::Result<Box<dyn Source>> {
+        let db = s.database.as_ref().ok_or_else(|| {
+            anyhow::anyhow!("a MySQL source needs `source-database` naming a [[databases]] entry")
+        })?;
+        Ok(Box::new(crate::source_mysql::MySql::connect(db)?))
+    }
+
+    fn dialect(&self) -> ekos_migrate_validate::Dialect {
+        ekos_migrate_validate::mysql::dialect()
+    }
+
+    fn conformance_literals(
+        &self,
+    ) -> Option<Box<dyn ekos_migrate_validate::conformance::Literals>> {
+        Some(Box::new(ekos_migrate_validate::mysql::MySqlLiterals))
+    }
+
+    /// The entry's `host[:port]`.
+    fn address(&self, s: &Settings) -> Option<String> {
+        s.database
+            .as_ref()
+            .map(|db| db.connect.split('/').next().unwrap_or_default().to_string())
+    }
+
+    fn role(&self, s: &Settings) -> String {
+        s.database
+            .as_ref()
+            .map(|db| db.user.clone())
+            .unwrap_or_default()
+    }
+
+    fn provider_name(&self) -> &'static str {
+        "built-in mysql"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -358,13 +413,14 @@ mod tests {
     }
 
     #[test]
-    fn the_builtins_are_postgres_oracle_then_sqlserver() {
+    fn the_builtins_are_postgres_oracle_sqlserver_then_mysql() {
         assert_eq!(
             Engines::builtin().names(),
             [
                 SourceEngine::POSTGRES,
                 SourceEngine::ORACLE,
-                SourceEngine::SQLSERVER
+                SourceEngine::SQLSERVER,
+                SourceEngine::MYSQL
             ]
         );
     }
@@ -385,7 +441,7 @@ mod tests {
         let more = Engines::builtin()
             .try_with(Arc::new(Fixture("fixture")))
             .unwrap();
-        assert_eq!(more.names().len(), 4);
+        assert_eq!(more.names().len(), 5);
         assert!(more.get(&SourceEngine::from_static("fixture")).is_ok());
     }
 
@@ -398,7 +454,7 @@ mod tests {
         };
         assert!(
             e.starts_with(
-                "source engine `sap` is not in this build (it has: postgres, oracle, sqlserver)"
+                "source engine `sap` is not in this build (it has: postgres, oracle, sqlserver, mysql)"
             ),
             "{e}"
         );

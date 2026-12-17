@@ -72,6 +72,15 @@ pub(crate) fn key_expr(d: Dialect, cols: &[(String, ColumnRule)]) -> String {
     }
 }
 
+/// A name as the source's dialect quotes it: a registered dialect its own way (MySQL backticks,
+/// since `"x"` is a string there), the built-in ones with `"`.
+fn quoted(d: Dialect, name: &str) -> String {
+    match d {
+        Dialect::Registered(c) => c.quote_ident(name),
+        _ => ident(name),
+    }
+}
+
 /// The reconciliation of `t` with its source read in `src` — the source reader's own dialect
 /// (RFC 0255 §3.4: no engine is named here).
 pub fn unit_plan(t: &TablePlan, s: &PlanSettings, src: Dialect) -> (UnitPlan, Vec<String>) {
@@ -97,7 +106,7 @@ pub fn unit_plan(t: &TablePlan, s: &PlanSettings, src: Dialect) -> (UnitPlan, Ve
     };
     let unit = UnitPlan {
         unit: format!("{}.{}", t.schema, t.table),
-        source_table: format!("{}.{}", ident(&t.schema), ident(&t.table)),
+        source_table: format!("{}.{}", quoted(src, &t.schema), quoted(src, &t.table)),
         target_table: format!("({}) AS t", render::current_sql(t, s)),
         source_pk: key_expr(src, &key),
         target_pk: key_expr(Dialect::Trino, &key),

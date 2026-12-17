@@ -524,10 +524,10 @@ pub(crate) fn resolve_database(
             "{} {} PostgreSQL's: {} source's connection is its [[databases]] entry",
             set.join(", "),
             if set.len() == 1 { "is" } else { "are" },
-            if s.engine() == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
-                "a SQL Server"
-            } else {
-                "an Oracle"
+            match s.engine().as_str() {
+                "sqlserver" => "a SQL Server",
+                "mysql" => "a MySQL",
+                _ => "an Oracle",
             }
         );
     }
@@ -545,10 +545,10 @@ pub(crate) fn resolve_database(
         )
     })?;
     // The entry must be of the engine's kind: an Oracle entry read as SQL Server would fail late.
-    let want = if s.engine() == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
-        "sqlserver"
-    } else {
-        "oracle"
+    let want = match s.engine().as_str() {
+        "sqlserver" => "sqlserver",
+        "mysql" => "mysql",
+        _ => "oracle",
     };
     let kind = format!("{:?}", db.kind).to_lowercase();
     if !kind.contains(want) {

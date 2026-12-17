@@ -29,8 +29,10 @@ exact, rewritten, llm-drafted or gap, JavaScript and Java steps included, propos
 [docs/pentaho.md](docs/pentaho.md)).
 An Oracle database is a source too: catalog, type map and reconciliation behind one source-engine seam
 ([RFC 0216](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0216-lakehouse-source-engine-oracle.md)),
-and so is SQL Server
-([RFC 0322](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0322-lakehouse-sqlserver-source.md)).
+and so are SQL Server
+([RFC 0322](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0322-lakehouse-sqlserver-source.md))
+and MySQL / MariaDB
+([RFC 0323](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0323-mysql-dialect-stored-programs-ddl-replay.md)).
 An Oracle source can also be streamed: where [ekos-cdc](https://github.com/alexeyban/ekos-cdc)'s
 preflight passes, the plan proposes the `cdc` load mode, ekos-cdc writes every change from the redo
 log into the same bronze tables, and reconciliation waits for it to catch up
@@ -282,6 +284,37 @@ Server directly through a session whose every statement is rolled back; its cano
 a binary collation, so it needs SQL Server 2019 or later. The login's rights prove it cannot write. With
 `[extensions.lakehouse.cdc] user`, `lakehouse plan` proposes `cdc` for every keyed table without a `geography`,
 `geometry`, `hierarchyid` or `sql_variant` column, through ekos-cdc's SQL Server connector ([docs/cdc.md](docs/cdc.md)).
+
+### A MySQL or MariaDB source
+
+EKOS RFC 0323. The connection is the project's `[[databases]]` entry; its owners are databases:
+
+```toml
+[[databases]]
+name = "shop"
+kind = "mysql"                       # also for MariaDB
+connect = "db-host:3306"
+user = "ekos_ro"                     # SELECT, SHOW VIEW, SHOW DATABASES, PROCESS
+password-env = "SHOP_DB_PASSWORD"
+owners = ["shop"]
+
+[extensions.lakehouse]
+source-engine   = "mysql"
+source-database = "shop"
+source-catalog  = "shop"             # a Trino `mysql` (or `mariadb`) catalog over the same server
+```
+
+The Trino catalog needs `unsupported-type-handling=CONVERT_TO_VARCHAR` (see
+`deploy/trino/catalog/sakila.properties`). The type map: signed integers up to `int` → `integer`, `int
+unsigned` → `bigint`, `bigint unsigned` → `decimal(20,0)`, `tinyint(1)` stays a number in bronze, `decimal`
+up to 38 digits as itself and its exact text beyond, `ENUM` / `SET` → their label, `JSON` → text (not compared:
+the engines space it differently), `datetime` → `timestamp(6)`, `timestamp` → an instant (read as UTC through the
+MariaDB connector, which drops the zone: right for a server in UTC), `YEAR` → `integer`, the spatial types → their
+bytes, `bit(n > 1)` refused. A column the server maintains with `ON UPDATE CURRENT_TIMESTAMP` proves itself as a
+watermark: declared in `[extensions.lakehouse.watermarks]`, its table loads incrementally. Reconciliation reads
+MySQL directly in one read-only transaction (UTC); its canonical form is `utf8mb4` with a binary collation. The
+user's grants prove it cannot write. Sakila: 16 of 16 tables reconcile green with the control on MySQL 8.4 and
+MariaDB 11.4. The `cdc` load mode for MySQL comes with ekos-cdc's MySQL connector.
 
 ### Incremental loads and deletes from write behaviour
 

@@ -64,7 +64,7 @@ fn settings_naming_an_engine_the_build_lacks_are_refused_by_name() {
         .to_string();
     assert!(
         e.starts_with(
-            "source engine `fixture` is not in this build (it has: postgres, oracle, sqlserver)"
+            "source engine `fixture` is not in this build (it has: postgres, oracle, sqlserver, mysql)"
         ),
         "{e}"
     );
@@ -144,7 +144,8 @@ fn the_default_extension_has_the_builtin_engines() {
         [
             SourceEngine::POSTGRES,
             SourceEngine::ORACLE,
-            SourceEngine::SQLSERVER
+            SourceEngine::SQLSERVER,
+            SourceEngine::MYSQL
         ]
     );
 }

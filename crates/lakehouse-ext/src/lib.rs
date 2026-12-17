@@ -42,6 +42,7 @@ pub mod requirements;
 pub mod run_cmd;
 pub mod settings;
 pub mod source;
+pub mod source_mysql;
 pub mod source_oracle;
 pub mod source_sqlserver;
 pub mod spec;

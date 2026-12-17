@@ -303,10 +303,18 @@ fn by_trigger(t: &SourceTable, s: &ModeSettings, engine: &dyn EngineSpec) -> Mod
                     Some(tr) => {
                         d.evidence
                             .push(format!("{w} declared as the watermark in settings"));
-                        d.evidence.push(format!(
-                            "trigger {} runs {} before every update and assigns NEW.{w}",
-                            tr.trigger, tr.function
-                        ));
+                        if tr.function.is_empty() {
+                            // EKOS RFC 0323: a MySQL column the server maintains.
+                            d.evidence.push(format!(
+                                "the server sets {w} on every update ({})",
+                                tr.trigger
+                            ));
+                        } else {
+                            d.evidence.push(format!(
+                                "trigger {} runs {} before every update and assigns NEW.{w}",
+                                tr.trigger, tr.function
+                            ));
+                        }
                         if !tr.body_sha.is_empty() {
                             // A changed routine is a change (RFC 0194): the proof names its body.
                             d.evidence.push(format!(

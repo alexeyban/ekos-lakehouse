@@ -46,6 +46,7 @@ ekos-migrate-validate.workspace = true
 ekos-pg-live.workspace = true
 ekos-ora-live.workspace = true
 ekos-plugin-sqlserver.workspace = true
+ekos-plugin-mysql.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 clap.workspace = true
