@@ -12,11 +12,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct CdcTarget {
-    /// EKOS RFC 0322: the source engine, `oracle` or `sqlserver`. Absent in a lock written for
-    /// Oracle, which was the only one.
+    /// EKOS RFC 0322: the source engine, `oracle`, `sqlserver` or (EKOS RFC 0307) `postgres`.
+    /// Absent in a lock written for Oracle, which was the only one.
     #[serde(default = "oracle", skip_serializing_if = "is_oracle")]
     pub engine: SourceEngine,
-    /// SQL Server: the database ekos-cdc reads (`database.names`).
+    /// SQL Server: the database ekos-cdc reads (`database.names`); PostgreSQL: `database.dbname`.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub database: String,
     /// SQL Server: accept a self-signed certificate (the `[[databases]]` connect string's
@@ -61,9 +61,10 @@ fn is_oracle(e: &SourceEngine) -> bool {
     *e == SourceEngine::ORACLE
 }
 
-/// Types ekos-cdc does not carry in a change: Oracle's LOBs (`lob.enabled` is not supported) and
-/// the SQL Server types its connector refuses (`UNSUPPORTED`, EKOS RFC 0305). A table holding
-/// one stays in a batch mode. Oracle spells types in upper case, SQL Server in lower.
+/// Types ekos-cdc does not carry in a change: Oracle's LOBs (`lob.enabled` is not supported), the
+/// SQL Server types its connector refuses (`UNSUPPORTED`, EKOS RFC 0305) and pgvector's (EKOS RFC
+/// 0307). A table holding one stays in a batch mode. Oracle spells types in upper case, SQL Server
+/// and PostgreSQL in lower.
 const NOT_STREAMED: &[&str] = &[
     "CLOB",
     "NCLOB",
@@ -76,6 +77,11 @@ const NOT_STREAMED: &[&str] = &[
     "geometry",
     "hierarchyid",
     "sql_variant",
+    // EKOS RFC 0307: pgvector's types. ekos-cdc carries them as text; Debezium's vector logical
+    // types are not recorded against it yet, so such a table keeps its batch mode.
+    "vector",
+    "halfvec",
+    "sparsevec",
 ];
 
 /// Why a table cannot be streamed, or `None` when it can.
@@ -138,6 +144,16 @@ pub fn properties(plan: &Plan) -> Option<(String, String)> {
     ))
 }
 
+/// A PostgreSQL identifier from a source name: lower case, letters, digits and `_` only (slot names
+/// allow no more).
+pub fn pg_name(source: &str) -> String {
+    source
+        .to_ascii_lowercase()
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect()
+}
+
 /// The properties text for `tables` (`SCHEMA.TABLE`).
 pub fn render(t: &CdcTarget, namespace_prefix: &str, tables: &[String]) -> String {
     let list = tables;
@@ -149,7 +165,19 @@ pub fn render(t: &CdcTarget, namespace_prefix: &str, tables: &[String]) -> Strin
         format!("database.hostname={}", t.host),
         format!("database.port={}", t.port),
     ];
-    if t.engine == SourceEngine::SQLSERVER {
+    if t.engine == SourceEngine::POSTGRES {
+        // EKOS RFC 0307: ekos-cdc's PostgreSQL connector on a logical replication slot. One slot
+        // and one publication per source, named after it; the publication lists the CDC tables.
+        let name = pg_name(&t.source);
+        lines.extend([
+            "connector.class=io.debezium.connector.postgresql.PostgresConnector".to_string(),
+            format!("database.dbname={}", t.database),
+            "plugin.name=pgoutput".to_string(),
+            format!("slot.name={name}_ekos_cdc"),
+            format!("publication.name={name}_ekos_cdc"),
+            "publication.autocreate.mode=filtered".to_string(),
+        ]);
+    } else if t.engine == SourceEngine::SQLSERVER {
         // EKOS RFC 0305: ekos-cdc's SQL Server connector, reading the change tables.
         lines.extend([
             "connector.class=io.debezium.connector.sqlserver.SqlServerConnector".to_string(),
@@ -229,6 +257,34 @@ pub fn render(t: &CdcTarget, namespace_prefix: &str, tables: &[String]) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn postgres_renders_a_slot_and_publication_per_source() {
+        let t = CdcTarget {
+            engine: SourceEngine::POSTGRES,
+            database: "idempiere".into(),
+            source: "iDempiere-PG".into(),
+            host: "127.0.0.1".into(),
+            port: 55440,
+            user: "ekos_cdc".into(),
+            password_env: "PG_CDC_PASSWORD".into(),
+            ..Default::default()
+        };
+        let text = render(&t, "bronze_", &["adempiere.c_order".into()]);
+        for line in [
+            "connector.class=io.debezium.connector.postgresql.PostgresConnector",
+            "database.dbname=idempiere",
+            "plugin.name=pgoutput",
+            "slot.name=idempiere_pg_ekos_cdc",
+            "publication.name=idempiere_pg_ekos_cdc",
+            "publication.autocreate.mode=filtered",
+            "table.include.list=adempiere.c_order",
+            "database.password=${env:PG_CDC_PASSWORD}",
+        ] {
+            assert!(text.lines().any(|l| l == line), "{line} in\n{text}");
+        }
+        assert!(!text.contains("database.names"));
+    }
 
     fn sqlserver_target() -> CdcTarget {
         CdcTarget {

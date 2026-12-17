@@ -1,4 +1,4 @@
-# Streaming an Oracle or SQL Server source into bronze with ekos-cdc
+# Streaming an Oracle, SQL Server or PostgreSQL source into bronze with ekos-cdc
 
 EKOS RFC 0303. For an Oracle source, `lakehouse plan` can propose a third load mode, `cdc`, next to
 `full` and `incremental`. [ekos-cdc](https://github.com/alexeyban/ekos-cdc) then reads every insert,
@@ -124,3 +124,38 @@ Measured on AdventureWorks2022 (SQL Server 2022, Trino 483, 2026-12-17): 68 tabl
 `cdc` proposed for 64, the 4 holding `hierarchyid` or `geography` stay `full`. The 64 snapshots were in bronze
 in about 40 seconds; an order created, changed and deleted reached bronze at its commit LSNs; `lakehouse
 reconcile` found 68 of 68 tables green at V1–V3 with the planted control fired on each.
+
+## PostgreSQL
+
+EKOS RFC 0307. A PostgreSQL source (the default `source-engine`) streams through ekos-cdc's PostgreSQL
+connector, which reads a logical replication slot with `pgoutput`:
+
+```toml
+[extensions.lakehouse.cdc]
+user = "pagila_cdc"                 # a role with REPLICATION and SELECT on the tables
+# password-env = "PG_CDC_PASSWORD"  # the variable holding its password (the default)
+binary = "/path/to/ekos-cdc"
+```
+
+Host, port and database come from `source` and `source-database`. The generated configuration names one slot
+and one publication after the source (`<source>_ekos_cdc`, `publication.autocreate.mode=filtered`).
+
+- **Preflight.** `wal_level=logical`, the role's `REPLICATION`, a free slot, the right to create the
+  publication, `SELECT` and each table's replica identity (a table without a key needs `REPLICA IDENTITY
+  FULL`: PostgreSQL refuses its updates and deletes while it is published). Least privilege: a DBA creates
+  the publication for exactly the streamed tables; ekos-cdc then leaves it alone.
+- **Partitioned tables** stream through their root: create the publication `WITH (publish_via_partition_root
+  = true)`.
+- **What the plan proposes.** Every keyed table, except one with a pgvector column (`vector`, `halfvec`,
+  `sparsevec`: not recorded against Debezium yet) and one whose generated column the WAL does not carry — a
+  virtual generated column (PostgreSQL 18's default) never, a stored one only with `publish_generated_columns
+  = stored` on PostgreSQL 18. Those stay in their batch mode, with the preflight's reason in the plan's notes.
+- **Arrays** land in bronze's list columns as they are.
+- **Reconcile.** It waits until ekos-cdc's confirmed position reaches the source's `pg_current_wal_lsn()`. On a
+  quiet source ekos-cdc moves its position with the server's keepalives, so the wait ends even when nothing
+  captured changed.
+
+Measured on Pagila (PostgreSQL 18.6, Trino 483, 2026-12-17): 16 tables planned, `cdc` proposed for 14 —
+`film` keeps `full` (`length_hours` is a virtual generated column) and `film_embedding` too (pgvector). After
+the snapshot, inserts, updates and hard deletes in two rounds — the partitioned `payment` included — reached
+bronze; `lakehouse reconcile` found 16 of 16 tables green at V1–V3 with the planted control fired on each.

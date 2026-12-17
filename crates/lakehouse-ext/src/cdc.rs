@@ -32,11 +32,33 @@ pub struct Preflight {
 }
 
 impl Preflight {
+    /// EKOS RFC 0307: tables a per-table check keeps out of `cdc` while the rest stream — ekos-cdc's
+    /// optional `generated columns of <schema.table>` check (a generated column the WAL does not
+    /// carry). Lower-case `schema.table` → the check's detail.
+    pub fn table_limits(&self) -> BTreeMap<String, String> {
+        const PREFIX: &str = "generated columns of ";
+        self.checks
+            .iter()
+            .filter(|c| c["ok"] == json!(false))
+            .filter_map(|c| {
+                let name = c["name"].as_str()?;
+                let table = name.strip_prefix(PREFIX)?.trim_end_matches(" (optional)");
+                Some((
+                    table.to_lowercase(),
+                    c["detail"].as_str().unwrap_or("").to_string(),
+                ))
+            })
+            .collect()
+    }
+
     /// The failed checks' names, for a plan note.
     pub fn failed(&self) -> Vec<String> {
         self.checks
             .iter()
-            .filter(|c| c["ok"] == json!(false) && c["name"] != json!("DDL text (optional)"))
+            // A check named `… (optional)` never blocks (ekos-cdc's `passed`).
+            .filter(|c| {
+                c["ok"] == json!(false) && !c["name"].as_str().unwrap_or("").ends_with("(optional)")
+            })
             .filter_map(|c| c["name"].as_str().map(String::from))
             .collect()
     }
@@ -149,17 +171,34 @@ pub fn propose(plan: &mut Plan, pf: &Preflight) -> Vec<String> {
         .cdc
         .as_ref()
         .is_some_and(|c| c.engine == ekos_lakehouse_bronze::SourceEngine::SQLSERVER);
+    let postgres = plan
+        .settings
+        .cdc
+        .as_ref()
+        .is_some_and(|c| c.engine == ekos_lakehouse_bronze::SourceEngine::POSTGRES);
     let (checked, log) = if sqlserver {
         (
             "CDC enabled on the database and the table, the agent running, grants",
             "the table's change table (EKOS RFC 0305)",
         )
+    } else if postgres {
+        (
+            "logical decoding, the replication role, the publication, each table's replica identity",
+            "the write-ahead log through a logical replication slot (EKOS RFC 0307)",
+        )
     } else {
         ("archive log, supplemental logging, grants", "the redo log")
     };
+    let blocked = pf.table_limits();
     let mut n = 0;
     for t in plan.tables.iter_mut() {
         if let Some(why) = not_streamable(t) {
+            t.decision
+                .notes
+                .push(format!("stays batch, not cdc: {why}"));
+            continue;
+        }
+        if let Some(why) = blocked.get(&format!("{}.{}", t.schema, t.table).to_lowercase()) {
             t.decision
                 .notes
                 .push(format!("stays batch, not cdc: {why}"));
@@ -331,6 +370,10 @@ pub fn stored_position(dir: &Path, source: &str) -> Option<u128> {
         .filter_map(|e| e.get("offset"))
         .flat_map(|o| match o.get("scn").and_then(Value::as_str) {
             Some(scn) => vec![scn.parse().ok()],
+            // EKOS RFC 0307: PostgreSQL's confirmed position, a number.
+            None if o.get("ekos_confirmed").is_some() => {
+                vec![o["ekos_confirmed"].as_u64().map(u128::from)]
+            }
             None => o
                 .as_object()
                 .into_iter()
@@ -353,6 +396,19 @@ pub fn source_position(
 ) -> Result<u128> {
     if reader.dialect().name() == "sqlserver" {
         return sqlserver_position(reader, tables);
+    }
+    if reader.dialect().name() == "postgres" {
+        // EKOS RFC 0307: the current WAL position, as a number. ekos-cdc's confirmed position
+        // reaches it once every transaction committed before it is in bronze (an idle keepalive
+        // moves it past WAL no captured table wrote).
+        let rows = reader
+            .query("SELECT (pg_current_wal_lsn() - '0/0'::pg_lsn)::text")
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        return rows
+            .first()
+            .and_then(|r| r.first())
+            .and_then(|v| v.trim().parse().ok())
+            .ok_or_else(|| anyhow::anyhow!("the source's current WAL position could not be read"));
     }
     for sql in [
         "SELECT TO_CHAR(current_scn) FROM v$database",
@@ -549,7 +605,7 @@ pub fn command() -> clap::Command {
             .help("Machine-readable output")
     };
     clap::Command::new("cdc")
-        .about("Stream an Oracle or SQL Server source into bronze with ekos-cdc (EKOS RFC 0303, 0322)")
+        .about("Stream an Oracle, SQL Server or PostgreSQL source into bronze with ekos-cdc (EKOS RFC 0303, 0322, 0307)")
         .subcommand_required(true)
         .subcommand(
             clap::Command::new("preflight")
@@ -634,6 +690,8 @@ pub fn dispatch(
                         "\n-- DBA script (run as {}):",
                         if target.engine == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
                             "a sysadmin or the database owner"
+                        } else if target.engine == ekos_lakehouse_bronze::SourceEngine::POSTGRES {
+                            "a superuser or the tables' owner"
                         } else {
                             "SYSDBA"
                         }
@@ -873,6 +931,44 @@ mod tests {
                 .iter()
                 .any(|n| n.contains("BINARYDATA"))
         );
+    }
+
+    /// EKOS RFC 0307: a table whose generated column the WAL does not carry stays batch; the rest
+    /// still stream.
+    #[test]
+    fn a_table_with_unpublished_generated_columns_stays_batch() {
+        let settings = ekos_lakehouse_bronze::plan::PlanSettings {
+            source_engine: ekos_lakehouse_bronze::SourceEngine::POSTGRES,
+            ..Default::default()
+        };
+        let mut plan = ekos_lakehouse_bronze::plan::plan_with(
+            &[source("FILM", true, false), source("ACTOR", true, false)],
+            &settings,
+            &Default::default(),
+        );
+        let pf = Preflight {
+            ok: true,
+            checks: vec![json!({
+                "name": "generated columns of ADEMPIERE.FILM (optional)",
+                "ok": false,
+                "detail": "virtual generated columns length_hours are computed on read"
+            })],
+            ..Default::default()
+        };
+        let notes = propose(&mut plan, &pf);
+        assert_eq!(
+            notes[0],
+            "cdc proposed for 1 tables (ekos-cdc preflight passed)"
+        );
+        let film = plan.tables.iter().find(|x| x.table == "FILM").unwrap();
+        assert_ne!(film.decision.mode, LoadMode::Cdc);
+        assert!(
+            film.decision
+                .notes
+                .iter()
+                .any(|n| n.contains("length_hours"))
+        );
+        assert!(pf.failed().is_empty(), "an optional check is not a failure");
     }
 
     #[test]

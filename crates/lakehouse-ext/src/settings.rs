@@ -323,6 +323,9 @@ impl Settings {
         if self.engine() == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
             return self.sqlserver_cdc_target();
         }
+        if self.engine() == ekos_lakehouse_bronze::SourceEngine::POSTGRES {
+            return self.postgres_cdc_target();
+        }
         if self.engine() != ekos_lakehouse_bronze::SourceEngine::ORACLE {
             return None;
         }
@@ -357,6 +360,41 @@ impl Settings {
             s3_key_id_env: g.s3_key_id_env,
             s3_secret_env: g.s3_secret_env,
             signal_table: c.signal_table.clone().unwrap_or_default().to_uppercase(),
+        })
+    }
+
+    /// EKOS RFC 0307: ekos-cdc's PostgreSQL connector over the lakehouse's own source settings
+    /// (`source` host:port, `source-database`); the capture user is `[extensions.lakehouse.cdc]`'s
+    /// (it needs `REPLICATION`, which the read-only source role does not have).
+    fn postgres_cdc_target(&self) -> Option<ekos_lakehouse_bronze::cdc::CdcTarget> {
+        let c = &self.cdc;
+        let (host, port) = self.source_host_port().ok()?;
+        let database = self.source_database.clone()?;
+        let g = self.duckdb_gold();
+        Some(ekos_lakehouse_bronze::cdc::CdcTarget {
+            engine: ekos_lakehouse_bronze::SourceEngine::POSTGRES,
+            source: database.clone(),
+            database,
+            host,
+            port,
+            user: c.user.clone()?,
+            password_env: c
+                .password_env
+                .clone()
+                .unwrap_or_else(|| "PG_CDC_PASSWORD".into()),
+            catalog_url: g.catalog_url,
+            warehouse: g.warehouse,
+            realm: c.realm.clone().unwrap_or_else(|| "POLARIS".into()),
+            client_id_env: g.client_id_env,
+            client_secret_env: g.client_secret_env,
+            s3_endpoint: self
+                .s3_url
+                .clone()
+                .unwrap_or_else(|| "http://127.0.0.1:58333".into()),
+            s3_region: g.s3_region,
+            s3_key_id_env: g.s3_key_id_env,
+            s3_secret_env: g.s3_secret_env,
+            ..Default::default()
         })
     }
 

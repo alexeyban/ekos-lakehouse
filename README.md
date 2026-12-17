@@ -285,6 +285,10 @@ a binary collation, so it needs SQL Server 2019 or later. The login's rights pro
 `[extensions.lakehouse.cdc] user`, `lakehouse plan` proposes `cdc` for every keyed table without a `geography`,
 `geometry`, `hierarchyid` or `sql_variant` column, through ekos-cdc's SQL Server connector ([docs/cdc.md](docs/cdc.md)).
 
+A PostgreSQL source streams the same way through ekos-cdc's PostgreSQL connector (EKOS RFC 0307): with
+`[extensions.lakehouse.cdc] user` (a role with `REPLICATION`), `lakehouse plan` proposes `cdc` for every keyed table
+without a pgvector column or a generated column the WAL does not carry ([docs/cdc.md](docs/cdc.md#postgresql)).
+
 ### A MySQL or MariaDB source
 
 EKOS RFC 0323. The connection is the project's `[[databases]]` entry; its owners are databases:
