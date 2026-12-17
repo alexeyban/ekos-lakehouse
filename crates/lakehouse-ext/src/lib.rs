@@ -43,6 +43,7 @@ pub mod run_cmd;
 pub mod settings;
 pub mod source;
 pub mod source_oracle;
+pub mod source_sqlserver;
 pub mod spec;
 pub mod sql_fixture;
 pub mod sync;
@@ -1863,12 +1864,22 @@ impl EkosExtension for LakehouseExtension {
                                 || wanted.contains(&format!("{}.{}", t.schema, t.table)))
                     });
                     if let (true, Some(c)) = (streams, &plan.settings.cdc) {
-                        let target = cdc::source_scn(src.reader())?;
+                        let streamed: Vec<String> = plan
+                            .tables
+                            .iter()
+                            .filter(|t| {
+                                matches!(t.decision.mode, ekos_lakehouse_bronze::LoadMode::Cdc)
+                            })
+                            .map(|t| format!("{}.{}", t.schema, t.table))
+                            .collect();
+                        let target = cdc::source_position(src.reader(), &streamed)?;
                         let timeout = std::time::Duration::from_secs(
                             settings.cdc.quiesce_timeout_secs.unwrap_or(120),
                         );
                         let got = cdc::quiesce(&cdc_dir, &c.source, target, timeout)?;
-                        eprintln!("cdc: bronze holds the source up to SCN {got} (asked {target})");
+                        eprintln!(
+                            "cdc: bronze holds the source up to position {got} (asked {target})"
+                        );
                     }
                     // RFC 0255 §3.5: a dialect that has not passed the conformance kit on this
                     // source proves nothing by agreeing; its tables are never healthy.

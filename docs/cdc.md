@@ -1,4 +1,4 @@
-# Streaming an Oracle source into bronze with ekos-cdc
+# Streaming an Oracle or SQL Server source into bronze with ekos-cdc
 
 EKOS RFC 0303. For an Oracle source, `lakehouse plan` can propose a third load mode, `cdc`, next to
 `full` and `incremental`. [ekos-cdc](https://github.com/alexeyban/ekos-cdc) then reads every insert,
@@ -97,3 +97,30 @@ On the iDempiere testbed (Oracle XE 21c, 903 tables, 2026-12-16):
   does, and reconciliation caught it.
 - **Re-reading a table.** With `signal-table` set, `lakehouse cdc resnapshot --table SCHEMA.TABLE`
   reads it again while streaming goes on (an incremental snapshot, EKOS RFC 0304).
+
+## SQL Server
+
+EKOS RFC 0322. A SQL Server source (`source-engine = "sqlserver"`, README) streams through ekos-cdc's SQL
+Server connector, which reads the change tables SQL Server's CDC fills (EKOS RFC 0305):
+
+```toml
+[extensions.lakehouse.cdc]
+user = "ekoscdc"                          # the capture login
+# password-env = "SQLSERVER_CDC_PASSWORD" # the variable holding its password (the default)
+binary = "/path/to/ekos-cdc"
+```
+
+There is no container database and no signal table. Host, port and database come from the `[[databases]]` entry;
+`?trust-server-certificate=true` in its connect string becomes `database.trustServerCertificate=true`.
+
+- **Preflight.** `lakehouse cdc preflight` runs ekos-cdc's: CDC enabled on the database and on each table (with
+  the enable script when it is not), SQL Server Agent running, and the login's grants (`SELECT` on the tables and on
+  the `cdc` schema, `VIEW DEFINITION` for alias types).
+- **What the plan proposes.** Every keyed table without a `geography`, `geometry`, `hierarchyid` or `sql_variant`
+  column (types ekos-cdc does not carry). A table with one stays in its batch mode.
+- **Reconcile.** It waits until ekos-cdc's stored `commit_lsn` reaches the source's `sys.fn_cdc_get_max_lsn()`.
+
+Measured on AdventureWorks2022 (SQL Server 2022, Trino 483, 2026-12-17): 68 tables planned, none refused;
+`cdc` proposed for 64, the 4 holding `hierarchyid` or `geography` stay `full`. The 64 snapshots were in bronze
+in about 40 seconds; an order created, changed and deleted reached bronze at its commit LSNs; `lakehouse
+reconcile` found 68 of 68 tables green at V1–V3 with the planted control fired on each.

@@ -83,11 +83,12 @@ pub trait SourceProvider: Send + Sync {
 pub struct Engines(Arc<[Arc<dyn SourceProvider>]>);
 
 impl Engines {
-    /// PostgreSQL and Oracle.
+    /// PostgreSQL, Oracle and SQL Server.
     pub fn builtin() -> Self {
         Self(Arc::from(vec![
             Arc::new(Postgres) as Arc<dyn SourceProvider>,
             Arc::new(Oracle) as Arc<dyn SourceProvider>,
+            Arc::new(SqlServer) as Arc<dyn SourceProvider>,
         ]))
     }
 
@@ -260,6 +261,66 @@ impl SourceProvider for Oracle {
     }
 }
 
+/// SQL Server (EKOS RFC 0322): the connection is the project's `[[databases]]` entry
+/// (`kind = "sqlserver"`), as for Oracle; reconciliation reads in SQL Server's canonical form,
+/// EKOS `migrate-validate`'s registered dialect.
+pub struct SqlServer;
+
+impl SourceProvider for SqlServer {
+    fn spec(&self) -> Arc<dyn EngineSpec> {
+        Arc::new(ekos_lakehouse_bronze::SqlServerSpec)
+    }
+
+    fn check_settings(
+        &self,
+        settings: &mut Settings,
+        databases: &[DatabaseConfig],
+    ) -> anyhow::Result<()> {
+        crate::settings::resolve_database(settings, databases)
+    }
+
+    fn connect(&self, s: &Settings, purpose: &str) -> anyhow::Result<Box<dyn Source>> {
+        let db = s.database.as_ref().ok_or_else(|| {
+            anyhow::anyhow!(
+                "a SQL Server source needs `source-database` naming a [[databases]] entry"
+            )
+        })?;
+        Ok(Box::new(crate::source_sqlserver::SqlServer::connect(
+            db, purpose,
+        )?))
+    }
+
+    fn dialect(&self) -> ekos_migrate_validate::Dialect {
+        ekos_migrate_validate::sqlserver::dialect()
+    }
+
+    fn conformance_literals(
+        &self,
+    ) -> Option<Box<dyn ekos_migrate_validate::conformance::Literals>> {
+        Some(Box::new(
+            ekos_migrate_validate::sqlserver::SqlServerLiterals,
+        ))
+    }
+
+    /// The entry's `host[:port]`, before the database.
+    fn address(&self, s: &Settings) -> Option<String> {
+        s.database
+            .as_ref()
+            .map(|db| db.connect.split('/').next().unwrap_or_default().to_string())
+    }
+
+    fn role(&self, s: &Settings) -> String {
+        s.database
+            .as_ref()
+            .map(|db| db.user.clone())
+            .unwrap_or_default()
+    }
+
+    fn provider_name(&self) -> &'static str {
+        "built-in sqlserver"
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -297,10 +358,14 @@ mod tests {
     }
 
     #[test]
-    fn the_builtins_are_postgres_then_oracle() {
+    fn the_builtins_are_postgres_oracle_then_sqlserver() {
         assert_eq!(
             Engines::builtin().names(),
-            [SourceEngine::POSTGRES, SourceEngine::ORACLE]
+            [
+                SourceEngine::POSTGRES,
+                SourceEngine::ORACLE,
+                SourceEngine::SQLSERVER
+            ]
         );
     }
 
@@ -320,7 +385,7 @@ mod tests {
         let more = Engines::builtin()
             .try_with(Arc::new(Fixture("fixture")))
             .unwrap();
-        assert_eq!(more.names().len(), 3);
+        assert_eq!(more.names().len(), 4);
         assert!(more.get(&SourceEngine::from_static("fixture")).is_ok());
     }
 
@@ -332,7 +397,9 @@ mod tests {
             Ok(_) => panic!("sap is not built in"),
         };
         assert!(
-            e.starts_with("source engine `sap` is not in this build (it has: postgres, oracle)"),
+            e.starts_with(
+                "source engine `sap` is not in this build (it has: postgres, oracle, sqlserver)"
+            ),
             "{e}"
         );
     }

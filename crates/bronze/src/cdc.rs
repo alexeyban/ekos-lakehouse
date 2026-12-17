@@ -3,6 +3,7 @@
 //! Only names, endpoints and variable names are in the plan and the generated file — never a
 //! secret: ekos-cdc resolves `${env:NAME}` when it reads the file.
 
+use crate::engine::SourceEngine;
 use crate::mode::LoadMode;
 use crate::plan::Plan;
 use serde::{Deserialize, Serialize};
@@ -11,6 +12,17 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct CdcTarget {
+    /// EKOS RFC 0322: the source engine, `oracle` or `sqlserver`. Absent in a lock written for
+    /// Oracle, which was the only one.
+    #[serde(default = "oracle", skip_serializing_if = "is_oracle")]
+    pub engine: SourceEngine,
+    /// SQL Server: the database ekos-cdc reads (`database.names`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub database: String,
+    /// SQL Server: accept a self-signed certificate (the `[[databases]]` connect string's
+    /// `?trust-server-certificate=true`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trust_server_certificate: bool,
     /// The `[[databases]]` entry's name: the topic prefix and the generated file's name.
     pub source: String,
     pub host: String,
@@ -41,10 +53,29 @@ pub struct CdcTarget {
     pub signal_table: String,
 }
 
-/// Oracle types ekos-cdc 0.1 does not carry in a change (`lob.enabled` is not supported): a
-/// table holding one stays in a batch mode.
+fn oracle() -> SourceEngine {
+    SourceEngine::ORACLE
+}
+
+fn is_oracle(e: &SourceEngine) -> bool {
+    *e == SourceEngine::ORACLE
+}
+
+/// Types ekos-cdc does not carry in a change: Oracle's LOBs (`lob.enabled` is not supported) and
+/// the SQL Server types its connector refuses (`UNSUPPORTED`, EKOS RFC 0305). A table holding
+/// one stays in a batch mode. Oracle spells types in upper case, SQL Server in lower.
 const NOT_STREAMED: &[&str] = &[
-    "CLOB", "NCLOB", "BLOB", "LONG", "LONG RAW", "BFILE", "XMLTYPE",
+    "CLOB",
+    "NCLOB",
+    "BLOB",
+    "LONG",
+    "LONG RAW",
+    "BFILE",
+    "XMLTYPE",
+    "geography",
+    "geometry",
+    "hierarchyid",
+    "sql_variant",
 ];
 
 /// Why a table cannot be streamed, or `None` when it can.
@@ -60,7 +91,7 @@ pub fn not_streamable(t: &crate::plan::TablePlan) -> Option<String> {
         .collect();
     (!lobs.is_empty()).then(|| {
         format!(
-            "LOB columns {} are not carried by a change in ekos-cdc 0.1",
+            "columns {} are of types ekos-cdc does not carry in a change",
             lobs.join(", ")
         )
     })
@@ -117,10 +148,21 @@ pub fn render(t: &CdcTarget, namespace_prefix: &str, tables: &[String]) -> Strin
         format!("topic.prefix={}", t.source),
         format!("database.hostname={}", t.host),
         format!("database.port={}", t.port),
-        format!("database.dbname={}", t.cdb_service),
     ];
-    if !t.pdb.is_empty() {
-        lines.push(format!("database.pdb.name={}", t.pdb));
+    if t.engine == SourceEngine::SQLSERVER {
+        // EKOS RFC 0305: ekos-cdc's SQL Server connector, reading the change tables.
+        lines.extend([
+            "connector.class=io.debezium.connector.sqlserver.SqlServerConnector".to_string(),
+            format!("database.names={}", t.database),
+        ]);
+        if t.trust_server_certificate {
+            lines.push("database.trustServerCertificate=true".to_string());
+        }
+    } else {
+        lines.push(format!("database.dbname={}", t.cdb_service));
+        if !t.pdb.is_empty() {
+            lines.push(format!("database.pdb.name={}", t.pdb));
+        }
     }
     lines.extend([
         format!("database.user={}", t.user),
@@ -187,6 +229,53 @@ pub fn render(t: &CdcTarget, namespace_prefix: &str, tables: &[String]) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn sqlserver_target() -> CdcTarget {
+        CdcTarget {
+            engine: SourceEngine::SQLSERVER,
+            database: "AdventureWorks2022".into(),
+            trust_server_certificate: true,
+            source: "aw".into(),
+            host: "db".into(),
+            port: 1433,
+            user: "ekoscdc".into(),
+            password_env: "AW_CDC_PASSWORD".into(),
+            catalog_url: "http://c/api/catalog".into(),
+            warehouse: "lakehouse".into(),
+            ..Default::default()
+        }
+    }
+
+    /// EKOS RFC 0322: a SQL Server target renders ekos-cdc's SQL Server configuration.
+    #[test]
+    fn a_sql_server_target_renders_the_sql_server_connector() {
+        let text = render(
+            &sqlserver_target(),
+            "bronze_",
+            &["Sales.SalesOrderHeader".into()],
+        );
+        for line in [
+            "connector.class=io.debezium.connector.sqlserver.SqlServerConnector",
+            "database.names=AdventureWorks2022",
+            "database.trustServerCertificate=true",
+            "database.port=1433",
+            "table.include.list=Sales.SalesOrderHeader",
+            "ekos.sink.iceberg.namespace=bronze_{schema}",
+        ] {
+            assert!(text.lines().any(|l| l == line), "{line} missing:\n{text}");
+        }
+        assert!(!text.contains("database.dbname") && !text.contains("pdb"));
+        // An Oracle lock is unchanged: no engine field.
+        let oracle = serde_json::to_string(&CdcTarget {
+            engine: SourceEngine::ORACLE,
+            ..Default::default()
+        })
+        .unwrap();
+        assert!(!oracle.contains("engine"), "{oracle}");
+        let back: CdcTarget =
+            serde_json::from_str(&serde_json::to_string(&sqlserver_target()).unwrap()).unwrap();
+        assert_eq!(back.engine, SourceEngine::SQLSERVER);
+    }
 
     #[test]
     fn easy_connect_strings_split() {

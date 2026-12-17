@@ -24,6 +24,8 @@ pub struct SourceEngine(Cow<'static, str>);
 impl SourceEngine {
     pub const POSTGRES: Self = Self(Cow::Borrowed("postgres"));
     pub const ORACLE: Self = Self(Cow::Borrowed("oracle"));
+    /// EKOS RFC 0322.
+    pub const SQLSERVER: Self = Self(Cow::Borrowed("sqlserver"));
 
     /// An engine by name, checked against the name rule.
     pub fn new(name: impl Into<String>) -> Result<Self, String> {
@@ -37,6 +39,7 @@ impl SourceEngine {
         Ok(match name.as_str() {
             "postgres" => Self::POSTGRES,
             "oracle" => Self::ORACLE,
+            "sqlserver" => Self::SQLSERVER,
             _ => Self(Cow::Owned(name)),
         })
     }
@@ -193,12 +196,69 @@ impl EngineSpec for OracleSpec {
     }
 }
 
+/// SQL Server (EKOS RFC 0322).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SqlServerSpec;
+
+impl EngineSpec for SqlServerSpec {
+    fn engine(&self) -> SourceEngine {
+        SourceEngine::SQLSERVER
+    }
+    fn map_column(&self, column: &SourceColumn) -> Mapping {
+        crate::typemap_sqlserver::map_column(column)
+    }
+    /// Date-time types and integers order a watermark.
+    fn orderable(&self, source_type: &str) -> bool {
+        matches!(
+            crate::typemap_sqlserver::base(source_type),
+            "date"
+                | "datetime"
+                | "datetime2"
+                | "smalldatetime"
+                | "datetimeoffset"
+                | "int"
+                | "bigint"
+                | "smallint"
+        )
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::of([
+            (C::Catalog, Support::Provided),
+            // SQL Server has no read-only session flag: the login's rights (`HAS_PERMS_BY_NAME`)
+            // are the proof, and every read runs in a transaction that is rolled back.
+            (C::ReadOnlyProof, Support::Provided),
+            (C::DeclaredKeys, Support::Provided),
+            // `MS_Description` extended properties.
+            (C::Descriptions, Support::Provided),
+            (
+                C::ValueLists,
+                Support::absent(
+                    "not read yet: SQL Server stores `CHECK (c IN (…))` as an `OR` chain, and it \
+                     has no enum types",
+                ),
+            ),
+            (C::Routines, Support::Provided),
+            (C::ColumnIdentity, Support::Provided),
+            (
+                C::UsageStats,
+                Support::partial(
+                    "Query Store or the plan cache, read by `ekos interaction observe`; plans age \
+                     out of the cache, so an observation without Query Store is partial",
+                ),
+            ),
+            (C::Profiling, Support::Provided),
+            (C::Reconcile, Support::Provided),
+        ])
+    }
+}
+
 static POSTGRES: PostgresSpec = PostgresSpec;
 static ORACLE: OracleSpec = OracleSpec;
+static SQLSERVER: SqlServerSpec = SqlServerSpec;
 
 /// The engines every build has, in registration order.
-pub fn builtins() -> [&'static dyn EngineSpec; 2] {
-    [&POSTGRES, &ORACLE]
+pub fn builtins() -> [&'static dyn EngineSpec; 3] {
+    [&POSTGRES, &ORACLE, &SQLSERVER]
 }
 
 /// A built-in engine's spec, or `None` for an engine this crate does not define.
@@ -226,6 +286,7 @@ mod tests {
         for (e, text) in [
             (SourceEngine::POSTGRES, "\"postgres\""),
             (SourceEngine::ORACLE, "\"oracle\""),
+            (SourceEngine::SQLSERVER, "\"sqlserver\""),
         ] {
             assert_eq!(serde_json::to_string(&e).unwrap(), text);
             assert_eq!(serde_json::from_str::<SourceEngine>(text).unwrap(), e);
@@ -250,9 +311,19 @@ mod tests {
     }
 
     #[test]
-    fn the_builtins_are_postgres_and_oracle() {
+    fn the_builtins_are_postgres_oracle_and_sqlserver() {
         let names: Vec<SourceEngine> = builtins().iter().map(|s| s.engine()).collect();
-        assert_eq!(names, [SourceEngine::POSTGRES, SourceEngine::ORACLE]);
+        assert_eq!(
+            names,
+            [
+                SourceEngine::POSTGRES,
+                SourceEngine::ORACLE,
+                SourceEngine::SQLSERVER
+            ]
+        );
+        let ss = builtin(&SourceEngine::SQLSERVER).unwrap();
+        assert!(ss.orderable("datetime2(7)") && ss.orderable("int"));
+        assert!(!ss.orderable("nvarchar(50)"));
         assert!(
             builtin(&SourceEngine::ORACLE)
                 .unwrap()
@@ -265,8 +336,8 @@ mod tests {
                 .orderable("bigint")
         );
         let e = not_in_this_build(&SourceEngine::new("sap").unwrap(), &names);
-        assert!(
-            e.starts_with("source engine `sap` is not in this build (it has: postgres, oracle)")
-        );
+        assert!(e.starts_with(
+            "source engine `sap` is not in this build (it has: postgres, oracle, sqlserver)"
+        ));
     }
 }

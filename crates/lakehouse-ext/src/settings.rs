@@ -313,10 +313,17 @@ impl Settings {
     }
 
     /// EKOS RFC 0303: where ekos-cdc reads and writes, when the source is Oracle and
-    /// `[extensions.lakehouse.cdc]` names a capture user and the container database.
+    /// `[extensions.lakehouse.cdc]` names a capture user and the container database — or, EKOS
+    /// RFC 0322, when the source is SQL Server and it names a capture user.
     pub fn cdc_target(&self) -> Option<ekos_lakehouse_bronze::cdc::CdcTarget> {
         let c = &self.cdc;
-        if !c.enabled() || self.engine() != ekos_lakehouse_bronze::SourceEngine::ORACLE {
+        if !c.enabled() {
+            return None;
+        }
+        if self.engine() == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
+            return self.sqlserver_cdc_target();
+        }
+        if self.engine() != ekos_lakehouse_bronze::SourceEngine::ORACLE {
             return None;
         }
         let db = self.database.as_ref()?;
@@ -327,6 +334,9 @@ impl Settings {
             .clone()
             .unwrap_or_else(|| "http://127.0.0.1:58333".into());
         Some(ekos_lakehouse_bronze::cdc::CdcTarget {
+            engine: ekos_lakehouse_bronze::SourceEngine::ORACLE,
+            database: String::new(),
+            trust_server_certificate: false,
             source: db.name.clone(),
             host,
             port,
@@ -347,6 +357,44 @@ impl Settings {
             s3_key_id_env: g.s3_key_id_env,
             s3_secret_env: g.s3_secret_env,
             signal_table: c.signal_table.clone().unwrap_or_default().to_uppercase(),
+        })
+    }
+
+    /// EKOS RFC 0322: ekos-cdc's SQL Server connector over the `[[databases]]` entry's
+    /// `host[:port]/database`; no container database, no signal table.
+    fn sqlserver_cdc_target(&self) -> Option<ekos_lakehouse_bronze::cdc::CdcTarget> {
+        let c = &self.cdc;
+        let db = self.database.as_ref()?;
+        let conn =
+            ekos_plugin_sqlserver::SqlServerConnection::parse(&db.connect, &db.user, "").ok()?;
+        let g = self.duckdb_gold();
+        Some(ekos_lakehouse_bronze::cdc::CdcTarget {
+            engine: ekos_lakehouse_bronze::SourceEngine::SQLSERVER,
+            database: conn.database,
+            trust_server_certificate: conn.trust_server_certificate,
+            source: db.name.clone(),
+            host: conn.host,
+            port: conn.port,
+            cdb_service: String::new(),
+            pdb: String::new(),
+            user: c.user.clone()?,
+            password_env: c
+                .password_env
+                .clone()
+                .unwrap_or_else(|| "SQLSERVER_CDC_PASSWORD".into()),
+            catalog_url: g.catalog_url,
+            warehouse: g.warehouse,
+            realm: c.realm.clone().unwrap_or_else(|| "POLARIS".into()),
+            client_id_env: g.client_id_env,
+            client_secret_env: g.client_secret_env,
+            s3_endpoint: self
+                .s3_url
+                .clone()
+                .unwrap_or_else(|| "http://127.0.0.1:58333".into()),
+            s3_region: g.s3_region,
+            s3_key_id_env: g.s3_key_id_env,
+            s3_secret_env: g.s3_secret_env,
+            signal_table: String::new(),
         })
     }
 
@@ -454,7 +502,8 @@ pub fn load_with(
     Ok(s)
 }
 
-/// RFC 0216 §2.2: an Oracle source's connection is its `[[databases]]` entry.
+/// RFC 0216 §2.2: an Oracle source's connection is its `[[databases]]` entry; EKOS RFC 0322: so
+/// is a SQL Server source's.
 pub(crate) fn resolve_database(
     s: &mut Settings,
     databases: &[ekos_compiler_core::DatabaseConfig],
@@ -472,9 +521,14 @@ pub(crate) fn resolve_database(
         .collect();
     if !set.is_empty() {
         anyhow::bail!(
-            "{} {} PostgreSQL's: an Oracle source's connection is its [[databases]] entry",
+            "{} {} PostgreSQL's: {} source's connection is its [[databases]] entry",
             set.join(", "),
-            if set.len() == 1 { "is" } else { "are" }
+            if set.len() == 1 { "is" } else { "are" },
+            if s.engine() == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
+                "a SQL Server"
+            } else {
+                "an Oracle"
+            }
         );
     }
     let Some(name) = s.source_database.clone() else {
@@ -490,6 +544,18 @@ pub(crate) fn resolve_database(
                 .join(", ")
         )
     })?;
+    // The entry must be of the engine's kind: an Oracle entry read as SQL Server would fail late.
+    let want = if s.engine() == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
+        "sqlserver"
+    } else {
+        "oracle"
+    };
+    let kind = format!("{:?}", db.kind).to_lowercase();
+    if !kind.contains(want) {
+        anyhow::bail!(
+            "source-database = {name:?} is a [[databases]] entry of kind {kind}, not {want}"
+        );
+    }
     s.database = Some(db.clone());
     Ok(())
 }
@@ -525,6 +591,35 @@ owners = ["ADEMPIERE"]
     }
 
     /// RFC 0216 §2.2: an Oracle source's connection is its [[databases]] entry.
+    /// EKOS RFC 0322: a SQL Server source is a `[[databases]]` entry of its kind, and a capture
+    /// user offers the `cdc` mode with ekos-cdc's SQL Server connector.
+    #[test]
+    fn a_sql_server_source_is_a_databases_entry_and_streams() {
+        const SQLSERVER: &str = "[[databases]]\nname = \"aw\"\nkind = \"sqlserver\"\n\
+            connect = \"db:1433/AdventureWorks2022?trust-server-certificate=true\"\n\
+            user = \"ekos_ro\"\npassword-env = \"AW_PW\"\nowners = [\"Sales\"]\n";
+        let c: ekos_compiler_core::EkosConfig = toml::from_str(&format!(
+            "{SQLSERVER}[extensions.lakehouse]\nsource-engine = \"sqlserver\"\nsource-database = \"aw\"\n\
+             [extensions.lakehouse.cdc]\nuser = \"ekoscdc\"\n"
+        ))
+        .unwrap();
+        let s = load(&c).unwrap();
+        assert_eq!(s.schemas(), ["Sales"]);
+        let t = s.plan_settings().cdc.expect("a capture user offers cdc");
+        assert_eq!(t.engine, ekos_lakehouse_bronze::SourceEngine::SQLSERVER);
+        assert_eq!((t.host.as_str(), t.port), ("db", 1433));
+        assert_eq!(t.database, "AdventureWorks2022");
+        assert!(t.trust_server_certificate);
+        assert_eq!(t.password_env, "SQLSERVER_CDC_PASSWORD");
+
+        let wrong_kind: ekos_compiler_core::EkosConfig = toml::from_str(&format!(
+            "{ORACLE}[extensions.lakehouse]\nsource-engine = \"sqlserver\"\nsource-database = \"erp\"\n"
+        ))
+        .unwrap();
+        let e = load(&wrong_kind).unwrap_err().to_string();
+        assert!(e.contains("of kind oracle, not sqlserver"), "{e}");
+    }
+
     #[test]
     fn an_oracle_source_is_a_databases_entry() {
         let c: ekos_compiler_core::EkosConfig = toml::from_str(&format!(

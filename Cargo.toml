@@ -45,6 +45,7 @@ ekos-semantic         = { git = "https://github.com/alexeyban/EKOS", branch = "m
 ekos-recovery         = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 ekos-pg-live          = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 ekos-ora-live         = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
+ekos-plugin-sqlserver = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 ekos-migrate          = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 # The Talend project model (EKOS RFC 0262–0265). Pinned by revision: it depends on no other EKOS
 # crate, so it can move ahead of the rest without a workspace-wide EKOS update.

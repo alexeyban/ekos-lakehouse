@@ -63,7 +63,9 @@ fn settings_naming_an_engine_the_build_lacks_are_refused_by_name() {
         .unwrap_err()
         .to_string();
     assert!(
-        e.starts_with("source engine `fixture` is not in this build (it has: postgres, oracle)"),
+        e.starts_with(
+            "source engine `fixture` is not in this build (it has: postgres, oracle, sqlserver)"
+        ),
         "{e}"
     );
 }
@@ -139,6 +141,10 @@ fn two_providers_of_one_engine_stop_startup() {
 fn the_default_extension_has_the_builtin_engines() {
     assert_eq!(
         LakehouseExtension::new().engines().names(),
-        [SourceEngine::POSTGRES, SourceEngine::ORACLE]
+        [
+            SourceEngine::POSTGRES,
+            SourceEngine::ORACLE,
+            SourceEngine::SQLSERVER
+        ]
     );
 }

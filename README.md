@@ -28,7 +28,9 @@ exact, rewritten, llm-drafted or gap, JavaScript and Java steps included, propos
 ([RFC 0200](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0200-pentaho-to-lakehouse-dbt.md);
 [docs/pentaho.md](docs/pentaho.md)).
 An Oracle database is a source too: catalog, type map and reconciliation behind one source-engine seam
-([RFC 0216](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0216-lakehouse-source-engine-oracle.md)).
+([RFC 0216](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0216-lakehouse-source-engine-oracle.md)),
+and so is SQL Server
+([RFC 0322](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0322-lakehouse-sqlserver-source.md)).
 An Oracle source can also be streamed: where [ekos-cdc](https://github.com/alexeyban/ekos-cdc)'s
 preflight passes, the plan proposes the `cdc` load mode, ekos-cdc writes every change from the redo
 log into the same bronze tables, and reconciliation waits for it to catch up
@@ -250,6 +252,36 @@ time), `CHAR` keeps its padding, LOBs land but are not compared, and `LONG`, `TI
 than 38 digits are refused with the reason. Reconciliation reads Oracle directly and needs an AL32UTF8 database. A
 watermark is proven by a `BEFORE … FOR EACH ROW` update trigger that assigns `:NEW.<column>`; without one a table
 loads in full.
+
+### A SQL Server source
+
+EKOS RFC 0322. As for Oracle, the connection is the project's `[[databases]]` entry:
+
+```toml
+[[databases]]
+name = "aw"
+kind = "sqlserver"
+connect = "db-host:1433/AdventureWorks2022"   # ?trust-server-certificate=true for a self-signed one
+user = "ekos_ro"                              # db_datareader + VIEW DEFINITION
+password-env = "AW_DB_PASSWORD"
+owners = ["Sales", "Person", "Production"]
+
+[extensions.lakehouse]
+source-engine   = "sqlserver"
+source-database = "aw"
+source-catalog  = "aw"               # a Trino `sqlserver` catalog over the same database
+```
+
+The Trino catalog needs `unsupported-type-handling=CONVERT_TO_VARCHAR` (see
+`deploy/trino/catalog/adventureworks.properties`). Names keep SQL Server's spelling; an alias type is its base
+type. The type map: `tinyint`/`smallint`/`int` → `integer`, `money` → `decimal(19,4)`, `nchar(n)` keeps its
+padding, `uniqueidentifier` → `varchar` compared as a UUID, `datetime` → `timestamp(6)`, `datetimeoffset` → an
+instant, `hierarchyid` and the spatial types → their binary form, and `sql_variant` is refused. A precision-7
+date-time (100 ns) lands only where the data was measured not to use the seventh digit. Reconciliation reads SQL
+Server directly through a session whose every statement is rolled back; its canonical form is UTF-8 `varchar` with
+a binary collation, so it needs SQL Server 2019 or later. The login's rights prove it cannot write. With
+`[extensions.lakehouse.cdc] user`, `lakehouse plan` proposes `cdc` for every keyed table without a `geography`,
+`geometry`, `hierarchyid` or `sql_variant` column, through ekos-cdc's SQL Server connector ([docs/cdc.md](docs/cdc.md)).
 
 ### Incremental loads and deletes from write behaviour
 

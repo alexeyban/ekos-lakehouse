@@ -64,12 +64,12 @@ pub(crate) fn rule(c: CompareRule) -> ColumnRule {
 /// key, every compared column is the key — V3 then compares the rows as a multiset.
 pub(crate) fn key_expr(d: Dialect, cols: &[(String, ColumnRule)]) -> String {
     let parts: Vec<String> = cols.iter().map(|(c, r)| canon_expr(d, c, *r)).collect();
-    // The built-in dialects all read `chr(31)`; a registered one says how it writes it.
-    let sep = match d {
-        Dialect::Registered(c) => c.separator(),
-        _ => "chr(31)".into(),
-    };
-    parts.join(&format!(" || {sep} || "))
+    // The built-in dialects all read `chr(31)` and `||`; a registered one says how it joins text
+    // (SQL Server: `+ CHAR(31) +`).
+    match d {
+        Dialect::Registered(c) => c.join_text(&parts),
+        _ => parts.join(" || chr(31) || "),
+    }
 }
 
 /// The reconciliation of `t` with its source read in `src` — the source reader's own dialect
@@ -183,14 +183,16 @@ pub fn reconcile(
             verdict: Verdict::Diverged,
         });
     }
+    // Counted, not inferred from an empty minimum: a key's canonical form may be empty text
+    // (EKOS RFC 0322: a `hierarchyid` root is zero bytes).
     let first_key = target.query(&format!(
-        "SELECT min({}) FROM {}",
+        "SELECT min({}), count(*) FROM {}",
         unit.target_pk, unit.target_table
     ))?;
     let key = first_key
         .first()
+        .filter(|r| r.get(1).is_some_and(|n| n.trim() != "0"))
         .and_then(|r| r.first())
-        .filter(|k| !k.is_empty())
         .cloned();
     let (control_fired, control_detail) = match (key, unit.target_columns.last()) {
         (Some(key), Some(last)) => {

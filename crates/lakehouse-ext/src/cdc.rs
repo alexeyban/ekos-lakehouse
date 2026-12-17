@@ -143,6 +143,20 @@ pub fn propose(plan: &mut Plan, pf: &Preflight) -> Vec<String> {
         }
         return out;
     }
+    // What the preflight proved, and where the changes are read from, per engine.
+    let sqlserver = plan
+        .settings
+        .cdc
+        .as_ref()
+        .is_some_and(|c| c.engine == ekos_lakehouse_bronze::SourceEngine::SQLSERVER);
+    let (checked, log) = if sqlserver {
+        (
+            "CDC enabled on the database and the table, the agent running, grants",
+            "the table's change table (EKOS RFC 0305)",
+        )
+    } else {
+        ("archive log, supplemental logging, grants", "the redo log")
+    };
     let mut n = 0;
     for t in plan.tables.iter_mut() {
         if let Some(why) = not_streamable(t) {
@@ -159,8 +173,8 @@ pub fn propose(plan: &mut Plan, pf: &Preflight) -> Vec<String> {
         t.decision.mode = LoadMode::Cdc;
         t.decision.deletes = None;
         t.decision.evidence.push(format!(
-            "ekos-cdc preflight passed (archive log, supplemental logging, grants): every insert, \
-             update and delete is read from the redo log, so cdc replaces {before} (EKOS RFC 0303)"
+            "ekos-cdc preflight passed ({checked}): every insert, update and delete is read from \
+             {log}, so cdc replaces {before} (EKOS RFC 0303)"
         ));
         n += 1;
     }
@@ -296,16 +310,50 @@ pub fn run(
     }
 }
 
-/// The SCN of the stored offset, when ekos-cdc has stored one.
-pub fn stored_scn(dir: &Path, source: &str) -> Option<u64> {
-    let text = std::fs::read_to_string(dir.join(format!("{source}.offsets.json"))).ok()?;
-    let v: Value = serde_json::from_str(&text).ok()?;
-    let o = v.as_array()?.first()?.get("offset")?;
-    o["scn"].as_str()?.parse().ok()
+/// A SQL Server LSN (`0000002a:000004f8:0003`, or the 20 hex digits of `CONVERT(…, 2)`) as one
+/// number: LSNs order as their bytes do.
+pub fn lsn(text: &str) -> Option<u128> {
+    let hex: String = text.trim().trim_start_matches("0x").replace(':', "");
+    (!hex.is_empty())
+        .then(|| u128::from_str_radix(&hex, 16).ok())
+        .flatten()
 }
 
-/// The source's current SCN, read through the lakehouse's own source session.
-pub fn source_scn(reader: &dyn ekos_migrate_validate::EngineReader) -> Result<u64> {
+/// The position of the stored offset, when ekos-cdc has stored one: Oracle's SCN, or SQL
+/// Server's commit LSN (EKOS RFC 0322) — the lowest over the databases a SQL Server source reads.
+pub fn stored_position(dir: &Path, source: &str) -> Option<u128> {
+    let text = std::fs::read_to_string(dir.join(format!("{source}.offsets.json"))).ok()?;
+    let v: Value = serde_json::from_str(&text).ok()?;
+    // Oracle: `{"offset": {"scn": "…"}}`. SQL Server: one position per database,
+    // `{"offset": {"AdventureWorks2022": {"commit_lsn": "…"}}}`.
+    v.as_array()?
+        .iter()
+        .filter_map(|e| e.get("offset"))
+        .flat_map(|o| match o.get("scn").and_then(Value::as_str) {
+            Some(scn) => vec![scn.parse().ok()],
+            None => o
+                .as_object()
+                .into_iter()
+                .flat_map(|m| m.values())
+                .map(|d| d.get("commit_lsn").and_then(Value::as_str).and_then(lsn))
+                .collect(),
+        })
+        .collect::<Option<Vec<u128>>>()?
+        .into_iter()
+        .min()
+}
+
+/// The source's current position, read through the lakehouse's own source session: Oracle's
+/// current SCN, or (EKOS RFC 0322) the newest change of the streamed `tables` (`SCHEMA.TABLE`) in
+/// SQL Server's change tables. Not `sys.fn_cdc_get_max_lsn()`: the capture job records idle
+/// marks there (transaction id `0x00`), which no change, and so no stored offset, ever reaches.
+pub fn source_position(
+    reader: &dyn ekos_migrate_validate::EngineReader,
+    tables: &[String],
+) -> Result<u128> {
+    if reader.dialect().name() == "sqlserver" {
+        return sqlserver_position(reader, tables);
+    }
     for sql in [
         "SELECT TO_CHAR(current_scn) FROM v$database",
         "SELECT TO_CHAR(TIMESTAMP_TO_SCN(SYSTIMESTAMP)) FROM dual",
@@ -320,19 +368,67 @@ pub fn source_scn(reader: &dyn ekos_migrate_validate::EngineReader) -> Result<u6
     bail!("the source's current SCN could not be read (v$database or TIMESTAMP_TO_SCN)")
 }
 
+/// The newest `__$start_lsn` in the change tables of `tables`; 0 when they hold no change.
+fn sqlserver_position(
+    reader: &dyn ekos_migrate_validate::EngineReader,
+    tables: &[String],
+) -> Result<u128> {
+    if tables.is_empty() {
+        return Ok(0);
+    }
+    let list = tables
+        .iter()
+        .map(|t| format!("N'{}'", t.replace('\'', "''")))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let err = |e: ekos_migrate_validate::ReadError| anyhow::anyhow!("{e}");
+    let instances = reader
+        .query(&format!(
+            "SELECT ct.capture_instance FROM cdc.change_tables ct \
+             JOIN sys.tables t ON t.object_id = ct.source_object_id \
+             JOIN sys.schemas s ON s.schema_id = t.schema_id \
+             WHERE s.name + N'.' + t.name IN ({list})"
+        ))
+        .map_err(err)?;
+    if instances.is_empty() {
+        return Ok(0);
+    }
+    let union = instances
+        .iter()
+        .filter_map(|r| r.first())
+        .map(|i| {
+            format!(
+                "SELECT MAX(__$start_lsn) AS l FROM cdc.[{}]",
+                format!("{i}_CT").replace(']', "]]")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" UNION ALL ");
+    let rows = reader
+        .query(&format!(
+            "SELECT CONVERT(varchar(30), MAX(l), 2) FROM ({union}) x"
+        ))
+        .map_err(err)?;
+    Ok(rows
+        .first()
+        .and_then(|r| r.first())
+        .and_then(|v| lsn(v))
+        .unwrap_or(0))
+}
+
 /// RFC 0303 §7: wait until ekos-cdc's stored offset — written only after its sink committed —
 /// reaches `target`, so bronze holds every transaction committed before it.
-pub fn quiesce(dir: &Path, source: &str, target: u64, timeout: Duration) -> Result<u64> {
+pub fn quiesce(dir: &Path, source: &str, target: u128, timeout: Duration) -> Result<u128> {
     let deadline = Instant::now() + timeout;
     loop {
-        let got = stored_scn(dir, source).unwrap_or(0);
+        let got = stored_position(dir, source).unwrap_or(0);
         if got >= target {
             return Ok(got);
         }
         if Instant::now() >= deadline {
             bail!(
-                "bronze did not reach the source's SCN {target} in {}s (ekos-cdc's stored position \
-                 is {got}); is `lakehouse cdc run` running?",
+                "bronze did not reach the source's position {target} in {}s (ekos-cdc's stored \
+                 position is {got}); is `lakehouse cdc run` running?",
                 timeout.as_secs()
             );
         }
@@ -440,7 +536,7 @@ pub fn status(settings: &Settings, plan: &Plan, dir: &Path) -> Result<Value> {
     let source = s.cdc.as_ref().map(|c| c.source.clone()).unwrap_or_default();
     Ok(json!({
         "source": source,
-        "stored_scn": stored_scn(dir, &source),
+        "stored_position": stored_position(dir, &source).map(|p| p.to_string()),
         "tables": tables,
     }))
 }
@@ -453,11 +549,11 @@ pub fn command() -> clap::Command {
             .help("Machine-readable output")
     };
     clap::Command::new("cdc")
-        .about("Stream an Oracle source into bronze with ekos-cdc (EKOS RFC 0303)")
+        .about("Stream an Oracle or SQL Server source into bronze with ekos-cdc (EKOS RFC 0303, 0322)")
         .subcommand_required(true)
         .subcommand(
             clap::Command::new("preflight")
-                .about("Check the source for ekos-cdc (archive log, supplemental logging, grants) and print the DBA script")
+                .about("Check the source for ekos-cdc (Oracle: archive log, supplemental logging; SQL Server: CDC on the database and tables, the agent; grants) and print the DBA script")
                 .arg(json_flag()),
         )
         .subcommand(
@@ -492,7 +588,8 @@ pub fn dispatch(
         Some(("preflight", m)) => {
             let Some(target) = settings.cdc_target() else {
                 bail!(
-                    "cdc is not configured: an Oracle source and [extensions.lakehouse.cdc] user and                      cdb-service"
+                    "cdc is not configured: an Oracle source with [extensions.lakehouse.cdc] user and \
+                     cdb-service, or a SQL Server source with [extensions.lakehouse.cdc] user"
                 );
             };
             let repo = crate::pipeline_dir(settings, ctx);
@@ -533,7 +630,14 @@ pub fn dispatch(
                     );
                 }
                 if !pf.script.is_empty() {
-                    println!("\n-- DBA script (run as SYSDBA):");
+                    println!(
+                        "\n-- DBA script (run as {}):",
+                        if target.engine == ekos_lakehouse_bronze::SourceEngine::SQLSERVER {
+                            "a sysadmin or the database owner"
+                        } else {
+                            "SYSDBA"
+                        }
+                    );
                     for l in &pf.script {
                         println!("{l}");
                     }
@@ -619,14 +723,14 @@ pub fn dispatch(
                 println!("{v}");
             } else {
                 println!(
-                    "source {}  stored offset SCN {}",
+                    "source {}  stored offset position {}",
                     v["source"].as_str().unwrap_or("?"),
-                    v["stored_scn"]
+                    v["stored_position"]
                 );
                 for t in v["tables"].as_array().into_iter().flatten() {
                     let p = &t["progress"];
                     println!(
-                        "  {:<40} snapshot {:<6} commit SCN {}",
+                        "  {:<40} snapshot {:<6} commit position {}",
                         t["table"].as_str().unwrap_or(""),
                         if p["snapshot_done"] == json!(true) {
                             "done"
@@ -672,17 +776,26 @@ mod tests {
     }
 
     #[test]
-    fn stored_scn_reads_the_connect_offset_layout() {
+    fn stored_positions_read_the_connect_offset_layout() {
         let d = tempfile::tempdir().unwrap();
         std::fs::write(
             d.path().join("s.offsets.json"),
             r#"[{"partition":{"server":"s"},"offset":{"scn":"4770","commit_scn":null}}]"#,
         )
         .unwrap();
-        assert_eq!(stored_scn(d.path(), "s"), Some(4770));
-        assert_eq!(stored_scn(d.path(), "other"), None);
+        assert_eq!(stored_position(d.path(), "s"), Some(4770));
+        assert_eq!(stored_position(d.path(), "other"), None);
         assert!(quiesce(d.path(), "s", 4770, Duration::from_millis(1)).is_ok());
         assert!(quiesce(d.path(), "s", 4771, Duration::from_millis(1)).is_err());
+        // EKOS RFC 0322: SQL Server's offset is a commit LSN per database.
+        std::fs::write(
+            d.path().join("aw.offsets.json"),
+            r#"[{"partition":{"server":"aw"},"offset":{"AW":{"commit_lsn":"0000002a:000004f8:0003","change_lsn":"0000002a:000004f8:0002"},"AW2":{"commit_lsn":"0000002b:00000001:0001"}}}]"#,
+        )
+        .unwrap();
+        let p = stored_position(d.path(), "aw").unwrap();
+        assert_eq!(p, lsn("0000002A000004F80003").unwrap());
+        assert!(lsn("0000002A000004F80004").unwrap() > p);
     }
 
     fn source(name: &str, key: bool, lob: bool) -> ekos_lakehouse_bronze::SourceTable {

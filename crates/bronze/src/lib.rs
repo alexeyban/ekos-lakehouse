@@ -12,8 +12,9 @@ pub mod render;
 pub mod typemap;
 pub mod typemap_kit;
 pub mod typemap_oracle;
+pub mod typemap_sqlserver;
 
-pub use engine::{EngineSpec, OracleSpec, PostgresSpec};
+pub use engine::{EngineSpec, OracleSpec, PostgresSpec, SqlServerSpec};
 pub use mode::{Cadence, DeletePlan, LoadMode, ModeSettings, PurgePolicy};
 pub use model::{
     CodeFacts, ColumnCheck, ForeignKey, SourceColumn, SourceEngine, SourceTable, TypeKind,

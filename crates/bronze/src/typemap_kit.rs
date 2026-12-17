@@ -217,10 +217,36 @@ pub fn oracle_samples() -> Vec<Sample> {
     ]
 }
 
+/// Samples covering the SQL Server type map (EKOS RFC 0322 §3), the pairs AdventureWorks2022
+/// shows through Trino 483.
+pub fn sqlserver_samples() -> Vec<Sample> {
+    vec![
+        Sample::new("int", Some("integer")),
+        Sample::new("tinyint", Some("smallint")),
+        Sample::new("bigint", Some("bigint")),
+        Sample::new("bit", Some("boolean")),
+        Sample::new("decimal(8,2)", Some("decimal(8,2)")),
+        Sample::new("money", Some("decimal(19,4)")),
+        Sample::new("nvarchar(50)", Some("varchar(50)")),
+        Sample::new("nchar(3)", Some("char(3)")),
+        Sample::new("uniqueidentifier", Some("char(36)")),
+        Sample::new("datetime", Some("timestamp(3)")),
+        Sample::new("datetime2(7)", Some("timestamp(7)")).measured(7, 6),
+        Sample::new("datetime2(3)", Some("timestamp(3)")),
+        Sample::new("datetimeoffset(7)", Some("timestamp(7) with time zone")).measured(7, 6),
+        Sample::new("time(7)", Some("time(7)")).measured(7, 6),
+        Sample::new("varbinary(max)", Some("varbinary")),
+        Sample::new("hierarchyid", Some("varbinary")),
+        Sample::new("xml", Some("varchar")),
+        Sample::new("float", Some("double")),
+        Sample::new("sql_variant", Some("varchar")),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::{OracleSpec, PostgresSpec, SourceEngine};
+    use crate::engine::{OracleSpec, PostgresSpec, SourceEngine, SqlServerSpec};
     use crate::model::SourceColumn;
     use crate::typemap::Mapping;
 
@@ -229,6 +255,7 @@ mod tests {
         for (spec, samples) in [
             (&PostgresSpec as &dyn EngineSpec, postgres_samples()),
             (&OracleSpec as &dyn EngineSpec, oracle_samples()),
+            (&SqlServerSpec as &dyn EngineSpec, sqlserver_samples()),
         ] {
             let r = check(spec, &samples);
             assert!(r.passed(), "{}: {:#?}", spec.engine(), r.failures);
