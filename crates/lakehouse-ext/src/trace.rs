@@ -707,11 +707,16 @@ fn history_hop(table: &str, column: Option<&str>, objects: &[KirObject]) -> Hop 
     };
     let mut h = Hop::new("history", name, Status::Stated);
     h.total = Some(changes.len());
-    h.detail
-        .push(format!("{} change(s) in migration scripts", changes.len()));
+    h.detail.push(format!(
+        "{} DDL change(s) in migration scripts",
+        changes.len()
+    ));
     if changes.is_empty() {
-        h.detail
-            .push("never changed by a migration script: as the install script creates it".into());
+        h.detail.push(
+            "no migration script's DDL changes it: as the install script creates it (their \
+                 data statements are counted per script, not per column)"
+                .into(),
+        );
     }
     h.evidence
         .push("SchemaChange objects (EKOS RFC 0210), linked to the table at commit".into());
