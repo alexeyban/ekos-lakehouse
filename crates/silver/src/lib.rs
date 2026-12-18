@@ -68,6 +68,119 @@ fn needs_quote(name: &str) -> bool {
         .chars()
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
         || name.starts_with(|c: char| c.is_ascii_digit())
+        || is_reserved(name)
+}
+
+/// Trino's reserved words: a column so named (Dolibarr's `llx_bookcal_availabilities.end`, EKOS RFC
+/// 0325) must be quoted wherever a test names it.
+fn is_reserved(name: &str) -> bool {
+    const RESERVED: &[&str] = &[
+        "alter",
+        "and",
+        "as",
+        "between",
+        "by",
+        "case",
+        "cast",
+        "constraint",
+        "create",
+        "cross",
+        "cube",
+        "current_catalog",
+        "current_date",
+        "current_path",
+        "current_role",
+        "current_schema",
+        "current_time",
+        "current_timestamp",
+        "current_user",
+        "deallocate",
+        "delete",
+        "describe",
+        "distinct",
+        "drop",
+        "else",
+        "end",
+        "escape",
+        "except",
+        "execute",
+        "exists",
+        "extract",
+        "false",
+        "for",
+        "from",
+        "full",
+        "group",
+        "grouping",
+        "having",
+        "in",
+        "inner",
+        "insert",
+        "intersect",
+        "into",
+        "is",
+        "join",
+        "json_array",
+        "json_exists",
+        "json_object",
+        "json_query",
+        "json_table",
+        "json_value",
+        "left",
+        "like",
+        "listagg",
+        "localtime",
+        "localtimestamp",
+        "natural",
+        "normalize",
+        "not",
+        "null",
+        "on",
+        "or",
+        "order",
+        "outer",
+        "prepare",
+        "recursive",
+        "right",
+        "rollup",
+        "select",
+        "skip",
+        "table",
+        "then",
+        "trim",
+        "true",
+        "uescape",
+        "union",
+        "unnest",
+        "using",
+        "values",
+        "when",
+        "where",
+        "with",
+    ];
+    RESERVED.contains(&name.to_ascii_lowercase().as_str())
+}
+
+/// Whether `col` of `a` and `pk` of `b` land as the same kind of Iceberg type (text, integer,
+/// decimal, …), ignoring width: a key test compares them with `=`.
+fn same_landed_type(a: &TablePlan, col: &str, b: &TablePlan, pk: &str) -> bool {
+    let kind = |t: &TablePlan, c: &str| {
+        t.columns
+            .iter()
+            .find(|m| m.column.eq_ignore_ascii_case(c))
+            .map(|m| {
+                let ty = m.iceberg_type.to_ascii_lowercase();
+                match ty.split('(').next().unwrap_or("") {
+                    "tinyint" | "smallint" | "integer" | "int" | "bigint" => "integer".to_string(),
+                    other => other.to_string(),
+                }
+            })
+    };
+    match (kind(a, col), kind(b, pk)) {
+        (Some(x), Some(y)) => x == y,
+        // A column the plan does not map is decided elsewhere; keep the test.
+        _ => true,
+    }
 }
 
 /// A one-character text column, as either engine spells its type.
@@ -489,6 +602,15 @@ fn model_yaml(t: &TablePlan, plan: &Plan, s: &SilverSettings, report: &mut Silve
             .filter(|x| x.table.eq_ignore_ascii_case(target))
             .min_by_key(|x| x.schema != t.schema);
         match found.map(|x| (x, x.primary_key.as_slice())) {
+            // A code reference between columns that land as different types (a text list of ids
+            // against an integer key, EKOS RFC 0325 on Dolibarr) cannot be a key test: Trino has no
+            // `=` between varchar and integer.
+            Some((x, [pk])) if !same_landed_type(t, &f.name, x, pk) => {
+                report.skipped_foreign_keys.push(format!(
+                    "{}.{} {}: code reference to {target}, but the columns land as different types",
+                    t.schema, t.table, f.name
+                ))
+            }
             Some((x, [pk])) => {
                 let mut a = Mapping::new();
                 a.insert("to".into(), format!("ref('{}')", model_name(x)).into());
@@ -1482,5 +1604,13 @@ mod tests {
                 .get("quote")
                 .is_none()
         );
+    }
+
+    /// EKOS RFC 0325: a reserved word is quoted; an ordinary lower-case name is not.
+    #[test]
+    fn reserved_words_are_quoted() {
+        assert!(needs_quote("end"));
+        assert!(needs_quote("order"));
+        assert!(!needs_quote("fk_user"));
     }
 }
