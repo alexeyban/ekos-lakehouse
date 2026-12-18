@@ -206,6 +206,37 @@ pub fn facts(req_dir: &Path, dir: &Path, repo: &Path, plan: Option<&Plan>, mart:
     }
 }
 
+/// RFC 0325: a mart lives in one engine's project. The files of `mart` the *other* engine's project
+/// still holds at HEAD — left there when the project switched `[extensions.lakehouse.gold] engine`:
+/// its model, its YAML and its reconciliation tests, which would otherwise build and test a stale
+/// copy on every run.
+pub fn other_engine_files(repo: &Path, engine: gold::GoldEngine, mart: &str) -> Vec<String> {
+    let dir = match engine {
+        gold::GoldEngine::Trino => gold::duckdb::PROJECT_DIR,
+        gold::GoldEngine::Duckdb => "dbt",
+    };
+    let tracked = git(
+        repo,
+        &[
+            "ls-files",
+            "--",
+            &format!("{dir}/models/gold"),
+            &format!("{dir}/tests/gold"),
+        ],
+    )
+    .unwrap_or_default();
+    let model = format!("{dir}/models/gold/gold__{mart}.sql");
+    let yaml = format!("{dir}/models/gold/_gold__{mart}.yml");
+    let test = format!("{dir}/tests/gold/gold__{mart}__");
+    tracked
+        .lines()
+        .filter(|f| {
+            *f == model || *f == yaml || (f.starts_with(&test) && f.ends_with("_reconciles.sql"))
+        })
+        .map(str::to_string)
+        .collect()
+}
+
 /// The mart's description from the repository, resolved — with the instructions in force on
 /// the tables it reads (EKOS RFC 0257 §3.4) — and compiled against the plan.
 pub fn compiled(
@@ -886,6 +917,55 @@ mod note_tests {
 #[cfg(test)]
 mod repo_tests {
     use super::*;
+
+    #[test]
+    fn the_other_engines_copy_of_a_mart_is_found_and_nothing_else() {
+        let d = tempfile::tempdir().unwrap();
+        let repo = d.path();
+        git(repo, &["init", "-q"]).unwrap();
+        for f in [
+            "dbt/models/gold/gold__sales.sql",
+            "dbt/models/gold/_gold__sales.yml",
+            "dbt/tests/gold/gold__sales__total_reconciles.sql",
+            "dbt/models/gold/gold__sales_extra.sql",
+            "dbt/tests/gold/gold__other__total_reconciles.sql",
+            "dbt/models/silver/x.sql",
+            "gold-duckdb/models/gold/gold__sales.sql",
+        ] {
+            std::fs::create_dir_all(repo.join(f).parent().unwrap()).unwrap();
+            std::fs::write(repo.join(f), "select 1\n").unwrap();
+        }
+        git(repo, &["add", "."]).unwrap();
+        git(
+            repo,
+            &[
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "-q",
+                "-m",
+                "x",
+            ],
+        )
+        .unwrap();
+        let mut found = other_engine_files(repo, gold::GoldEngine::Duckdb, "sales");
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                "dbt/models/gold/_gold__sales.yml",
+                "dbt/models/gold/gold__sales.sql",
+                "dbt/tests/gold/gold__sales__total_reconciles.sql",
+            ]
+        );
+        assert_eq!(
+            other_engine_files(repo, gold::GoldEngine::Trino, "sales"),
+            ["gold-duckdb/models/gold/gold__sales.sql"]
+        );
+        assert!(other_engine_files(repo, gold::GoldEngine::Duckdb, "nothing").is_empty());
+    }
 
     #[test]
     fn a_committed_file_is_read_byte_for_byte() {

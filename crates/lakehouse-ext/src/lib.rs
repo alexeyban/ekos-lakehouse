@@ -3766,6 +3766,27 @@ async fn marts_cmd(
                 let _ = sync::git(&repo, &["merge", "--abort"]);
                 anyhow::bail!("{branch} does not merge cleanly ({e}); nothing was merged");
             }
+            // RFC 0325: the mart's copy in the other engine's project (the engine was switched)
+            // would build and test a stale mart on every run.
+            let engine = plan
+                .as_ref()
+                .map(|p| p.settings.gold_engine)
+                .unwrap_or_default();
+            let stale = marts::other_engine_files(&repo, engine, &mart);
+            if !stale.is_empty() {
+                let mut args = vec!["rm", "-q", "--"];
+                args.extend(stale.iter().map(String::as_str));
+                sync::git(&repo, &args)?;
+                let msg = format!(
+                    "lakehouse: gold mart {mart} is built on {engine:?}: the other engine's copy removed"
+                );
+                sync::git(&repo, &["commit", "-q", "-m", &msg])?;
+                println!(
+                    "removed the other engine's copy of {mart} ({} file(s)): {}",
+                    stale.len(),
+                    stale.join(", ")
+                );
+            }
             let commit = sync::git(&repo, &["rev-parse", "HEAD"])?.trim().to_string();
             let a = facts::MartMerge {
                 mart: mart.clone(),
