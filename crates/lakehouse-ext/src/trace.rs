@@ -442,6 +442,8 @@ fn source_hop(
     let mut tables: Vec<&KirObject> = objects
         .iter()
         .filter(|o| o.kind == ObjectKind::Table && same(last(&o.name), table))
+        // A dbt `source` declaration names the bronze table; it does not define the source's.
+        .filter(|o| prop(o, "dbt_kind") != Some("source"))
         .collect();
     tables.sort_by_key(|o| (prop(o, "origin") != Some("live"), o.id.0));
     let name = match column {
@@ -659,8 +661,16 @@ fn change_column(o: &KirObject) -> Option<String> {
         .map(str::to_string)
 }
 
+/// A `rename_column` change keeps the new name in `name` and the old one in `column`.
+fn renamed_to(o: &KirObject) -> Option<&str> {
+    (prop(o, "operation") == Some("rename_column"))
+        .then(|| prop(o, "name"))
+        .flatten()
+}
+
 fn names_column(o: &KirObject, column: &str) -> bool {
     change_column(o).is_some_and(|c| same(&c, column))
+        || renamed_to(o).is_some_and(|n| same(n, column))
         || o.properties
             .get("columns")
             .and_then(Value::as_array)
@@ -716,6 +726,7 @@ fn history_hop(table: &str, column: Option<&str>, objects: &[KirObject]) -> Hop 
                 "file": path.rsplit("/htdocs/").next().unwrap_or(path),
                 "line": o.properties.get("line"),
                 "column": o.properties.get("column"),
+                "renamed_to": renamed_to(o),
             })
         })
         .collect();
@@ -741,8 +752,15 @@ fn item_line(v: &Value) -> String {
             .and_then(Value::as_str)
             .map(|t| format!(" ({t})"))
             .unwrap_or_default();
+        let renamed = match (v.get("renamed_to").and_then(Value::as_str), v.get("column")) {
+            (Some(to), Some(c)) => format!(
+                " {} → {to}",
+                c.get("name").and_then(Value::as_str).unwrap_or_default()
+            ),
+            _ => String::new(),
+        };
         return format!(
-            "{} {}{col} — {}:{}",
+            "{} {}{renamed}{col} — {}:{}",
             s("release"),
             s("operation"),
             s("file"),
@@ -866,7 +884,14 @@ mod tests {
                 json!({"operation": op, "table": "llx_facturedet", "column": {"name": col}, "source_path": path, "line": 1}),
             )
         };
+        let mut rename = ch(
+            "rename_column",
+            "total",
+            "/x/htdocs/install/mysql/migration/13.0.0-14.0.0.sql",
+        );
+        rename.properties.insert("name".into(), json!("total_ht"));
         let objects = vec![
+            rename,
             ch(
                 "modify_column",
                 "total_ht",
@@ -884,9 +909,12 @@ mod tests {
             ),
         ];
         let h = history_hop("llx_facturedet", Some("total_ht"), &objects);
-        assert_eq!(h.total, Some(2));
+        assert_eq!(h.total, Some(3));
         assert_eq!(h.items[0]["release"], "3.3.0");
-        assert_eq!(h.items[1]["release"], "15.0.0");
+        assert_eq!(h.items[1]["release"], "14.0.0");
+        assert_eq!(h.items[1]["renamed_to"], "total_ht");
+        assert!(item_line(&h.items[1]).contains("rename_column total → total_ht"));
+        assert_eq!(h.items[2]["release"], "15.0.0");
         assert_eq!(
             h.items[0]["file"],
             "install/mysql/migration/3.2.0-3.3.0.sql"
