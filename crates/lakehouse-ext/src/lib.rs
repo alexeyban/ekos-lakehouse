@@ -50,6 +50,7 @@ pub mod sql_fixture;
 pub mod sync;
 pub mod talend_cmd;
 pub mod talend_plan;
+pub mod trace;
 pub mod verify_run;
 pub mod workflow;
 pub mod writer_warnings;
@@ -1366,6 +1367,31 @@ impl EkosExtension for LakehouseExtension {
                         ),
                 )
                 .subcommand(
+                    clap::Command::new("trace")
+                        .about(
+                            "One measure from a chart to the mart, silver, bronze, the source column, \
+                             the code that writes it and the migration scripts that changed it \
+                             (EKOS RFC 0326). Reads only",
+                        )
+                        .arg(clap::Arg::new("mart").long("mart").help("The mart (or give --dashboard)"))
+                        .arg(clap::Arg::new("measure").long("measure").help(
+                            "The measure (default with --chart: the chart's only measure)",
+                        ))
+                        .arg(
+                            clap::Arg::new("dashboard")
+                                .long("dashboard")
+                                .requires("chart")
+                                .help("A published dashboard's key: start the trace at its chart"),
+                        )
+                        .arg(clap::Arg::new("chart").long("chart").help("The chart's title or key"))
+                        .arg(
+                            clap::Arg::new("json")
+                                .long("json")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Machine-readable output"),
+                        ),
+                )
+                .subcommand(
                     clap::Command::new("spec")
                         .about(
                             "The specification as one Markdown document: marts, sources, extraction, \
@@ -1587,6 +1613,7 @@ impl EkosExtension for LakehouseExtension {
             // EKOS RFC 0304: writes one row to the source's signal table (as the capture user).
             ("lakehouse cdc resnapshot", Class::External, false),
             ("lakehouse tables", Class::Read, false),
+            ("lakehouse trace", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
             ("lakehouse run", Class::External, false),
             // RFC 0226: the state directory only. A change and an approval are a person's.
@@ -2460,6 +2487,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("spec", m)) => spec_cmd(ctx, engines, m),
+            Some(("trace", m)) => trace_cmd(ctx, engines, m),
             Some(("proposals", m)) => {
                 let settings = settings::load_with(ctx.config, engines)?;
                 let v = console::proposals(&pipeline_dir(&settings, ctx));
@@ -3454,6 +3482,106 @@ fn duckdb_totals(
     };
     let out = off_runtime(|| gold_duckdb::Steps::reconcile(&mut steps, &file))?;
     Ok(out.into_iter().flat_map(|m| m.totals).collect())
+}
+
+/// `lakehouse trace` (EKOS RFC 0326): reads the pipeline repository, the plan, the state
+/// directory and the ledger (read-only); writes nothing.
+fn trace_cmd(
+    ctx: &CommandContext<'_>,
+    engines: &engines::Engines,
+    m: &clap::ArgMatches,
+) -> anyhow::Result<()> {
+    let settings = settings::load_with(ctx.config, engines)?;
+    let repo = pipeline_dir(&settings, ctx);
+    let plan = plan_cmd::read_lock(&repo).map_err(|_| {
+        anyhow::anyhow!(
+            "no deployed plan (lakehouse.lock.json) in {}",
+            repo.display()
+        )
+    })?;
+    let arg = |k: &str| m.get_one::<String>(k).cloned();
+    let bundle = match arg("dashboard") {
+        Some(key) => Some((key.clone(), dashboard_change::bundle_now(&repo, &key)?)),
+        None => None,
+    };
+    let chart = match (&bundle, arg("chart")) {
+        (Some((key, b)), Some(want)) => Some(
+            b.charts
+                .iter()
+                .find(|c| c.presentation.title == want || c.key == want)
+                .ok_or_else(|| anyhow::anyhow!("dashboard {key} has no chart {want}"))?,
+        ),
+        _ => None,
+    };
+    let (mart, measure) = trace_target(chart, arg("mart"), arg("measure"))?;
+    let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+    let objects = store.all_objects()?;
+    let notes = marts::notes(&objects, &plan);
+    let (_, resolved, _) = marts::compiled(&repo, &plan, &mart, &notes.instructions)?;
+    let facts = monitor::facts(store.as_ref())?;
+    let recon = marts::read_reconciliation(&marts::state_dir(ctx.config, ctx.cwd), &mart);
+    let file_of = |o: &ekos_kir::KirObject| -> Option<String> {
+        o.evidence
+            .iter()
+            .find_map(|id| store.get_evidence(id).ok().flatten())
+            .map(|e| e.location.path)
+    };
+    let gold_schema = ekos_lakehouse_bronze::plan::gold_schema(&plan.settings.namespace_prefix);
+    let model_path = marts::model_path(plan.settings.gold_engine, &mart);
+    let t = trace::trace(&trace::Input {
+        mart: &mart,
+        measure: &measure,
+        gold_schema: &gold_schema,
+        model_path: &model_path,
+        resolved: &resolved,
+        plan: &plan,
+        chart: match (&bundle, chart) {
+            (Some((key, _)), Some(c)) => Some(trace::ChartRef {
+                dashboard: key,
+                chart: c,
+            }),
+            _ => None,
+        },
+        mart_reconciliation: recon.as_ref(),
+        bronze_reconciliations: &facts.reconciliations,
+        objects: &objects,
+        file_of: &file_of,
+    })?;
+    if m.get_flag("json") {
+        println!("{}", serde_json::to_string_pretty(&t)?);
+    } else {
+        print!("{}", trace::render(&t));
+    }
+    Ok(())
+}
+
+/// The mart and measure a trace follows: given, or the chart's.
+fn trace_target(
+    chart: Option<&ekos_lakehouse_gold::dashboard::BundleChart>,
+    mart: Option<String>,
+    measure: Option<String>,
+) -> anyhow::Result<(String, String)> {
+    let Some(c) = chart else {
+        let mart =
+            mart.ok_or_else(|| anyhow::anyhow!("give --mart, or --dashboard and --chart"))?;
+        let measure = measure.ok_or_else(|| anyhow::anyhow!("give --measure"))?;
+        return Ok((mart, measure));
+    };
+    let measures: Vec<&ekos_lakehouse_gold::dashboard::TermRecord> =
+        c.terms.iter().filter(|t| t.section == "measures").collect();
+    let term = match measure {
+        Some(want) => measures
+            .into_iter()
+            .find(|t| t.name == want)
+            .ok_or_else(|| anyhow::anyhow!("chart {} has no measure {want}", c.key))?,
+        None => match measures.as_slice() {
+            [one] => *one,
+            _ => anyhow::bail!("chart {} has several measures: give --measure", c.key),
+        },
+    };
+    // `gold.<mart>.<column>`: the mart column the chart reads.
+    let column = term.served_by.rsplit('.').next().unwrap_or(&term.name);
+    Ok((c.mart.clone(), column.to_string()))
 }
 
 /// `lakehouse marts show|graph|propose|merge|build|reconcile` (EKOS RFC 0228, 0257).
