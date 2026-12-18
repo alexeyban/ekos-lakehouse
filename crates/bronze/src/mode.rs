@@ -566,7 +566,10 @@ mod tests {
     #[test]
     fn default_mode_settings_serialize_as_before() {
         let v = serde_json::to_value(ModeSettings::default()).unwrap();
-        let keys: Vec<&String> = v.as_object().unwrap().keys().collect();
+        // Sorted: whether serde_json keeps field order (`preserve_order`) depends on what else the
+        // build links.
+        let mut keys: Vec<&String> = v.as_object().unwrap().keys().collect();
+        keys.sort();
         assert_eq!(keys, ["full-refresh-max-rows", "watermarks"]);
     }
 
