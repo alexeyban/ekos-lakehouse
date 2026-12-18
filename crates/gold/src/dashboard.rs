@@ -976,7 +976,21 @@ pub fn totals_equal(a: &str, b: &str) -> bool {
         }
         s.trim_end_matches('0').trim_end_matches('.').to_string()
     }
-    canon(a) == canon(b)
+    if canon(a) == canon(b) {
+        return true;
+    }
+    // Two integers (a count, an exact decimal sum) agree exactly or not at all.
+    if a.trim().parse::<i128>().is_ok() && b.trim().parse::<i128>().is_ok() {
+        return false;
+    }
+    // A sum over floating-point values depends on the order it adds in (Dolibarr's DOUBLE
+    // amounts, EKOS RFC 0325): the rule of the generated reconciliation tests, a relative 1e-9.
+    match (a.trim().parse::<f64>(), b.trim().parse::<f64>()) {
+        (Ok(x), Ok(y)) if x.is_finite() && y.is_finite() => {
+            (x - y).abs() <= 1e-9 * y.abs().max(1.0)
+        }
+        _ => false,
+    }
 }
 
 // ─────────────────────────────── a change ───────────────────────────────

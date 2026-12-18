@@ -411,6 +411,12 @@ fn norm_keeps_the_case_of_quoted_values() {
     assert!(totals_equal("12.50", "12.5"));
     assert!(totals_equal("3", "3"));
     assert!(!totals_equal("3", "4"));
+    // Floating-point sums: equal within a relative 1e-9 (EKOS RFC 0325), whatever the spelling.
+    assert!(totals_equal("3.684669700000001E5", "3.6846697E5"));
+    assert!(totals_equal("368466.9700000003", "3.684669699999998E5"));
+    assert!(!totals_equal("368466.97", "368466.98"));
+    assert!(!totals_equal("1000000000001", "1000000000000"));
+    assert!(!totals_equal("NaN", "1"));
 }
 
 #[test]

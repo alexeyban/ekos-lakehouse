@@ -598,13 +598,11 @@ pub fn render(v: &Value) -> String {
     s
 }
 
-/// Pure: the two totals compared as numbers when both are numbers (`10.50` = `10.5`), else as
-/// text; NULL (an empty cell) only equals NULL.
+/// Pure: the two totals compared as numbers when both are numbers (`10.50` = `10.5`; integers
+/// exactly, floating-point sums within a relative 1e-9), else as text; NULL (an empty cell) only
+/// equals NULL. One rule with the dashboards' (`ekos_lakehouse_gold::dashboard::totals_equal`).
 pub fn totals_equal(a: &str, b: &str) -> bool {
-    match (a.parse::<f64>(), b.parse::<f64>()) {
-        (Ok(x), Ok(y)) => x == y,
-        _ => a == b,
-    }
+    ekos_lakehouse_gold::dashboard::totals_equal(a, b)
 }
 
 /// Step 7 on the bar (RFC 0228 §2.6), from the states of the marts with an approved requirement.
