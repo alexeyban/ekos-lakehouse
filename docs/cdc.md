@@ -76,6 +76,23 @@ the stored offset, and no change is written to bronze twice: each table's commit
 The Dagster asset of a `cdc` table still runs. It creates the table and adds approved columns, loads
 nothing, and reports and reconciles.
 
+### A new column in the source
+
+`lakehouse sync` adds a new nullable column to the plan and the generated code. Bronze gets it only when
+`lakehouse cdc run` starts again or the table's Dagster asset runs. Until then ekos-cdc leaves the column's
+values out, with one log line: `source columns bronze does not hold are left out`. **Those values are not sent
+again later.**
+
+1. Run `lakehouse sync`.
+2. Restart `lakehouse cdc run` ("1 created or brought to the plan").
+3. Only then let people fill in the new column.
+4. Run `lakehouse reconcile --table SCHEMA.TABLE`. A dropped value shows as `diverged`.
+
+To repair a diverged row, on Oracle with a `signal-table` use `lakehouse cdc resnapshot`. On the other engines,
+change the row at the source: the event carries the whole row (on MySQL, saving the same values again writes
+nothing to the binlog). `lakehouse reload` is for batch-loaded tables; a `cdc` table has no load that would run it.
+Measured on Dolibarr (EKOS RFC 0325, 2026-12-18).
+
 ## Reconcile
 
 `lakehouse reconcile` compares a `cdc` table like any other (V1–V3 with the planted control). It first
