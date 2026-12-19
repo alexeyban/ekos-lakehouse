@@ -1,0 +1,27 @@
+[package]
+name = "ekos-lakehouse-lake-load"
+description = "Source tables loaded into bronze by the native engine, from the approved plan (EKOS RFC 0308 §6)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+cdc-arrow.workspace = true
+cdc-core.workspace = true
+cdc-read.workspace = true
+datafusion.workspace = true
+ekos-lakehouse-bronze.workspace = true
+ekos-lakehouse-engine.workspace = true
+futures = "0.3"
+iceberg.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+toml.workspace = true

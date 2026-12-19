@@ -28,6 +28,8 @@ pub struct Change {
     pub add_deletes: Vec<DataFile>,
     /// Paths of data files and delete files that leave the table.
     pub remove: HashSet<String>,
+    /// The table's schema from this snapshot on, in the same commit (see [`crate::schema`]).
+    pub schema: Option<iceberg::spec::Schema>,
 }
 
 impl Change {
@@ -38,6 +40,7 @@ impl Change {
             data_sequence: None,
             add_deletes: vec![],
             remove: HashSet::new(),
+            schema: None,
         }
     }
 }
@@ -107,14 +110,14 @@ pub async fn stage(table: &Table, change: Change) -> Result<Staged> {
 
     if let Some(cur) = meta.current_snapshot() {
         let list = table.manifest_list_reader(cur).load().await?;
-        for mf in list.consume_entries() {
-            let m = table.manifest_reader().read(&mf).await?;
+        for mf in list.entries() {
+            let m = table.manifest_reader().read(mf).await?;
             let live: Vec<_> = m.entries().iter().filter(|e| e.is_alive()).collect();
             if live.is_empty() {
                 continue;
             }
             if !live.iter().any(|e| change.remove.contains(e.file_path())) {
-                out.push(mf);
+                out.push(mf.clone());
                 continue;
             }
             let spec = meta
@@ -232,6 +235,23 @@ pub async fn stage(table: &Table, change: Change) -> Result<Staged> {
     })
 }
 
+/// [`stage`], with the change of schema the snapshot is written under.
+async fn stage_with_schema(table: &Table, mut change: Change) -> Result<Staged> {
+    let Some(schema) = change.schema.take() else {
+        return stage(table, change).await;
+    };
+    let (after, mut updates) = crate::schema::with(table, schema)?;
+    let mut staged = stage(&after, change).await?;
+    updates.append(&mut staged.updates);
+    staged.updates = updates;
+    staged
+        .requirements
+        .push(TableRequirement::CurrentSchemaIdMatch {
+            current_schema_id: table.metadata().current_schema_id(),
+        });
+    Ok(staged)
+}
+
 /// Attempts at one commit before it is an error.
 const ATTEMPTS: u32 = 6;
 
@@ -246,7 +266,7 @@ pub async fn commit(catalog: &dyn LakeCatalog, base: &Table, change: Change) -> 
     let id = base.identifier().clone();
     let mut table = base.clone();
     for attempt in 1..=ATTEMPTS {
-        let staged = stage(&table, change.clone()).await?;
+        let staged = stage_with_schema(&table, change.clone()).await?;
         match catalog.commit(&table, &staged).await {
             Ok(Outcome::Committed) => return catalog.load(&id).await,
             // It may have happened: the table's snapshots say.

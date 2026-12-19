@@ -5,6 +5,8 @@ pub mod catalog;
 pub mod commit;
 pub mod config;
 pub mod functions;
+pub mod schema;
 pub mod session;
 pub mod text;
+pub mod trino;
 pub mod write;

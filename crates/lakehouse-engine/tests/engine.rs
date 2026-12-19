@@ -44,7 +44,7 @@ impl Lake {
 
     async fn table(&self, name: &str, sql: &str, by: Option<&str>) -> Table {
         let df = self.engine.query(sql).await.unwrap();
-        let schema = schema_of(&Arc::new(df.schema().as_arrow().clone())).unwrap();
+        let schema = schema_of(&session::columns(&df).await.unwrap()).unwrap();
         let spec = by.map(|c| {
             UnboundPartitionSpec::builder()
                 .add_partition_field(schema.field_by_name(c).unwrap().id, c, Transform::Identity)

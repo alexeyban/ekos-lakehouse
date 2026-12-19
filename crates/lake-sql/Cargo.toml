@@ -1,0 +1,12 @@
+[package]
+name = "ekos-lakehouse-lake-sql"
+description = "Trino SQL rewritten for the native engine by a whitelist (EKOS RFC 0308 §5)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+sqlparser.workspace = true
+thiserror.workspace = true

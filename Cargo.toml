@@ -23,6 +23,8 @@ members = [
     "crates/lakehouse-ext",
     "crates/ekos-lakehouse",
     "crates/lake-client",
+    "crates/lake-sql",
+    "crates/lake-load",
     "crates/lakehouse-engine",
     "crates/ekos-lake",
     "tools/corpus-eval",
@@ -75,8 +77,16 @@ ekos-lakehouse-kettle-rel  = { path = "crates/kettle-rel" }
 ekos-lakehouse-pentaho-dbt = { path = "crates/pentaho-dbt" }
 ekos-lakehouse-talend-rel  = { path = "crates/talend-rel" }
 ekos-lakehouse-talend-dbt  = { path = "crates/talend-dbt" }
+ekos-lakehouse-lake-load   = { path = "crates/lake-load" }
+ekos-lakehouse-lake-sql    = { path = "crates/lake-sql" }
 ekos-lakehouse-lake-client = { path = "crates/lake-client" }
 ekos-lakehouse-engine      = { path = "crates/lakehouse-engine" }
+
+# ── ekos-cdc's source readers (EKOS RFC 0308 §6), pinned by revision: they move when their live
+# conformance run against Debezium is green. ──
+cdc-arrow = { git = "https://github.com/alexeyban/ekos-cdc", rev = "2b3e429957e78e14a14c14a2582e7cb87b70eb0f" }
+cdc-core  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "2b3e429957e78e14a14c14a2582e7cb87b70eb0f" }
+cdc-read  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "2b3e429957e78e14a14c14a2582e7cb87b70eb0f" }
 
 # ── The native engine (EKOS RFC 0308 §3): one set, moved together when iceberg-datafusion moves. ──
 iceberg                 = "=0.11.0"

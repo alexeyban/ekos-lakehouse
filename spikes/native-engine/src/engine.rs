@@ -72,6 +72,10 @@ impl SchemaProvider for Ns {
 /// Trino folds every identifier, quoted ones too; DataFusion folds only unquoted ones. The same
 /// statement with its quoted identifiers in lower case.
 pub fn fold(sql: &str) -> Result<String> {
+    // `SPIKE_DIALECT=1`: the product's dialect (RFC 0308 §5) in place of folding alone.
+    if std::env::var_os("SPIKE_DIALECT").is_some() {
+        return Ok(ekos_lakehouse_lake_sql::query(sql)?);
+    }
     use datafusion::sql::sqlparser::dialect::GenericDialect;
     use datafusion::sql::sqlparser::tokenizer::{Token, Tokenizer};
     Ok(Tokenizer::new(&GenericDialect {}, sql)
@@ -173,6 +177,7 @@ pub fn session(catalog: Arc<dyn Catalog>, adapted: bool) -> Result<SessionContex
     ctx.register_catalog("iceberg", Arc::new(Cat(catalog)));
     if adapted {
         functions(&ctx);
+        ekos_lakehouse_engine::trino::register(&ctx);
     }
     Ok(ctx)
 }
@@ -214,7 +219,7 @@ fn to_schema(s: &SchemaRef) -> Result<Schema> {
 /// The `table` materialisation: the query's rows become the table's whole content in one snapshot.
 pub async fn materialise(rest: &Rest, df: DataFrame, id: &TableIdent) -> Result<u64> {
     let cat = &rest.catalog;
-    let schema = to_schema(&Arc::new(df.schema().as_arrow().clone()))?;
+    let schema = to_schema(&df.clone().create_physical_plan().await?.schema())?;
     let t = if cat.table_exists(id).await? {
         let t = cat.load_table(id).await?;
         if iceberg::arrow::schema_to_arrow_schema(t.metadata().current_schema())?

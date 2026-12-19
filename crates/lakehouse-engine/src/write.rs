@@ -157,8 +157,9 @@ async fn data_files(
 pub async fn live_files(t: &Table) -> Result<(Vec<DataFile>, Vec<DataFile>)> {
     let (mut data, mut deletes) = (vec![], vec![]);
     if let Some(s) = t.metadata().current_snapshot() {
-        for mf in t.manifest_list_reader(s).load().await?.consume_entries() {
-            for e in t.manifest_reader().read(&mf).await?.entries() {
+        let list = t.manifest_list_reader(s).load().await?;
+        for mf in list.entries() {
+            for e in t.manifest_reader().read(mf).await?.entries() {
                 if !e.is_alive() {
                     continue;
                 }
@@ -226,9 +227,28 @@ pub async fn replace(
     t: &Table,
     rows: SendableRecordBatchStream,
 ) -> Result<Written> {
+    replace_as(catalog, t, None, rows).await
+}
+
+/// [`replace`], the table's columns becoming `columns` in the same snapshot: a reader never sees new
+/// columns with old rows.
+pub async fn replace_as(
+    catalog: &dyn LakeCatalog,
+    t: &Table,
+    columns: Option<&Schema>,
+    rows: SendableRecordBatchStream,
+) -> Result<Written> {
+    let schema = match columns {
+        Some(c) => crate::schema::next(t, c)?,
+        None => None,
+    };
     let (data, deletes) = live_files(t).await?;
-    let (files, n) = data_files(t, rows).await?;
+    let (files, n) = match &schema {
+        Some(s) => data_files(&crate::schema::with(t, s.clone())?.0, rows).await?,
+        None => data_files(t, rows).await?,
+    };
     let mut change = Change::new(Operation::Overwrite);
+    change.schema = schema;
     change.add_data = files;
     change.remove = data
         .iter()

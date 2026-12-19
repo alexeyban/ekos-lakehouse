@@ -14,9 +14,14 @@ path = "src/main.rs"
 [dependencies]
 anyhow.workspace = true
 clap = { workspace = true, features = ["derive"] }
+cdc-core.workspace = true
+ekos-lakehouse-bronze.workspace = true
 ekos-lakehouse-engine.workspace = true
 ekos-lakehouse-lake-client.workspace = true
+ekos-lakehouse-lake-load.workspace = true
 serde_json.workspace = true
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tokio.workspace = true
 
 [dev-dependencies]

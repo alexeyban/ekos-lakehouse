@@ -19,7 +19,7 @@ arrow-cast = "58.4"
 parquet = { version = "58.4", default-features = false, features = ["zstd"] }
 futures = "0.3"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 serde_json = "1"
 serde_yaml = "0.9"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "rt"] }
@@ -31,6 +31,8 @@ hmac = "0.12"
 sha2 = "0.10"
 ekos-migrate-validate = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 ekos-lakehouse-trino = { path = "../../crates/trino" }
+ekos-lakehouse-lake-sql = { path = "../../crates/lake-sql" }
+ekos-lakehouse-engine = { path = "../../crates/lakehouse-engine" }
 
 [profile.release]
 debug = false

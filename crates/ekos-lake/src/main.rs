@@ -1,14 +1,20 @@
 //! `ekos-lake`: the native lakehouse data plane (EKOS RFC 0308). The control plane (`ekos-lakehouse`)
 //! plans and reconciles; this binary reads and writes the tables.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
+use cdc_core::config::Config;
 use clap::{Parser, Subcommand, ValueEnum};
+use ekos_lakehouse_bronze::plan::{Plan, TablePlan};
 use ekos_lakehouse_engine::config::LakeConfig;
-use ekos_lakehouse_engine::session::Engine;
+use ekos_lakehouse_engine::session::{Engine, columns};
 use ekos_lakehouse_engine::text;
 use ekos_lakehouse_lake_client::{Column, Request, Response};
+use ekos_lakehouse_lake_load::{Cdc, Run, TableSource, load};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
 
 #[derive(Parser)]
 #[command(name = "ekos-lake", version, about = "The native lakehouse engine")]
@@ -28,6 +34,28 @@ enum Command {
         #[arg(long, value_enum, default_value_t = Format::Table)]
         format: Format,
     },
+    /// Load source tables into bronze, as the approved plan says. One JSON line a table; a table that
+    /// fails leaves bronze as it was, and the others go on.
+    Load {
+        /// The plan: `lakehouse.lock.json` in the pipeline repository.
+        #[arg(long)]
+        plan: PathBuf,
+        /// The source, as an ekos-cdc configuration (`connector.class`, `database.hostname`, …).
+        #[arg(long)]
+        source: PathBuf,
+        /// `SCHEMA.TABLE`; may be given again. Every table of the plan when absent.
+        #[arg(long = "table")]
+        tables: Vec<String>,
+        /// Marks every row written by this run.
+        #[arg(long)]
+        run_id: String,
+        /// The source's position, when the caller knows it.
+        #[arg(long, default_value = "")]
+        lsn: String,
+        /// Tables read at the same time.
+        #[arg(long, default_value_t = 4, value_parser = clap::value_parser!(u16).range(1..=64))]
+        jobs: u16,
+    },
     /// Answer queries read from standard input, one JSON object a line (used by ekos-lakehouse).
     Session,
 }
@@ -40,8 +68,8 @@ enum Format {
 
 async fn answer(engine: &Engine, sql: &str) -> Result<Response> {
     let df = engine.query(sql).await?;
-    let columns = df
-        .schema()
+    let columns = columns(&df)
+        .await?
         .fields()
         .iter()
         .map(|f| Column {
@@ -84,9 +112,13 @@ fn table(columns: &[Column], rows: &[Vec<Option<String>>]) -> String {
 }
 
 async fn session(engine: &Engine) -> Result<()> {
-    let mut out = std::io::stdout().lock();
-    for line in std::io::stdin().lock().lines() {
-        let line = line?;
+    // No lock is held across a query: this runs on a worker thread.
+    let mut line = String::new();
+    loop {
+        line.clear();
+        if std::io::stdin().lock().read_line(&mut line)? == 0 {
+            return Ok(());
+        }
         if line.trim().is_empty() {
             continue;
         }
@@ -96,20 +128,108 @@ async fn session(engine: &Engine) -> Result<()> {
                 .unwrap_or_else(|e| Response::Error(format!("{e:#}"))),
             Err(e) => Response::Error(format!("not a request: {e}")),
         };
-        serde_json::to_writer(&mut out, &r)?;
-        out.write_all(b"\n")?;
+        let mut text = serde_json::to_string(&r)?;
+        text.push('\n');
+        let mut out = std::io::stdout().lock();
+        out.write_all(text.as_bytes())?;
         out.flush()?;
+    }
+}
+
+struct LoadArgs {
+    plan: PathBuf,
+    source: PathBuf,
+    tables: Vec<String>,
+    run: Run,
+    jobs: usize,
+}
+
+async fn load_all(engine: Arc<Engine>, a: LoadArgs) -> Result<()> {
+    let text = std::fs::read_to_string(&a.plan).with_context(|| a.plan.display().to_string())?;
+    let plan: Plan = serde_json::from_str(&text).with_context(|| a.plan.display().to_string())?;
+    let name = |t: &TablePlan| format!("{}.{}", t.schema, t.table);
+    if let Some(t) = a
+        .tables
+        .iter()
+        .find(|w| !plan.tables.iter().any(|t| name(t) == **w))
+    {
+        bail!("the plan has no table {t}");
+    }
+    let source: Arc<dyn TableSource> = Arc::new(Cdc(Config::load(&a.source)?));
+    let free = Arc::new(Semaphore::new(a.jobs));
+    let mut runs = JoinSet::new();
+    for t in plan.tables {
+        if !a.tables.is_empty() && !a.tables.contains(&name(&t)) {
+            continue;
+        }
+        let (engine, source) = (engine.clone(), source.clone());
+        let (run, free) = (a.run.clone(), free.clone());
+        runs.spawn(async move {
+            let _turn = free.acquire_owned().await;
+            let r = load(&engine, source, &t, &run).await;
+            (t, r)
+        });
+    }
+    let mut failed = 0;
+    while let Some(done) = runs.join_next().await {
+        let (t, r) = done?;
+        match r {
+            Ok(l) => println!("{}", serde_json::to_string(&l)?),
+            Err(e) => {
+                failed += 1;
+                let e = format!("{e:#}");
+                println!(
+                    "{}",
+                    serde_json::json!({"schema": t.schema, "table": t.table, "run_id": a.run.id, "error": e})
+                );
+            }
+        }
+    }
+    if failed > 0 {
+        bail!("{failed} table(s) were not loaded");
     }
     Ok(())
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_env("EKOS_LAKE_LOG")
+                .unwrap_or_else(|_| "warn".into()),
+        )
+        .init();
+    // Planning recurses with a statement's depth.
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_stack_size(16 << 20)
+        .build()?
+        .block_on(async { tokio::spawn(run()).await? })
+}
+
+async fn run() -> Result<()> {
     let cli = Cli::parse();
     let config = LakeConfig::read(&cli.config)?;
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
         Command::Session => session(&engine).await,
+        Command::Load {
+            plan,
+            source,
+            tables,
+            run_id,
+            lsn,
+            jobs,
+        } => {
+            let a = LoadArgs {
+                plan,
+                source,
+                tables,
+                run: Run { id: run_id, lsn },
+                jobs: jobs.into(),
+            };
+            load_all(Arc::new(engine), a).await
+        }
         Command::Query { sql, format } => {
             let r = answer(&engine, &sql).await?;
             match (&r, format) {

@@ -3,7 +3,7 @@
 //! and the row checksums of reconciliation (RFC 0156 tier V3) agree.
 
 use ekos_lakehouse_engine::config::LakeConfig;
-use ekos_lakehouse_engine::session::Engine;
+use ekos_lakehouse_engine::session::{Engine, columns};
 use ekos_lakehouse_engine::write::{append, replace, schema_of};
 use ekos_lakehouse_lake_client::{NativeReader, canon};
 use ekos_lakehouse_trino::{Connection, TrinoReader};
@@ -12,7 +12,6 @@ use ekos_migrate_validate::{Dialect, EngineReader};
 use iceberg::TableIdent;
 use iceberg::spec::{Transform, UnboundPartitionSpec};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 fn env(k: &str, d: &str) -> String {
     std::env::var(k).unwrap_or_else(|_| d.into())
@@ -79,7 +78,7 @@ fn trino_and_the_engine_read_the_same_rows() {
                 c.drop_table(&id).await.unwrap();
             }
             let q = async || e.query(ROWS).await.unwrap();
-            let schema = schema_of(&Arc::new(q().await.schema().as_arrow().clone())).unwrap();
+            let schema = schema_of(&columns(&q().await).await.unwrap()).unwrap();
             let spec = by.map(|c| {
                 let f = schema.field_by_name(c).unwrap().id;
                 let b = UnboundPartitionSpec::builder();

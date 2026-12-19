@@ -33,6 +33,8 @@ impl Engine {
         let cfg = SessionConfig::new()
             // Without a zone, `timestamp with time zone` silently becomes a plain timestamp.
             .set_str("datafusion.execution.time_zone", "+00:00")
+            // The dialect nests a call per operator of a chain, up to 100.
+            .set_usize("datafusion.sql_parser.recursion_limit", 150)
             // As Trino and PostgreSQL: DataFusion puts nulls first in a descending order.
             .set_str("datafusion.sql_parser.default_null_ordering", "nulls_last")
             .set_bool("datafusion.sql_parser.map_string_types_to_utf8view", false);
@@ -48,6 +50,7 @@ impl Engine {
         let ctx = SessionContext::new_with_config_rt(cfg, rt.build_arc()?);
         ctx.register_catalog(CATALOG, Arc::new(Root(catalog.clone())));
         functions::register(&ctx);
+        crate::trino::register(&ctx);
         Ok(Engine { catalog, ctx })
     }
 
@@ -60,6 +63,12 @@ impl Engine {
             .with_allow_statements(false);
         Ok(self.ctx.sql_with_options(sql, only_queries).await?)
     }
+}
+
+/// The columns a query gives, as it will give them. A `DataFrame`'s own schema is the one before types are
+/// coerced: it says `integer` for `CASE WHEN … THEN 1 ELSE 2.5 END`, whose values are decimals.
+pub async fn columns(df: &DataFrame) -> Result<datafusion::arrow::datatypes::SchemaRef> {
+    Ok(df.clone().create_physical_plan().await?.schema())
 }
 
 /// The table with its current snapshot naming the current schema, in memory only. iceberg-rust scans a
