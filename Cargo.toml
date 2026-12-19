@@ -22,6 +22,9 @@ members = [
     "crates/trino",
     "crates/lakehouse-ext",
     "crates/ekos-lakehouse",
+    "crates/lake-client",
+    "crates/lakehouse-engine",
+    "crates/ekos-lake",
     "tools/corpus-eval",
 ]
 
@@ -72,6 +75,15 @@ ekos-lakehouse-kettle-rel  = { path = "crates/kettle-rel" }
 ekos-lakehouse-pentaho-dbt = { path = "crates/pentaho-dbt" }
 ekos-lakehouse-talend-rel  = { path = "crates/talend-rel" }
 ekos-lakehouse-talend-dbt  = { path = "crates/talend-dbt" }
+ekos-lakehouse-lake-client = { path = "crates/lake-client" }
+ekos-lakehouse-engine      = { path = "crates/lakehouse-engine" }
+
+# ── The native engine (EKOS RFC 0308 §3): one set, moved together when iceberg-datafusion moves. ──
+iceberg                 = "=0.11.0"
+iceberg-catalog-rest    = "=0.11.0"
+iceberg-datafusion      = "=0.11.0"
+iceberg-storage-opendal = { version = "=0.11.0", features = ["opendal-s3"] }
+datafusion              = { version = "~54.2", default-features = false, features = ["sql", "parquet", "unicode_expressions", "datetime_expressions", "string_expressions", "encoding_expressions", "crypto_expressions", "regex_expressions", "nested_expressions"] }
 
 # ── Third party (versions match the EKOS workspace) ──
 anyhow      = "1"

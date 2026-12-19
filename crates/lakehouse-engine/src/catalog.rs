@@ -1,0 +1,565 @@
+//! The catalog behind one trait (EKOS RFC 0309): an Iceberg REST catalog, or one SQLite file in the
+//! `iceberg_tables` layout that iceberg-rust and PyIceberg use.
+
+use crate::commit::Staged;
+use crate::config::{CatalogConfig, LakeConfig, secret};
+use anyhow::{Context, Result, anyhow, bail};
+use async_trait::async_trait;
+use iceberg::io::{FileIO, FileIOBuilder, LocalFsStorageFactory, StorageFactory};
+use iceberg::spec::{Schema, TableMetadata, TableMetadataBuilder, UnboundPartitionSpec};
+use iceberg::table::Table;
+use iceberg::{
+    Catalog, CatalogBuilder, ErrorKind, MetadataLocation, NamespaceIdent, TableCreation, TableIdent,
+};
+use iceberg_catalog_rest::RestCatalogBuilder;
+use iceberg_storage_opendal::OpenDalStorageFactory;
+use std::collections::HashMap;
+use std::path::Path;
+use std::str::FromStr;
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+
+/// What a catalog answered to a commit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Committed,
+    /// The table moved since the change was staged.
+    Conflict(String),
+    /// No answer, or a server error: the commit may have happened.
+    Unknown(String),
+}
+
+#[async_trait]
+pub trait LakeCatalog: Send + Sync + std::fmt::Debug {
+    /// `None` when the catalog has no such table.
+    async fn find(&self, id: &TableIdent) -> Result<Option<Table>>;
+    /// The namespace is created when it is missing.
+    async fn create(
+        &self,
+        id: &TableIdent,
+        schema: Schema,
+        partition: Option<UnboundPartitionSpec>,
+    ) -> Result<Table>;
+    async fn drop_table(&self, id: &TableIdent) -> Result<()>;
+    async fn namespaces(&self) -> Result<Vec<String>>;
+    async fn tables(&self, namespace: &str) -> Result<Vec<String>>;
+    /// Give an existing table, by its metadata file, a name in this catalog.
+    async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()>;
+    async fn commit(&self, base: &Table, change: &Staged) -> Result<Outcome>;
+
+    async fn load(&self, id: &TableIdent) -> Result<Table> {
+        self.find(id)
+            .await?
+            .ok_or_else(|| anyhow!("table {id} does not exist"))
+    }
+}
+
+pub async fn open(c: &LakeConfig) -> Result<Arc<dyn LakeCatalog>> {
+    let props = c.storage.props()?;
+    Ok(match &c.catalog {
+        CatalogConfig::Embedded { path, warehouse } => {
+            Arc::new(Embedded::open(path, warehouse, props)?)
+        }
+        CatalogConfig::Rest {
+            uri,
+            warehouse,
+            client_id_env,
+            client_secret_env,
+            scope,
+            headers,
+        } => {
+            let credential = match (client_id_env, client_secret_env) {
+                (Some(i), Some(s)) => Some((secret(i)?, secret(s)?)),
+                (None, None) => None,
+                _ => bail!("[catalog] client-id-env and client-secret-env go together"),
+            };
+            let cfg = RestConfig {
+                uri: uri.trim_end_matches('/').to_string(),
+                warehouse: warehouse.clone(),
+                credential,
+                scope: scope.clone(),
+                headers: headers.clone().into_iter().collect(),
+                storage: props,
+            };
+            Arc::new(Rest::open(cfg).await?)
+        }
+    })
+}
+
+// ─────────────────────────────── REST ───────────────────────────────
+
+struct RestConfig {
+    uri: String,
+    warehouse: String,
+    credential: Option<(String, String)>,
+    scope: Option<String>,
+    headers: Vec<(String, String)>,
+    storage: HashMap<String, String>,
+}
+
+pub struct Rest {
+    cfg: RestConfig,
+    http: reqwest::Client,
+    /// `<uri>/v1/<prefix>`.
+    base: String,
+    /// The client and its token are made again when the catalog refuses them: a token expires
+    /// (Polaris: after an hour) and iceberg-rust does not renew it.
+    session: RwLock<(Arc<dyn Catalog>, Option<String>)>,
+}
+
+impl std::fmt::Debug for Rest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Rest({})", self.base)
+    }
+}
+
+fn refused(e: &iceberg::Error) -> bool {
+    let t = e.to_string();
+    t.contains("401 Unauthorized") || t.contains("NotAuthorizedException")
+}
+
+/// Whether a catalog's answer says the table (or its namespace) is not there.
+fn missing(e: &iceberg::Error) -> bool {
+    matches!(
+        e.kind(),
+        ErrorKind::TableNotFound | ErrorKind::NamespaceNotFound
+    ) || e
+        .to_string()
+        .contains("Tried to load a table that does not exist")
+}
+
+impl Rest {
+    async fn open(cfg: RestConfig) -> Result<Rest> {
+        let http = reqwest::Client::new();
+        let token = sign_in(&http, &cfg).await?;
+        let mut r = http
+            .get(format!("{}/v1/config", cfg.uri))
+            .query(&[("warehouse", &cfg.warehouse)]);
+        for (k, v) in &cfg.headers {
+            r = r.header(k, v);
+        }
+        if let Some(t) = &token {
+            r = r.bearer_auth(t);
+        }
+        let conf: serde_json::Value = r
+            .send()
+            .await
+            .with_context(|| format!("the catalog at {}", cfg.uri))?
+            .error_for_status()?
+            .json()
+            .await?;
+        let prefix = conf["overrides"]["prefix"]
+            .as_str()
+            .or(conf["defaults"]["prefix"].as_str());
+        let base = match prefix {
+            Some(p) => format!("{}/v1/{p}", cfg.uri),
+            None => format!("{}/v1", cfg.uri),
+        };
+        let client = rest_client(&cfg).await?;
+        Ok(Rest {
+            http,
+            base,
+            session: RwLock::new((client, token)),
+            cfg,
+        })
+    }
+
+    fn session(&self) -> (Arc<dyn Catalog>, Option<String>) {
+        self.session
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    async fn renew(&self) -> Result<()> {
+        let fresh = (
+            rest_client(&self.cfg).await?,
+            sign_in(&self.http, &self.cfg).await?,
+        );
+        *self.session.write().unwrap_or_else(PoisonError::into_inner) = fresh;
+        Ok(())
+    }
+}
+
+/// A catalog call, signing in again once when the token is refused. A macro, because an async closure
+/// that borrows its arguments cannot be proven `Send` here.
+macro_rules! call {
+    ($self:ident, $c:ident => $e:expr) => {{
+        let $c = $self.session().0;
+        match $e.await {
+            Err(e) if refused(&e) => {
+                $self.renew().await.context("sign in again")?;
+                let $c = $self.session().0;
+                $e.await
+            }
+            r => r,
+        }
+    }};
+}
+
+async fn sign_in(http: &reqwest::Client, c: &RestConfig) -> Result<Option<String>> {
+    let Some((id, secret)) = &c.credential else {
+        return Ok(None);
+    };
+    let mut form = vec![("grant_type", "client_credentials")];
+    if let Some(s) = &c.scope {
+        form.push(("scope", s));
+    }
+    let mut r = http
+        .post(format!("{}/v1/oauth/tokens", c.uri))
+        .basic_auth(id, Some(secret))
+        .form(&form);
+    for (k, v) in &c.headers {
+        r = r.header(k, v);
+    }
+    let t: serde_json::Value = r
+        .send()
+        .await?
+        .error_for_status()
+        .context("sign in to the catalog")?
+        .json()
+        .await?;
+    let token = t["access_token"]
+        .as_str()
+        .context("the catalog returned no access token")?;
+    Ok(Some(token.into()))
+}
+
+async fn rest_client(c: &RestConfig) -> Result<Arc<dyn Catalog>> {
+    let mut p = c.storage.clone();
+    p.insert("uri".into(), c.uri.clone());
+    p.insert("warehouse".into(), c.warehouse.clone());
+    if let Some((id, secret)) = &c.credential {
+        p.insert("credential".into(), format!("{id}:{secret}"));
+        p.insert("rest.auth.type".into(), "oauth2".into());
+    }
+    if let Some(s) = &c.scope {
+        p.insert("scope".into(), s.clone());
+    }
+    for (k, v) in &c.headers {
+        p.insert(format!("header.{k}"), v.clone());
+    }
+    let cat = RestCatalogBuilder::default()
+        .with_storage_factory(s3_factory())
+        .load("lakehouse", p)
+        .await?;
+    Ok(Arc::new(cat))
+}
+
+#[async_trait]
+impl LakeCatalog for Rest {
+    async fn find(&self, id: &TableIdent) -> Result<Option<Table>> {
+        match call!(self, c => c.load_table(id)) {
+            Ok(t) => Ok(Some(t)),
+            Err(e) if missing(&e) => Ok(None),
+            Err(e) => Err(e).with_context(|| format!("load {id}")),
+        }
+    }
+
+    async fn create(
+        &self,
+        id: &TableIdent,
+        schema: Schema,
+        partition: Option<UnboundPartitionSpec>,
+    ) -> Result<Table> {
+        let ns = id.namespace();
+        if !call!(self, c => c.namespace_exists(ns))? {
+            let made = call!(self, c => c.create_namespace(ns, HashMap::new()));
+            // Another process may have made it meanwhile.
+            if let Err(e) = made
+                && !call!(self, c => c.namespace_exists(ns))?
+            {
+                return Err(e.into());
+            }
+        }
+        call!(self, c => c.create_table(ns, creation(id, schema.clone(), partition.clone(), None)))
+            .with_context(|| format!("create {id}"))
+    }
+
+    async fn drop_table(&self, id: &TableIdent) -> Result<()> {
+        Ok(call!(self, c => c.drop_table(id))?)
+    }
+
+    async fn namespaces(&self) -> Result<Vec<String>> {
+        let l = call!(self, c => c.list_namespaces(None))?;
+        Ok(l.iter().map(|n| n.join(".")).collect())
+    }
+
+    async fn tables(&self, namespace: &str) -> Result<Vec<String>> {
+        let ns = NamespaceIdent::from_strs(namespace.split('.'))?;
+        let l = call!(self, c => c.list_tables(&ns))?;
+        Ok(l.into_iter().map(|t| t.name().to_string()).collect())
+    }
+
+    async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()> {
+        call!(self, c => c.register_table(id, metadata_location.into()))?;
+        Ok(())
+    }
+
+    async fn commit(&self, base: &Table, change: &Staged) -> Result<Outcome> {
+        let id = base.identifier();
+        let url = format!(
+            "{}/namespaces/{}/tables/{}",
+            self.base,
+            segment(&id.namespace().join("\u{1f}")),
+            segment(id.name())
+        );
+        let body = serde_json::json!({
+            "identifier": id, "requirements": change.requirements, "updates": change.updates
+        });
+        for attempt in 0..2 {
+            let mut r = self.http.post(&url).json(&body);
+            for (k, v) in &self.cfg.headers {
+                r = r.header(k, v);
+            }
+            if let Some(t) = self.session().1 {
+                r = r.bearer_auth(t);
+            }
+            let r = match r.send().await {
+                Ok(r) => r,
+                Err(e) => return Ok(Outcome::Unknown(e.to_string())),
+            };
+            let status = r.status().as_u16();
+            let text = r.text().await.unwrap_or_default();
+            match status {
+                200..=299 => return Ok(Outcome::Committed),
+                401 if attempt == 0 => self.renew().await?,
+                409 => return Ok(Outcome::Conflict(text)),
+                500..=599 => return Ok(Outcome::Unknown(format!("HTTP {status}: {text}"))),
+                _ => bail!("the catalog refused the commit to {id}: HTTP {status}: {text}"),
+            }
+        }
+        bail!("the catalog refused the commit to {id}: not signed in")
+    }
+}
+
+/// One URL path segment, percent-encoded (a namespace's levels are joined by U+001F).
+fn segment(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            b => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+fn creation(
+    id: &TableIdent,
+    schema: Schema,
+    partition: Option<UnboundPartitionSpec>,
+    location: Option<String>,
+) -> TableCreation {
+    TableCreation {
+        name: id.name().to_string(),
+        location,
+        schema,
+        // Java's parser wants a spec's id, which iceberg-rust leaves out when it is unset: Polaris
+        // then answers a bare 400 (RFC 0309 §2).
+        partition_spec: partition.map(|p| p.with_spec_id(0)),
+        sort_order: None,
+        properties: HashMap::from([("write.format.default".into(), "parquet".into())]),
+        format_version: iceberg::spec::FormatVersion::V2,
+    }
+}
+
+// ───────────────────────────── embedded ─────────────────────────────
+
+/// The catalog in one SQLite file: a row per table, and a commit is a compare-and-swap on the name of
+/// the table's metadata file.
+pub struct Embedded {
+    db: Mutex<rusqlite::Connection>,
+    io: FileIO,
+    warehouse: String,
+}
+
+impl std::fmt::Debug for Embedded {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Embedded({})", self.warehouse)
+    }
+}
+
+const NAME: &str = "lakehouse";
+
+fn s3_factory() -> Arc<dyn StorageFactory> {
+    Arc::new(OpenDalStorageFactory::S3 {
+        customized_credential_load: None,
+    })
+}
+
+impl Embedded {
+    pub fn open(path: &Path, warehouse: &str, props: HashMap<String, String>) -> Result<Embedded> {
+        let warehouse = warehouse.trim_end_matches('/');
+        let (warehouse, factory): (String, Arc<dyn StorageFactory>) =
+            if warehouse.starts_with("s3://") {
+                (warehouse.into(), s3_factory())
+            } else if warehouse.contains("://") && !warehouse.starts_with("file://") {
+                bail!("a warehouse is a directory or an s3:// prefix, not {warehouse}")
+            } else {
+                let dir = Path::new(warehouse.trim_start_matches("file://"));
+                std::fs::create_dir_all(dir).with_context(|| format!("{}", dir.display()))?;
+                let dir = std::path::absolute(dir)?;
+                (
+                    format!("file://{}", dir.display()),
+                    Arc::new(LocalFsStorageFactory),
+                )
+            };
+        let db = rusqlite::Connection::open(path).with_context(|| format!("{}", path.display()))?;
+        db.busy_timeout(std::time::Duration::from_secs(10))?;
+        db.execute_batch(
+            "CREATE TABLE IF NOT EXISTS iceberg_tables (
+               catalog_name VARCHAR(255) NOT NULL, table_namespace VARCHAR(255) NOT NULL,
+               table_name VARCHAR(255) NOT NULL, metadata_location VARCHAR(1000),
+               previous_metadata_location VARCHAR(1000), iceberg_type VARCHAR(5),
+               PRIMARY KEY (catalog_name, table_namespace, table_name))",
+        )?;
+        Ok(Embedded {
+            db: Mutex::new(db),
+            io: FileIOBuilder::new(factory).with_props(props).build(),
+            warehouse,
+        })
+    }
+
+    fn db(&self) -> std::sync::MutexGuard<'_, rusqlite::Connection> {
+        self.db.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn strings(&self, sql: &str, args: &[&str]) -> Result<Vec<String>> {
+        let db = self.db();
+        let mut q = db.prepare(sql)?;
+        let rows = q.query_map(rusqlite::params_from_iter(args), |r| r.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    async fn at(&self, id: &TableIdent, location: &str) -> Result<Table> {
+        Ok(Table::builder()
+            .file_io(self.io.clone())
+            .identifier(id.clone())
+            .metadata(TableMetadata::read_from(&self.io, location).await?)
+            .metadata_location(location)
+            .runtime(iceberg::Runtime::try_current()?)
+            .build()?)
+    }
+}
+
+#[async_trait]
+impl LakeCatalog for Embedded {
+    async fn find(&self, id: &TableIdent) -> Result<Option<Table>> {
+        let l = self.strings(
+            "SELECT metadata_location FROM iceberg_tables
+             WHERE catalog_name = ?1 AND table_namespace = ?2 AND table_name = ?3",
+            &[NAME, &id.namespace().join("."), id.name()],
+        )?;
+        match l.first() {
+            Some(l) => Ok(Some(self.at(id, l).await?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn create(
+        &self,
+        id: &TableIdent,
+        schema: Schema,
+        partition: Option<UnboundPartitionSpec>,
+    ) -> Result<Table> {
+        // A location of its own each time: a table dropped and made again shares no file with the
+        // old one.
+        let location = format!(
+            "{}/{}/{}-{}",
+            self.warehouse,
+            id.namespace().join("/"),
+            id.name(),
+            uuid::Uuid::new_v4().simple()
+        );
+        let c = creation(id, schema, partition, Some(location));
+        let meta = TableMetadataBuilder::from_table_creation(c)?
+            .build()?
+            .metadata;
+        let at = MetadataLocation::try_new_with_metadata(&meta)?;
+        meta.write_to(&self.io, &at).await?;
+        self.register(id, &at.to_string()).await?;
+        self.load(id).await
+    }
+
+    async fn drop_table(&self, id: &TableIdent) -> Result<()> {
+        self.db().execute(
+            "DELETE FROM iceberg_tables
+             WHERE catalog_name = ?1 AND table_namespace = ?2 AND table_name = ?3",
+            (NAME, id.namespace().join("."), id.name()),
+        )?;
+        Ok(())
+    }
+
+    async fn namespaces(&self) -> Result<Vec<String>> {
+        self.strings(
+            "SELECT DISTINCT table_namespace FROM iceberg_tables WHERE catalog_name = ?1 ORDER BY 1",
+            &[NAME],
+        )
+    }
+
+    async fn tables(&self, namespace: &str) -> Result<Vec<String>> {
+        self.strings(
+            "SELECT table_name FROM iceberg_tables
+             WHERE catalog_name = ?1 AND table_namespace = ?2 ORDER BY 1",
+            &[NAME, namespace],
+        )
+    }
+
+    async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()> {
+        let n = self.db().execute(
+            "INSERT INTO iceberg_tables VALUES (?1, ?2, ?3, ?4, NULL, 'TABLE') ON CONFLICT DO NOTHING",
+            (NAME, id.namespace().join("."), id.name(), metadata_location),
+        )?;
+        if n == 0 {
+            bail!("table {id} already exists");
+        }
+        Ok(())
+    }
+
+    async fn commit(&self, base: &Table, change: &Staged) -> Result<Outcome> {
+        for r in &change.requirements {
+            if let Err(e) = r.check(Some(base.metadata())) {
+                return Ok(Outcome::Conflict(e.to_string()));
+            }
+        }
+        let old = base.metadata_location_result()?.to_string();
+        let mut b = base.metadata().clone().into_builder(Some(old.clone()));
+        for u in &change.updates {
+            b = u.clone().apply(b)?;
+        }
+        let new = b.build()?.metadata;
+        let at = MetadataLocation::from_str(&old)?
+            .with_next_version()
+            .try_with_new_metadata(&new)?;
+        new.write_to(&self.io, &at).await?;
+        let id = base.identifier();
+        let n = self.db().execute(
+            "UPDATE iceberg_tables SET metadata_location = ?1, previous_metadata_location = ?2
+             WHERE catalog_name = ?3 AND table_namespace = ?4 AND table_name = ?5
+               AND metadata_location = ?2",
+            (
+                at.to_string(),
+                &old,
+                NAME,
+                id.namespace().join("."),
+                id.name(),
+            ),
+        )?;
+        if n == 1 {
+            return Ok(Outcome::Committed);
+        }
+        self.io.delete(at.to_string()).await?;
+        Ok(Outcome::Conflict(format!("{id} moved since it was read")))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::segment;
+
+    #[test]
+    fn a_path_segment_cannot_leave_its_place() {
+        assert_eq!(segment("a\u{1f}b"), "a%1Fb");
+        assert_eq!(segment("../x?y"), "..%2Fx%3Fy");
+    }
+}

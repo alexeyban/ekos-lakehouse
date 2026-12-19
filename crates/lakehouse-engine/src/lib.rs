@@ -1,0 +1,10 @@
+//! The native lakehouse engine (EKOS RFC 0308, 0309): DataFusion over Iceberg tables that iceberg-rust
+//! reads and writes. Everything that names an iceberg-rust or DataFusion type lives in this crate.
+
+pub mod catalog;
+pub mod commit;
+pub mod config;
+pub mod functions;
+pub mod session;
+pub mod text;
+pub mod write;

@@ -1,0 +1,14 @@
+[package]
+name = "ekos-lakehouse-lake-client"
+description = "Client of an ekos-lake process: DataFusion canonical form and EngineReader (EKOS RFC 0308)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ekos-migrate-validate.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
