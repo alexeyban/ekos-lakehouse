@@ -108,6 +108,9 @@ pub struct Settings {
     pub dashboards: crate::dashboards::DashboardsSettings,
     /// EKOS RFC 0259: `[extensions.lakehouse.gold]` — the engine gold marts are built on.
     pub gold: GoldSettings,
+    /// EKOS RFC 0308: `[extensions.lakehouse.native]` — the engine bronze is read and written with, and
+    /// where `ekos-lake` and its configuration are.
+    pub native: NativeSettings,
     /// EKOS RFC 0303: `[extensions.lakehouse.cdc]` — streaming an Oracle source with ekos-cdc.
     pub cdc: CdcSettings,
     /// For `oracle`: the `[[databases]]` entry `source-database` names, filled in by [`load`].
@@ -248,6 +251,33 @@ impl CdcSettings {
 }
 
 /// `[extensions.lakehouse.gold]` (EKOS RFC 0259). Endpoints and variable names only.
+/// EKOS RFC 0308 §3: `[extensions.lakehouse.native]`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
+pub struct NativeSettings {
+    /// Read and write bronze with `ekos-lake` in place of Trino. Default false. `deletes` and
+    /// `reconcile` follow it; `generate` and the orchestrator do not yet (P4.18, P4.19).
+    pub enabled: bool,
+    /// The `ekos-lake` program. Default: `ekos-lake`, found on `PATH`.
+    pub program: Option<String>,
+    /// Its configuration, relative to the project. Default `lake.toml`.
+    pub config: Option<String>,
+    /// The project's directory, which `config` is relative to; filled in by the command.
+    #[serde(skip)]
+    pub base: std::path::PathBuf,
+}
+
+impl NativeSettings {
+    pub fn program(&self) -> std::path::PathBuf {
+        self.program.as_deref().unwrap_or("ekos-lake").into()
+    }
+
+    pub fn config(&self) -> std::path::PathBuf {
+        self.base
+            .join(self.config.as_deref().unwrap_or("lake.toml"))
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct GoldSettings {
@@ -278,6 +308,19 @@ pub struct GoldSettings {
 }
 
 impl Settings {
+    /// The read path into bronze: the engine the project loads it with.
+    pub fn bronze_reader(&self) -> anyhow::Result<Box<dyn ekos_migrate_validate::EngineReader>> {
+        if self.native.enabled {
+            let r = ekos_lakehouse_lake_client::NativeReader::start(
+                &self.native.program(),
+                &self.native.config(),
+            )?;
+            return Ok(Box::new(r));
+        }
+        let c = self.trino_connection()?;
+        Ok(Box::new(ekos_lakehouse_trino::TrinoReader::new(c)?))
+    }
+
     pub fn silver_settings(&self) -> ekos_lakehouse_silver::SilverSettings {
         ekos_lakehouse_silver::SilverSettings {
             pii: self.pii.clone(),

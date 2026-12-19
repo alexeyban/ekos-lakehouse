@@ -5,6 +5,7 @@
 //! (`ekos-lake session`): a [`Request`] is answered by one [`Response`].
 
 pub mod canon;
+pub mod key;
 
 use ekos_migrate_validate::{Dialect, EngineReader, ReadError};
 use serde::{Deserialize, Serialize};
@@ -145,6 +146,68 @@ impl EngineReader for NativeReader {
             .map(|r| r.into_iter().map(Option::unwrap_or_default).collect())
             .collect())
     }
+}
+
+/// Marks `keys` (canonical, see [`key`]) as gone from the source: `ekos-lake tombstone`. The keys go over
+/// its standard input, so none is in an argument, a log or the process list. All are marked in one
+/// snapshot, or none: a key bronze does not hold fails it.
+pub fn tombstone(
+    program: &Path,
+    config: &Path,
+    plan: &Path,
+    table: &str,
+    op: &str,
+    run_id: &str,
+    keys: &[String],
+) -> Result<usize, LakeError> {
+    let mut child = Command::new(program)
+        .args([
+            "tombstone",
+            "--table",
+            table,
+            "--op",
+            op,
+            "--run-id",
+            run_id,
+        ])
+        .arg("--config")
+        .arg(config)
+        .arg("--plan")
+        .arg(plan)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|source| LakeError::Start {
+            program: program.display().to_string(),
+            source,
+        })?;
+    if let Some(mut to) = child.stdin.take() {
+        let mut text = String::new();
+        for k in keys {
+            text.push_str(&serde_json::to_string(k)?);
+            text.push('\n');
+        }
+        // A program that stopped early says why on standard error, below.
+        let _ = to.write_all(text.as_bytes());
+    }
+    let out = child.wait_with_output()?;
+    if !out.status.success() {
+        let why = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(LakeError::Query(why));
+    }
+    let r: Tombstoned = serde_json::from_slice(&out.stdout)?;
+    Ok(r.rows)
+}
+
+/// What `ekos-lake tombstone` prints.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Tombstoned {
+    pub table: String,
+    pub op: String,
+    pub rows: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub snapshot_id: Option<i64>,
 }
 
 #[cfg(test)]

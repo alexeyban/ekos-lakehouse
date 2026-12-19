@@ -40,7 +40,9 @@ fn digests(plan: &Plan) -> String {
         .unwrap()
         .dialect();
     for t in &plan.tables {
-        let (u, not_compared) = ekos_lakehouse_ext::reconcile::unit_plan(t, &plan.settings, src);
+        let (u, not_compared) =
+            ekos_lakehouse_ext::reconcile::unit_plan(t, &plan.settings, src, Dialect::Trino)
+                .unwrap();
         let sql = [
             count_query(src, &u.source_table),
             count_query(Dialect::Trino, &u.target_table),

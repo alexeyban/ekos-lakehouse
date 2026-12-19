@@ -8,7 +8,8 @@ use ekos_lakehouse_bronze::plan::{Plan, TablePlan};
 use ekos_lakehouse_engine::config::LakeConfig;
 use ekos_lakehouse_engine::session::{Engine, columns};
 use ekos_lakehouse_engine::text;
-use ekos_lakehouse_lake_client::{Column, Request, Response};
+use ekos_lakehouse_lake_client::{Column, Request, Response, Tombstoned};
+use ekos_lakehouse_lake_load::tombstone::tombstone;
 use ekos_lakehouse_lake_load::{Cdc, Run, TableSource, load};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
@@ -55,6 +56,20 @@ enum Command {
         /// Tables read at the same time.
         #[arg(long, default_value_t = 4, value_parser = clap::value_parser!(u16).range(1..=64))]
         jobs: u16,
+    },
+    /// Mark rows as deleted at the source: their keys on standard input, one JSON string a line, in the
+    /// canonical form of reconciliation. `ekos-lakehouse lakehouse deletes` decides which, and guards.
+    Tombstone {
+        #[arg(long)]
+        plan: PathBuf,
+        /// `SCHEMA.TABLE`.
+        #[arg(long)]
+        table: String,
+        /// `delete`, or `purge` for a row the lakehouse keeps in silver.
+        #[arg(long, value_parser = ["delete", "purge"])]
+        op: String,
+        #[arg(long)]
+        run_id: String,
     },
     /// Answer queries read from standard input, one JSON object a line (used by ekos-lakehouse).
     Session,
@@ -144,9 +159,45 @@ struct LoadArgs {
     jobs: usize,
 }
 
+fn read_plan(p: &std::path::Path) -> Result<Plan> {
+    let text = std::fs::read_to_string(p).with_context(|| p.display().to_string())?;
+    serde_json::from_str(&text).with_context(|| p.display().to_string())
+}
+
+async fn mark(engine: &Engine, plan: Plan, table: &str, op: &str, run_id: String) -> Result<()> {
+    let t = plan
+        .tables
+        .iter()
+        .find(|t| format!("{}.{}", t.schema, t.table) == table)
+        .with_context(|| format!("the plan has no table {table}"))?;
+    let mut keys = vec![];
+    for line in std::io::stdin().lock().lines() {
+        let line = line?;
+        if !line.is_empty() {
+            // Not the key itself: it may be a person's.
+            let k: String = serde_json::from_str(&line).map_err(|_| {
+                anyhow::anyhow!("line {} of the keys is not a JSON string", keys.len() + 1)
+            })?;
+            keys.push(k);
+        }
+    }
+    let run = Run {
+        id: run_id,
+        lsn: String::new(),
+    };
+    let w = tombstone(engine, t, &plan.settings, op, &keys, &run).await?;
+    let out = Tombstoned {
+        table: table.into(),
+        op: op.into(),
+        rows: w.rows as usize,
+        snapshot_id: w.snapshot_id,
+    };
+    println!("{}", serde_json::to_string(&out)?);
+    Ok(())
+}
+
 async fn load_all(engine: Arc<Engine>, a: LoadArgs) -> Result<()> {
-    let text = std::fs::read_to_string(&a.plan).with_context(|| a.plan.display().to_string())?;
-    let plan: Plan = serde_json::from_str(&text).with_context(|| a.plan.display().to_string())?;
+    let plan = read_plan(&a.plan)?;
     let name = |t: &TablePlan| format!("{}.{}", t.schema, t.table);
     if let Some(t) = a
         .tables
@@ -213,6 +264,12 @@ async fn run() -> Result<()> {
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
         Command::Session => session(&engine).await,
+        Command::Tombstone {
+            plan,
+            table,
+            op,
+            run_id,
+        } => mark(&engine, read_plan(&plan)?, &table, &op, run_id).await,
         Command::Load {
             plan,
             source,

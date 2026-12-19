@@ -1867,7 +1867,8 @@ impl EkosExtension for LakehouseExtension {
                 .map(|_| ())
             }
             Some(("reconcile", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let mut settings = settings::load_with(ctx.config, engines)?;
+                settings.native.base = ctx.cwd.to_path_buf();
                 let plan = plan_cmd::read_lock_for(&pipeline_dir(&settings, ctx), &settings)?;
                 let wanted: Vec<String> = m
                     .get_many::<String>("table")
@@ -1883,7 +1884,7 @@ impl EkosExtension for LakehouseExtension {
                 let cdc_dir = cdc::state_dir(ctx);
                 let results = off_runtime(|| {
                     let src = plan_cmd::connect_source(&settings, &format!("lakehouse-{run}"))?;
-                    let tgt = ekos_lakehouse_trino::TrinoReader::new(settings.trino_connection()?)?;
+                    let tgt = settings.bronze_reader()?;
                     // EKOS RFC 0303 §7: a CDC table is compared once bronze holds every
                     // transaction the source committed before now.
                     let streams = plan.tables.iter().any(|t| {
@@ -1921,11 +1922,17 @@ impl EkosExtension for LakehouseExtension {
                         if !wanted.is_empty() && !wanted.contains(&name) {
                             continue;
                         }
-                        let mut r = reconcile::reconcile(t, &plan.settings, src.reader(), &tgt)?;
+                        let mut r =
+                            reconcile::reconcile(t, &plan.settings, src.reader(), tgt.as_ref())?;
                         capabilities::apply_trust(&mut r, &caps);
                         out.push((
                             r,
-                            reconcile::evidence_queries(t, &plan.settings, src.reader().dialect()),
+                            reconcile::evidence_queries(
+                                t,
+                                &plan.settings,
+                                src.reader().dialect(),
+                                tgt.dialect(),
+                            )?,
                         ));
                     }
                     Ok(out)
@@ -3946,7 +3953,8 @@ fn deletes_cmd(
     engines: &engines::Engines,
 ) -> anyhow::Result<()> {
     use ekos_lakehouse_bronze::Cadence;
-    let settings = settings::load_with(ctx.config, engines)?;
+    let mut settings = settings::load_with(ctx.config, engines)?;
+    settings.native.base = ctx.cwd.to_path_buf();
     let plan = plan_cmd::read_lock_for(&pipeline_dir(&settings, ctx), &settings)?;
     let name = m.get_one::<String>("table").expect("required");
     let t = plan
@@ -3954,7 +3962,7 @@ fn deletes_cmd(
         .iter()
         .find(|t| &format!("{}.{}", t.schema, t.table) == name)
         .ok_or_else(|| anyhow::anyhow!("{name} is not in the deployed plan"))?;
-    let Some(dp) = &t.decision.deletes else {
+    let Some(dp) = &deletes::plan_for(t, settings.native.enabled) else {
         anyhow::bail!(
             "{name} has no delete plan: it loads in full (deletes leave with the replacement) or \
              its generated deletes.sql finds them"
@@ -3988,8 +3996,8 @@ fn deletes_cmd(
     };
     let found = off_runtime(|| {
         let src = plan_cmd::connect_source(&settings, &format!("lakehouse-{run}"))?;
-        let tgt = ekos_lakehouse_trino::TrinoReader::new(settings.trino_connection()?)?;
-        deletes::find(t, &plan.settings, src.reader(), &tgt)
+        let tgt = settings.bronze_reader()?;
+        deletes::find(t, &plan.settings, src.reader(), tgt.as_ref())
     })?;
     let mut check = deletes::Check {
         table: name.clone(),
@@ -4017,7 +4025,17 @@ fn deletes_cmd(
             settings.mass_delete_rows.unwrap_or(10_000),
         );
     }
-    if check.guard.is_none() && !found.deleted.is_empty() {
+    if check.guard.is_none() && !found.deleted.is_empty() && settings.native.enabled {
+        check.applied = ekos_lakehouse_lake_client::tombstone(
+            &settings.native.program(),
+            &settings.native.config(),
+            &pipeline_dir(&settings, ctx).join("lakehouse.lock.json"),
+            name,
+            op,
+            &run,
+            &found.deleted,
+        )?;
+    } else if check.guard.is_none() && !found.deleted.is_empty() {
         let admin = ekos_lakehouse_trino::Client::new(settings.trino_connection()?)?;
         for sql in deletes::tombstone_statements(t, &plan.settings, op, &found.deleted)? {
             for stmt in ekos_lakehouse_bronze::render::statements(

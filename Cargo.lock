@@ -985,7 +985,7 @@ dependencies = [
 [[package]]
 name = "cdc-arrow"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "arrow-array",
@@ -1000,7 +1000,7 @@ dependencies = [
 [[package]]
 name = "cdc-connector-mysql"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1020,7 +1020,7 @@ dependencies = [
 [[package]]
 name = "cdc-connector-oracle"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1040,7 +1040,7 @@ dependencies = [
 [[package]]
 name = "cdc-connector-postgres"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1061,7 +1061,7 @@ dependencies = [
 [[package]]
 name = "cdc-connector-sqlserver"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1083,7 +1083,7 @@ dependencies = [
 [[package]]
 name = "cdc-core"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -1097,7 +1097,7 @@ dependencies = [
 [[package]]
 name = "cdc-read"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "cdc-connector-mysql",
@@ -1111,7 +1111,7 @@ dependencies = [
 [[package]]
 name = "cdc-runtime"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "cdc-core",
@@ -1126,7 +1126,7 @@ dependencies = [
 [[package]]
 name = "cdc-sinks"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1140,7 +1140,7 @@ dependencies = [
 [[package]]
 name = "cdc-state"
 version = "0.1.0"
-source = "git+https://github.com/alexeyban/ekos-cdc?rev=2b3e429957e78e14a14c14a2582e7cb87b70eb0f#2b3e429957e78e14a14c14a2582e7cb87b70eb0f"
+source = "git+https://github.com/alexeyban/ekos-cdc?rev=ac87e7e8d9222a782113d6d2032c27c6b33b0b61#ac87e7e8d9222a782113d6d2032c27c6b33b0b61"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -3094,6 +3094,8 @@ dependencies = [
  "ekos-lakehouse-kettle",
  "ekos-lakehouse-kettle-expr",
  "ekos-lakehouse-kettle-rel",
+ "ekos-lakehouse-lake-client",
+ "ekos-lakehouse-lake-sql",
  "ekos-lakehouse-pentaho-dbt",
  "ekos-lakehouse-silver",
  "ekos-lakehouse-talend-dbt",
@@ -3188,6 +3190,7 @@ dependencies = [
 name = "ekos-lakehouse-lake-client"
 version = "0.1.1"
 dependencies = [
+ "ekos-lakehouse-bronze",
  "ekos-migrate-validate",
  "serde",
  "serde_json",
@@ -3205,6 +3208,8 @@ dependencies = [
  "datafusion",
  "ekos-lakehouse-bronze",
  "ekos-lakehouse-engine",
+ "ekos-lakehouse-lake-client",
+ "ekos-lakehouse-lake-sql",
  "futures",
  "iceberg",
  "serde",

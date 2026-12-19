@@ -6,8 +6,8 @@
 //! state: the latest version of each key, tombstones removed.
 
 use ekos_lakehouse_bronze::plan::{PlanSettings, TablePlan};
+use ekos_lakehouse_bronze::render;
 use ekos_lakehouse_bronze::typemap::ident;
-use ekos_lakehouse_bronze::{CompareRule, render};
 use ekos_migrate_validate::dialect::{
     ColumnRule, Dialect, bucket_checksum_query, canon_expr, count_query,
 };
@@ -45,31 +45,21 @@ pub struct Reconciliation {
     pub verdict: Verdict,
 }
 
-pub(crate) fn rule(c: CompareRule) -> ColumnRule {
-    match c {
-        CompareRule::Text => ColumnRule::Text,
-        CompareRule::Bool => ColumnRule::Bool,
-        CompareRule::Int => ColumnRule::Int,
-        CompareRule::Decimal(s) => ColumnRule::Decimal(s),
-        CompareRule::TimestampUtc => ColumnRule::TimestampUtc,
-        CompareRule::TimestampNaive => ColumnRule::TimestampNaive,
-        CompareRule::Date => ColumnRule::Date,
-        CompareRule::Time => ColumnRule::Time,
-        CompareRule::Uuid => ColumnRule::Uuid,
-        CompareRule::Bytes => ColumnRule::Bytes,
-    }
-}
+pub(crate) use ekos_lakehouse_lake_client::key::{key_expr, rule};
 
-/// The key's canonical expression: its columns joined by the unit separator. Without a primary
-/// key, every compared column is the key — V3 then compares the rows as a multiset.
-pub(crate) fn key_expr(d: Dialect, cols: &[(String, ColumnRule)]) -> String {
-    let parts: Vec<String> = cols.iter().map(|(c, r)| canon_expr(d, c, *r)).collect();
-    // The built-in dialects all read `chr(31)` and `||`; a registered one says how it joins text
-    // (SQL Server: `+ CHAR(31) +`).
-    match d {
-        Dialect::Registered(c) => c.join_text(&parts),
-        _ => parts.join(" || chr(31) || "),
-    }
+/// Bronze's current state as a relation in the target engine's SQL (EKOS RFC 0308 §3): the generated
+/// query as it is for Trino, through the native dialect for `ekos-lake`.
+pub(crate) fn current(t: &TablePlan, s: &PlanSettings, tgt: Dialect) -> Result<String, ReadError> {
+    let sql = render::current_sql(t, s);
+    let sql = if tgt == ekos_lakehouse_lake_client::canon::dialect() {
+        ekos_lakehouse_lake_sql::query(&sql).map_err(|e| ReadError::Query {
+            engine: tgt.name().into(),
+            message: e.to_string(),
+        })?
+    } else {
+        sql
+    };
+    Ok(format!("({sql}) AS t"))
 }
 
 /// A name as the source's dialect quotes it: a registered dialect its own way (MySQL backticks,
@@ -81,9 +71,14 @@ fn quoted(d: Dialect, name: &str) -> String {
     }
 }
 
-/// The reconciliation of `t` with its source read in `src` — the source reader's own dialect
-/// (RFC 0255 §3.4: no engine is named here).
-pub fn unit_plan(t: &TablePlan, s: &PlanSettings, src: Dialect) -> (UnitPlan, Vec<String>) {
+/// The reconciliation of `t` with its source read in `src` and bronze in `tgt`, each reader's own
+/// dialect (RFC 0255 §3.4: no engine is named here).
+pub fn unit_plan(
+    t: &TablePlan,
+    s: &PlanSettings,
+    src: Dialect,
+    tgt: Dialect,
+) -> Result<(UnitPlan, Vec<String>), ReadError> {
     let compared: Vec<(String, ColumnRule)> = t
         .columns
         .iter()
@@ -107,23 +102,23 @@ pub fn unit_plan(t: &TablePlan, s: &PlanSettings, src: Dialect) -> (UnitPlan, Ve
     let unit = UnitPlan {
         unit: format!("{}.{}", t.schema, t.table),
         source_table: format!("{}.{}", quoted(src, &t.schema), quoted(src, &t.table)),
-        target_table: format!("({}) AS t", render::current_sql(t, s)),
+        target_table: current(t, s, tgt)?,
         source_pk: key_expr(src, &key),
-        target_pk: key_expr(Dialect::Trino, &key),
+        target_pk: key_expr(tgt, &key),
         source_columns: compared
             .iter()
             .map(|(c, r)| canon_expr(src, c, *r))
             .collect(),
         target_columns: compared
             .iter()
-            .map(|(c, r)| canon_expr(Dialect::Trino, c, *r))
+            .map(|(c, r)| canon_expr(tgt, c, *r))
             .collect(),
         buckets: 64,
         // An engine that cannot build one row string (Oracle stops at 4000 bytes, RFC 0216 §2.5)
         // has its columns digested one by one.
         digest_columns: src.digest_columns(),
     };
-    (unit, not_compared)
+    Ok((unit, not_compared))
 }
 
 fn describe(d: &[ekos_migrate_validate::divergence::Divergence]) -> Vec<String> {
@@ -140,7 +135,7 @@ pub fn reconcile(
     source: &dyn EngineReader,
     target: &dyn EngineReader,
 ) -> Result<Reconciliation, ReadError> {
-    let (unit, not_compared) = unit_plan(t, s, source.dialect());
+    let (unit, not_compared) = unit_plan(t, s, source.dialect(), target.dialect())?;
     let names: Vec<String> = t
         .columns
         .iter()
@@ -250,11 +245,16 @@ pub fn reconcile(
 
 /// The queries a reconciliation runs, for the fact's evidence: counts and bucket checksums on
 /// both sides. They read aggregates only.
-pub fn evidence_queries(t: &TablePlan, s: &PlanSettings, src: Dialect) -> Vec<String> {
-    let (u, _) = unit_plan(t, s, src);
-    vec![
+pub fn evidence_queries(
+    t: &TablePlan,
+    s: &PlanSettings,
+    src: Dialect,
+    tgt: Dialect,
+) -> Result<Vec<String>, ReadError> {
+    let (u, _) = unit_plan(t, s, src, tgt)?;
+    Ok(vec![
         count_query(src, &u.source_table),
-        count_query(Dialect::Trino, &u.target_table),
+        count_query(tgt, &u.target_table),
         bucket_checksum_query(
             src,
             &u.source_table,
@@ -263,11 +263,11 @@ pub fn evidence_queries(t: &TablePlan, s: &PlanSettings, src: Dialect) -> Vec<St
             u.buckets,
         ),
         bucket_checksum_query(
-            Dialect::Trino,
+            tgt,
             &u.target_table,
             &u.target_pk,
-            &u.target_row(Dialect::Trino),
+            &u.target_row(tgt),
             u.buckets,
         ),
-    ]
+    ])
 }

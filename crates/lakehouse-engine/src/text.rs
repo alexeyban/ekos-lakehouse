@@ -46,6 +46,17 @@ pub fn timestamp(us: i64) -> String {
     )
 }
 
+/// An Iceberg `uuid` is sixteen bytes here: its text, as every other engine writes it.
+pub(crate) fn uuids(a: &ArrayRef) -> Vec<Option<String>> {
+    a.as_fixed_size_binary()
+        .iter()
+        .map(|v| {
+            v.and_then(|v| uuid::Uuid::from_slice(v).ok())
+                .map(|u| u.to_string())
+        })
+        .collect()
+}
+
 fn column(a: &ArrayRef) -> Result<Vec<Option<String>>> {
     let n = a.len();
     Ok(match a.data_type() {
@@ -55,6 +66,7 @@ fn column(a: &ArrayRef) -> Result<Vec<Option<String>>> {
             let us = us.as_primitive::<TimestampMicrosecondType>();
             us.iter().map(|v| v.map(|v| timestamp(v) + tail)).collect()
         }
+        DataType::FixedSizeBinary(16) => uuids(a),
         DataType::Binary
         | DataType::LargeBinary
         | DataType::BinaryView

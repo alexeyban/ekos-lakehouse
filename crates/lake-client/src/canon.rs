@@ -46,7 +46,8 @@ impl CanonDialect for DataFusionCanon {
             ColumnRule::Time => {
                 format!("to_char(arrow_cast({c}, 'Time64(Microsecond)'), '%H:%M:%S%.6f')")
             }
-            ColumnRule::Uuid => format!("lower(CAST({c} AS VARCHAR))"),
+            // Sixteen bytes in an Iceberg `uuid` column, or its text.
+            ColumnRule::Uuid => format!("lower(ekos_text({c}))"),
             ColumnRule::Bytes => format!("encode({c}, 'hex')"),
         }
     }
@@ -102,7 +103,9 @@ impl Literals for DataFusionLiterals {
                 "date_pre_1900" => "DATE '1850-06-15'",
                 "date_epoch" => "DATE '1970-01-01'",
                 "time_microseconds" => "arrow_cast('01:02:03.000004', 'Time64(Microsecond)')",
-                "uuid_uppercase_input" => "'A0EEBC99-9C0B-4EF8-BB6D-6BB9BD380A11'",
+                "uuid_uppercase_input" => {
+                    "arrow_cast(decode('a0eebc999c0b4ef8bb6d6bb9bd380a11', 'hex'), 'FixedSizeBinary(16)')"
+                }
                 "bytes" => "decode('000fff', 'hex')",
                 "bytes_empty" => "decode('', 'hex')",
                 "inet_v4" => "'192.168.0.1/32'",

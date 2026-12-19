@@ -5,10 +5,11 @@ use cdc_core::envelope::{Column, TableDef, TableId};
 use cdc_core::logical;
 use cdc_core::read::{ReadRequest, Row, RowSink, table_def};
 use cdc_core::schema::{Schema, Type};
-use ekos_lakehouse_bronze::plan::TablePlan;
+use ekos_lakehouse_bronze::plan::{PlanSettings, TablePlan};
 use ekos_lakehouse_engine::config::LakeConfig;
 use ekos_lakehouse_engine::session::Engine;
 use ekos_lakehouse_engine::text;
+use ekos_lakehouse_lake_load::tombstone::tombstone;
 use ekos_lakehouse_lake_load::watermark::{Value, condition};
 use ekos_lakehouse_lake_load::{Loaded, Run, TableSource, load, target};
 use serde_json::{Value as Json, json};
@@ -25,11 +26,31 @@ struct Fake {
     breaks: Option<usize>,
     /// Ends without a word, as a panicking driver does.
     panics: bool,
+    /// Reads inside a runtime of its own, as the PostgreSQL and SQL Server readers do.
+    own_runtime: bool,
     asked: Mutex<Vec<ReadRequest>>,
 }
 
 impl TableSource for Fake {
     fn read(&self, req: &ReadRequest, sink: &mut dyn RowSink) -> Result<u64> {
+        if self.own_runtime {
+            let rt = tokio::runtime::Builder::new_current_thread().build()?;
+            return rt.block_on(async { self.rows_to(req, sink) });
+        }
+        self.rows_to(req, sink)
+    }
+    fn at_or_after(&self, column: &str, ty: &str, v: Value) -> Result<String> {
+        condition(
+            "io.debezium.connector.postgresql.PostgresConnector",
+            column,
+            ty,
+            v,
+        )
+    }
+}
+
+impl Fake {
+    fn rows_to(&self, req: &ReadRequest, sink: &mut dyn RowSink) -> Result<u64> {
         self.asked.lock().unwrap().push(req.clone());
         let names: Vec<&str> = self.columns.iter().map(|c| c.0).collect();
         let picked = req.pick(&names)?;
@@ -52,14 +73,6 @@ impl TableSource for Fake {
         }
         Ok(self.rows.len() as u64)
     }
-    fn at_or_after(&self, column: &str, ty: &str, v: Value) -> Result<String> {
-        condition(
-            "io.debezium.connector.postgresql.PostgresConnector",
-            column,
-            ty,
-            v,
-        )
-    }
 }
 
 fn int() -> Schema {
@@ -80,7 +93,8 @@ fn plan(mode: Json, cols: &[(&str, &str)]) -> TablePlan {
         .iter()
         .map(|(n, t)| {
             json!({"column": n, "pg_type": t, "trino_type": t, "iceberg_type": t, "expr": n,
-                   "lossiness": "exact", "rule": "r", "rationale": "", "compare": null})
+                   "lossiness": "exact", "rule": "r", "rationale": "",
+                   "compare": if *t == "bigint" { json!({"rule": "int"}) } else { json!({"rule": "text"}) }})
         })
         .collect();
     serde_json::from_value(json!({
@@ -326,6 +340,20 @@ async fn an_incremental_tables_columns_follow_the_plan_and_rows_keep_their_value
     assert!(e.contains("Reload"), "{e}");
 }
 
+/// More chunks than tokio lets one task take before it must yield.
+#[tokio::test]
+async fn a_reader_with_a_runtime_of_its_own_is_heard() {
+    let l = lake().await;
+    let t = plan(full(), &[("ID", "bigint"), ("NOTE", "varchar")]);
+    let rows: Vec<(i64, &str)> = (0..500).map(|i| (i, "x")).collect();
+    let s = Fake {
+        own_runtime: true,
+        ..orders(&rows)
+    };
+    let r = tokio::time::timeout(std::time::Duration::from_secs(30), l.load(s, &t, "r1"));
+    assert_eq!(r.await.expect("the reader stalled").0.unwrap().rows, 500);
+}
+
 #[tokio::test]
 async fn a_cdc_table_is_made_and_not_read() {
     let l = lake().await;
@@ -344,4 +372,94 @@ async fn a_column_the_source_lacks_is_named() {
         l.load(orders(&[(1, "a")]), &t, "r1").await.0.unwrap_err()
     );
     assert!(e.contains("GONE"), "{e}");
+}
+
+/// The current state as silver reads it.
+async fn current(l: &Lake, t: &TablePlan) -> Vec<String> {
+    let sql = ekos_lakehouse_bronze::render::current_sql(t, &PlanSettings::default());
+    let sql =
+        ekos_lakehouse_lake_sql::query(&format!("SELECT * FROM ({sql}) AS c ORDER BY 1")).unwrap();
+    let df = l.engine.query(&sql).await.unwrap();
+    let rows = text::rows(&df.collect().await.unwrap()).unwrap();
+    rows.into_iter()
+        .map(|r| {
+            format!(
+                "{}|{}",
+                r[0].clone().unwrap(),
+                r[1].clone().unwrap_or_default()
+            )
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn a_deleted_row_is_marked_by_its_key_alone_and_leaves_the_current_state() {
+    let l = lake().await;
+    let cols = [
+        ("ID", "bigint"),
+        ("NOTE", "varchar"),
+        ("UPDATED", "timestamp(6)"),
+    ];
+    let t = plan(incremental(), &cols);
+    l.load(
+        changes(&[(1, "a", 10), (2, "b", 20), (3, "c", 30)]),
+        &t,
+        "r1",
+    )
+    .await
+    .0
+    .unwrap();
+    let s = PlanSettings::default();
+    let run = Run {
+        id: "d1".into(),
+        lsn: String::new(),
+    };
+    let mark = async |op: &str, keys: &[&str]| {
+        let keys: Vec<String> = keys.iter().map(|k| k.to_string()).collect();
+        tombstone(&l.engine, &t, &s, op, &keys, &run).await
+    };
+    assert_eq!(mark("delete", &[]).await.unwrap().snapshot_id, None);
+    // One key bronze does not hold: none is marked.
+    let e = mark("delete", &["2", "77"]).await.unwrap_err().to_string();
+    assert!(e.contains("1 of the 2 keys") && !e.contains("77"), "{e}");
+    assert_eq!(current(&l, &t).await.len(), 3);
+    assert_eq!(mark("delete", &["2", "2"]).await.unwrap().rows, 1);
+    assert_eq!(current(&l, &t).await, ["1|a", "3|c"]);
+    assert_eq!(
+        l.rows("id, note, updated, _ekos_run_id, _ekos_op").await[2],
+        "2|-|-|d1|delete"
+    );
+    // Gone already: marking it again is refused, and a purge is another kind of mark.
+    assert!(mark("delete", &["2"]).await.is_err());
+    mark("purge", &["3"]).await.unwrap();
+    assert!(mark("truncate", &["1"]).await.is_err());
+    // Inserted again at the source: current again. A tombstone never moves the watermark.
+    let (r, asked) = l.load(changes(&[(2, "b2", 40)]), &t, "r2").await;
+    r.unwrap();
+    assert!(
+        asked[0]
+            .predicate
+            .as_ref()
+            .unwrap()
+            .contains("00:00:00.000029"),
+        "{asked:?}"
+    );
+    assert_eq!(current(&l, &t).await[1], "2|b2");
+}
+
+#[tokio::test]
+async fn a_full_table_takes_no_tombstone() {
+    let l = lake().await;
+    let t = plan(full(), &[("ID", "bigint"), ("NOTE", "varchar")]);
+    l.load(orders(&[(1, "a")]), &t, "r1").await.0.unwrap();
+    let run = Run {
+        id: "d".into(),
+        lsn: String::new(),
+    };
+    let s = PlanSettings::default();
+    assert!(
+        tombstone(&l.engine, &t, &s, "delete", &["1".into()], &run)
+            .await
+            .is_err()
+    );
 }

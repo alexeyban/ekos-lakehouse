@@ -152,6 +152,7 @@ fn to_text(args: &[ArrayRef], _: &DataType) -> Result<ArrayRef> {
                 .map(|v| v.map(|v| text::timestamp(v) + tail))
                 .collect()
         }
+        DataType::FixedSizeBinary(16) => text::uuids(a).into_iter().collect(),
         _ => cast(a, &DataType::Utf8)?.as_string::<i32>().clone(),
     };
     Ok(Arc::new(out))
@@ -249,7 +250,7 @@ fn text_type(t: &[DataType]) -> Result<DataType> {
         [DataType::Null | DataType::Boolean | DataType::Decimal128(..) | DataType::Date32] => {
             Ok(DataType::Utf8)
         }
-        [DataType::Timestamp(..)] => Ok(DataType::Utf8),
+        [DataType::Timestamp(..) | DataType::FixedSizeBinary(16)] => Ok(DataType::Utf8),
         [t] if t.is_integer() || t.is_floating() || t.is_string() => Ok(DataType::Utf8),
         [t] => untyped(format!("{t} has no text form")),
         _ => untyped("one argument"),

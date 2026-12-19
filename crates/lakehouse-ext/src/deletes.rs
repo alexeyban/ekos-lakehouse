@@ -1,16 +1,18 @@
 //! RFC 0225 §2.4: deleted rows without a deletion marker, found by a bucketed key diff.
 //!
 //! Every key is hashed into buckets on both sides — the source read directly in its own dialect,
-//! bronze's current state through Trino — and only the buckets whose counts or key-hash sums
+//! bronze's current state through the lakehouse's engine — and only the buckets whose counts or key-hash sums
 //! differ are read key by key. A key bronze holds and the source lacks was deleted at the source.
 //! Before anything is applied, the mass-delete guard asks whether that many vanishing keys is
 //! believable: a lost permission, a truncated table and a wrong database look like mass deletes.
 
-use crate::reconcile::{key_expr, rule};
+use crate::reconcile::{current, key_expr};
+use ekos_lakehouse_bronze::mode::{BUCKETED_KEY_DIFF, Cadence, DeletePlan, LoadMode};
 use ekos_lakehouse_bronze::plan::{PlanSettings, TablePlan};
 use ekos_lakehouse_bronze::render;
 use ekos_lakehouse_bronze::typemap::ident;
-use ekos_migrate_validate::dialect::{ColumnRule, Dialect, bucket_checksum_query, bucket_expr};
+use ekos_lakehouse_lake_client::key::key_rules;
+use ekos_migrate_validate::dialect::{Dialect, bucket_checksum_query, bucket_expr};
 use ekos_migrate_validate::{EngineReader, ReadError};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -64,24 +66,6 @@ pub struct Check {
     pub detected_at: String,
 }
 
-/// The key columns with their compare rules, or why the key cannot be compared.
-fn key_rules(t: &TablePlan) -> anyhow::Result<Vec<(String, ColumnRule)>> {
-    t.primary_key
-        .iter()
-        .map(|k| {
-            let m = t
-                .columns
-                .iter()
-                .find(|m| &m.column == k)
-                .ok_or_else(|| anyhow::anyhow!("key column {k} is not landed"))?;
-            let c = m.compare.ok_or_else(|| {
-                anyhow::anyhow!("key column {k} ({}) has no canonical form", m.pg_type)
-            })?;
-            Ok((k.clone(), rule(c)))
-        })
-        .collect()
-}
-
 fn buckets_of(r: &dyn EngineReader, sql: &str) -> Result<BTreeMap<u32, (u64, String)>, ReadError> {
     let mut out = BTreeMap::new();
     for row in r.query(sql)? {
@@ -131,9 +115,14 @@ pub fn find(
 ) -> anyhow::Result<Found> {
     let key = key_rules(t)?;
     let src = source.dialect();
-    let (src_pk, tgt_pk) = (key_expr(src, &key), key_expr(Dialect::Trino, &key));
-    let src_table = format!("{}.{}", ident(&t.schema), ident(&t.table));
-    let tgt_table = format!("({}) AS t", render::current_sql(t, s));
+    let tgt = bronze.dialect();
+    let (src_pk, tgt_pk) = (key_expr(src, &key), key_expr(tgt, &key));
+    let quote = |n: &str| match src {
+        Dialect::Registered(c) => c.quote_ident(n),
+        _ => ident(n),
+    };
+    let src_table = format!("{}.{}", quote(&t.schema), quote(&t.table));
+    let tgt_table = current(t, s, tgt)?;
     let s_b = buckets_of(
         source,
         &bucket_checksum_query(
@@ -147,7 +136,7 @@ pub fn find(
     let t_b = buckets_of(
         bronze,
         &bucket_checksum_query(
-            Dialect::Trino,
+            tgt,
             &tgt_table,
             &tgt_pk,
             std::slice::from_ref(&tgt_pk),
@@ -168,13 +157,7 @@ pub fn find(
         return Ok(found);
     }
     let src_keys = keys_in(source, src, &src_table, &src_pk, &found.differing)?;
-    let tgt_keys = keys_in(
-        bronze,
-        Dialect::Trino,
-        &tgt_table,
-        &tgt_pk,
-        &found.differing,
-    )?;
+    let tgt_keys = keys_in(bronze, tgt, &tgt_table, &tgt_pk, &found.differing)?;
     found.source_keys_read = src_keys.len();
     found.bronze_keys_read = tgt_keys.len();
     found.deleted = tgt_keys.difference(&src_keys).cloned().collect();
@@ -198,6 +181,30 @@ pub fn guard(deleted: usize, bronze_keys: u64, percent: u32, rows: u64) -> Optio
         ));
     }
     None
+}
+
+/// How deletes of `t` are looked for, or why they are not (EKOS RFC 0308 §6). A table whose key-set diff the
+/// Trino profile runs as `deletes.sql` has no plan of its own; on the native engine it takes the bucketed
+/// diff on every run, and so the guard.
+pub fn plan_for(t: &TablePlan, native: bool) -> Option<DeletePlan> {
+    if let Some(d) = &t.decision.deletes {
+        return Some(d.clone());
+    }
+    let keyset = matches!(
+        t.decision.mode,
+        LoadMode::Incremental {
+            keyset_deletes: true,
+            ..
+        }
+    );
+    (native && keyset).then(|| DeletePlan {
+        method: BUCKETED_KEY_DIFF.into(),
+        cadence: Cadence::Run,
+        kind: "delete".into(),
+        purge_policy: None,
+        contradicts_code: false,
+        classes: vec![],
+    })
 }
 
 /// The tombstone statements for `deleted` keys, matched on bronze's canonical key expression.
@@ -356,6 +363,48 @@ mod tests {
             !read.iter().any(|q| q.contains("IN (7)")),
             "an agreeing bucket was read: {read:?}"
         );
+    }
+
+    /// The same diff on the native engine: its dialect, and names in lower case.
+    #[test]
+    fn bronze_is_asked_in_its_engines_sql() {
+        let (t, s) = plan_of();
+        let src = Fake {
+            dialect: Dialect::Oracle,
+            answers: vec![("AS row_count", rows(&[&["1", "1", "10"]]))],
+            seen: Default::default(),
+        };
+        let tgt = Fake {
+            dialect: ekos_lakehouse_lake_client::canon::dialect(),
+            answers: vec![
+                ("AS row_count", rows(&[&["1", "2", "17"]])),
+                (" IN (", rows(&[&["10"], &["13"]])),
+            ],
+            seen: Default::default(),
+        };
+        let f = find(&t, &s, &src, &tgt).unwrap();
+        assert_eq!(f.deleted, ["10", "13"]);
+        let asked = tgt.seen.borrow().join("\n");
+        assert!(
+            asked.contains("ekos_prefix60(") && asked.contains("\"c_order_id\""),
+            "{asked}"
+        );
+        assert!(
+            !asked.contains("C_ORDER") && !asked.contains("from_base"),
+            "{asked}"
+        );
+    }
+
+    #[test]
+    fn a_key_set_table_has_a_plan_on_the_native_engine_only() {
+        let (mut t, _) = plan_of();
+        assert_eq!(plan_for(&t, true), None);
+        t.decision.mode = LoadMode::Incremental {
+            watermark: "UPDATED".into(),
+            keyset_deletes: true,
+        };
+        assert_eq!(plan_for(&t, false), None);
+        assert_eq!(plan_for(&t, true).unwrap().cadence, Cadence::Run);
     }
 
     #[test]

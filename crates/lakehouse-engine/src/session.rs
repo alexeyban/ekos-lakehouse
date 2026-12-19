@@ -5,7 +5,11 @@ use crate::config::LakeConfig;
 use crate::functions;
 use anyhow::{Context, Result};
 use async_trait::async_trait;
-use datafusion::catalog::{CatalogProvider, SchemaProvider, TableProvider};
+use datafusion::arrow::array::RecordBatch;
+use datafusion::catalog::{
+    CatalogProvider, MemTable, MemoryCatalogProvider, MemorySchemaProvider, SchemaProvider,
+    TableProvider,
+};
 use datafusion::error::{DataFusionError, Result as DFResult};
 use datafusion::execution::disk_manager::{DiskManagerBuilder, DiskManagerMode};
 use datafusion::execution::runtime_env::RuntimeEnvBuilder;
@@ -54,15 +58,31 @@ impl Engine {
         Ok(Engine { catalog, ctx })
     }
 
+    /// [`Engine::query`] with `rows` under the name `given`, which no table of the catalog has.
+    pub async fn query_with(&self, sql: &str, rows: RecordBatch) -> Result<DataFrame> {
+        // A session of its own: two runs at once must not see each other's rows.
+        let ctx = SessionContext::new_with_state(self.ctx.state());
+        let given = MemTable::try_new(rows.schema(), vec![vec![rows]])?;
+        let schema = Arc::new(MemorySchemaProvider::new());
+        schema.register_table("given".into(), Arc::new(given))?;
+        let catalog = MemoryCatalogProvider::new();
+        catalog.register_schema("ekos", schema)?;
+        ctx.register_catalog("ekos_given", Arc::new(catalog));
+        Ok(ctx.sql_with_options(sql, queries_only()).await?)
+    }
+
     /// Plan one query. Anything that could change a table, a file or a setting is refused on its plan:
     /// DDL, DML, `COPY … TO` (which writes any path the process can), `SET`.
     pub async fn query(&self, sql: &str) -> Result<DataFrame> {
-        let only_queries = SQLOptions::new()
-            .with_allow_ddl(false)
-            .with_allow_dml(false)
-            .with_allow_statements(false);
-        Ok(self.ctx.sql_with_options(sql, only_queries).await?)
+        Ok(self.ctx.sql_with_options(sql, queries_only()).await?)
     }
+}
+
+fn queries_only() -> SQLOptions {
+    SQLOptions::new()
+        .with_allow_ddl(false)
+        .with_allow_dml(false)
+        .with_allow_statements(false)
 }
 
 /// The columns a query gives, as it will give them. A `DataFrame`'s own schema is the one before types are

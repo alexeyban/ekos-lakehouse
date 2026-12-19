@@ -77,9 +77,10 @@ impl RowSink for Batches {
             .collect();
         let b = cdc_arrow::arrow::batch(&self.schema, &cells, NOTHING)?;
         // Closed when the writer failed: the read stops too.
-        self.to
-            .blocking_send(Ok(Sent::Rows(b)))
-            .map_err(|_| anyhow::anyhow!("the load stopped"))
+        // PostgreSQL's and SQL Server's readers call this from a runtime of their own, where tokio's
+        // blocking send panics. `unconstrained`: inside one task its budget would never be renewed.
+        let sent = tokio::task::unconstrained(self.to.send(Ok(Sent::Rows(b))));
+        futures::executor::block_on(sent).map_err(|_| anyhow::anyhow!("the load stopped"))
     }
 }
 

@@ -9,6 +9,7 @@
 //! A read that fails commits nothing.
 
 mod source;
+pub mod tombstone;
 pub mod watermark;
 
 pub use source::{Cdc, TableSource};
@@ -76,7 +77,7 @@ fn columns(t: &TablePlan) -> Result<Vec<(String, Type)>> {
     Ok(out)
 }
 
-fn now_micros() -> i64 {
+pub(crate) fn now_micros() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_micros() as i64)
