@@ -9,7 +9,7 @@
 
 use crate::source::Source;
 use ekos_lakehouse_bronze::{
-    ForeignKey, SourceColumn, SourceEngine, SourceTable, TypeKind, UpdateTrigger,
+    ForeignKey, SourceColumn, SourceEngine, SourceTable, TypeKind, UpdateTrigger, exposed,
 };
 use ekos_lakehouse_trino::TrinoReader;
 use ekos_migrate_validate::EngineReader;
@@ -22,6 +22,7 @@ pub const ON_UPDATE: &str = "ON UPDATE CURRENT_TIMESTAMP";
 
 pub struct MySql {
     reader: MySqlReader,
+    mariadb: bool,
 }
 
 /// `name` as a MySQL string literal (no backslash escapes needed: a name holds none we accept).
@@ -45,7 +46,10 @@ impl MySql {
         let conn = MySqlConnection::parse(&db.connect, &db.user, &db.password_env)
             .map_err(|e| anyhow::anyhow!("{}: {e}", db.name))?;
         let reader = MySqlReader::connect(&conn).map_err(|e| anyhow::anyhow!("{e}"))?;
-        Ok(Self { reader })
+        let version = reader.query("SELECT VERSION()");
+        let version = version.map_err(|e| anyhow::anyhow!("{e}"))?;
+        let mariadb = version.iter().flatten().any(|v| v.contains("MariaDB"));
+        Ok(Self { reader, mariadb })
     }
 
     fn rows(&self, sql: &str) -> anyhow::Result<Vec<Vec<String>>> {
@@ -143,10 +147,10 @@ impl MySql {
             };
             t.columns.push(SourceColumn {
                 name: r[2].clone(),
+                trino_type: Some(exposed::mysql(&column_type, &labels, self.mariadb)),
                 pg_type: column_type,
                 kind: TypeKind::Base,
                 not_null: r[5] == "NO",
-                trino_type: None,
                 numeric_used: None,
                 comment: (!r[7].is_empty())
                     .then(|| ekos_common::redaction::redact(&r[7], redaction)),
@@ -210,32 +214,17 @@ impl Source for MySql {
         _max_measured_rows: i64,
     ) -> anyhow::Result<Vec<SourceTable>> {
         let mut tables = self.read_databases(schemas, redaction)?;
-        // What the connector exposes. Trino folds names to lower case.
-        let list = schemas
-            .iter()
-            .map(|s| format!("'{}'", s.to_lowercase().replace('\'', "''")))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let rows = trino
-            .read(&format!(
-                "SELECT table_schema, table_name, column_name, data_type \
-                 FROM \"{}\".information_schema.columns WHERE table_schema IN ({list})",
-                trino_catalog.replace('"', "\"\"")
-            ))
-            .map_err(|e| anyhow::anyhow!("reading the connector's columns: {e}"))?;
-        let exposed: BTreeMap<(String, String, String), String> = rows
-            .into_iter()
-            .map(|r| ((r[0].clone(), r[1].clone(), r[2].clone()), r[3].clone()))
-            .collect();
-        for t in &mut tables {
-            let (schema, table) = (t.schema.to_lowercase(), t.name.to_lowercase());
-            for c in &mut t.columns {
-                c.trino_type = exposed
-                    .get(&(schema.clone(), table.clone(), c.name.to_lowercase()))
-                    .cloned();
-            }
-        }
+        crate::source::ask_connector(&mut tables, trino, trino_catalog, schemas, true)?;
         Ok(tables)
+    }
+
+    fn read_catalog(
+        &self,
+        schemas: &[String],
+        redaction: &ekos_common::redaction::RedactionConfig,
+        _max_measured_rows: i64,
+    ) -> anyhow::Result<Vec<SourceTable>> {
+        self.read_databases(schemas, redaction)
     }
 
     fn reader(&self) -> &dyn EngineReader {

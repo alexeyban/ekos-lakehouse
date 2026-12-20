@@ -5,7 +5,8 @@
 //! (RFC 0156's independent-oracle rule). An incremental table is compared through its current
 //! state: the latest version of each key, tombstones removed.
 
-use ekos_lakehouse_bronze::plan::{PlanSettings, TablePlan};
+use ekos_kir::source_capabilities::SourceCapabilities;
+use ekos_lakehouse_bronze::plan::{Plan, PlanSettings, TablePlan};
 use ekos_lakehouse_bronze::render;
 use ekos_lakehouse_bronze::typemap::ident;
 use ekos_migrate_validate::dialect::{
@@ -47,19 +48,103 @@ pub struct Reconciliation {
 
 pub(crate) use ekos_lakehouse_lake_client::key::{key_expr, rule};
 
+/// Source and bronze, connected, and whether the source's dialect may be trusted.
+pub struct Comparison<'a> {
+    pub source: Box<dyn crate::source::Source>,
+    pub bronze: Box<dyn EngineReader>,
+    settings: &'a crate::settings::Settings,
+    plan: &'a Plan,
+    pub trust: SourceCapabilities,
+}
+
+impl<'a> Comparison<'a> {
+    pub fn open(
+        settings: &'a crate::settings::Settings,
+        plan: &'a Plan,
+        run: &str,
+    ) -> anyhow::Result<Self> {
+        let source = crate::plan_cmd::connect_source(settings, &format!("lakehouse-{run}"))?;
+        // RFC 0255 §3.5: a dialect that has not passed the conformance kit on this source proves
+        // nothing by agreeing; its tables are never healthy.
+        let provider = settings.engines.get(&plan.settings.source_engine)?;
+        let report = crate::capabilities::conformance(provider.as_ref(), source.as_ref());
+        let trust = crate::capabilities::record(provider.as_ref(), settings, &[], report.as_ref());
+        Ok(Self {
+            source,
+            bronze: settings.bronze_reader()?,
+            settings,
+            plan,
+            trust,
+        })
+    }
+
+    /// With the trust an earlier one has tried.
+    pub fn trusting(
+        settings: &'a crate::settings::Settings,
+        plan: &'a Plan,
+        run: &str,
+        trust: SourceCapabilities,
+    ) -> anyhow::Result<Self> {
+        Ok(Self {
+            source: crate::plan_cmd::connect_source(settings, &format!("lakehouse-{run}"))?,
+            bronze: settings.bronze_reader()?,
+            settings,
+            plan,
+            trust,
+        })
+    }
+
+    /// EKOS RFC 0303 §7: a CDC table is compared once bronze holds every transaction the source
+    /// committed before now. `wanted` are the tables to compare; all when empty.
+    pub fn wait_for_stream(
+        &self,
+        cdc_dir: &std::path::Path,
+        wanted: &[String],
+    ) -> anyhow::Result<()> {
+        let streamed = ekos_lakehouse_bronze::cdc::tables(self.plan);
+        let Some(c) = &self.plan.settings.cdc else {
+            return Ok(());
+        };
+        if !streamed
+            .iter()
+            .any(|t| wanted.is_empty() || wanted.contains(t))
+        {
+            return Ok(());
+        }
+        let target = crate::cdc::source_position(self.source.reader(), &streamed)?;
+        let timeout =
+            std::time::Duration::from_secs(self.settings.cdc.quiesce_timeout_secs.unwrap_or(120));
+        let got = crate::cdc::quiesce(cdc_dir, &c.source, target, timeout)?;
+        eprintln!("cdc: bronze holds the source up to position {got} (asked {target})");
+        Ok(())
+    }
+
+    /// One table, with the queries that say so.
+    pub fn compare(&self, t: &TablePlan) -> anyhow::Result<(Reconciliation, Vec<String>)> {
+        let (src, tgt) = (self.source.reader(), self.bronze.as_ref());
+        let mut r = reconcile(t, &self.plan.settings, src, tgt)?;
+        crate::capabilities::apply_trust(&mut r, &self.trust);
+        let q = evidence_queries(t, &self.plan.settings, src.dialect(), tgt.dialect())?;
+        Ok((r, q))
+    }
+}
+
 /// Bronze's current state as a relation in the target engine's SQL (EKOS RFC 0308 §3): the generated
 /// query as it is for Trino, through the native dialect for `ekos-lake`.
 pub(crate) fn current(t: &TablePlan, s: &PlanSettings, tgt: Dialect) -> Result<String, ReadError> {
-    let sql = render::current_sql(t, s);
-    let sql = if tgt == ekos_lakehouse_lake_client::canon::dialect() {
-        ekos_lakehouse_lake_sql::query(&sql).map_err(|e| ReadError::Query {
-            engine: tgt.name().into(),
-            message: e.to_string(),
-        })?
-    } else {
-        sql
-    };
+    let sql = in_dialect(&render::current_sql(t, s), tgt)?;
     Ok(format!("({sql}) AS t"))
+}
+
+/// A query written for Trino, in the SQL of the engine that is to run it.
+pub(crate) fn in_dialect(sql: &str, tgt: Dialect) -> Result<String, ReadError> {
+    if tgt != ekos_lakehouse_lake_client::canon::dialect() {
+        return Ok(sql.to_string());
+    }
+    ekos_lakehouse_lake_sql::query(sql).map_err(|e| ReadError::Query {
+        engine: tgt.name().into(),
+        message: e.to_string(),
+    })
 }
 
 /// A name as the source's dialect quotes it: a registered dialect its own way (MySQL backticks,
@@ -165,6 +250,27 @@ pub fn reconcile(
                 },
             }
         };
+    if names.is_empty() {
+        // Floats only, say: the tiers on values would have no column to ask for.
+        let tiers = vec![as_result(
+            "V1",
+            run_v1(&unit, source, target).map(|o| o.divergences),
+        )];
+        let verdict = if tiers[0].divergences.is_empty() {
+            Verdict::Unverified
+        } else {
+            Verdict::Diverged
+        };
+        return Ok(Reconciliation {
+            table: unit.unit,
+            tiers,
+            not_compared,
+            control_fired: None,
+            control_detail: "only the rows were counted: no column has a type that is compared"
+                .into(),
+            verdict,
+        });
+    }
     let tiers = vec![
         as_result("V1", run_v1(&unit, source, target).map(|o| o.divergences)),
         as_result(

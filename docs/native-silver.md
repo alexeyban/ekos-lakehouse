@@ -22,7 +22,7 @@ ekos-lake maintain --table 'silver_*'                     # few files, few snaps
 `target/manifest.json` and `target/run_results.json` have dbt's fields, ids and edges: `lakehouse status`, the generated
 documentation and EKOS read them. The compiled SQL is not in them: it holds the masking key.
 
-The generated Dagster code does not call it yet.
+`lakehouse build` runs it and records each model; the generated Dagster code calls that. See [native-engine.md](native-engine.md).
 
 ## What it builds
 

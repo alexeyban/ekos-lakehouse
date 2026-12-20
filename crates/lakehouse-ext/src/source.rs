@@ -2,7 +2,9 @@
 //! EKOS's read-only session (RFC 0157 for PostgreSQL, RFC 0211 for Oracle), and the Trino
 //! connector's column list for the same tables. RFC 0216: each engine is a [`Source`].
 
-use ekos_lakehouse_bronze::{SourceColumn, SourceEngine, SourceTable, TypeKind, UpdateTrigger};
+use ekos_lakehouse_bronze::{
+    SourceColumn, SourceEngine, SourceTable, TypeKind, UpdateTrigger, exposed,
+};
 use ekos_lakehouse_trino::TrinoReader;
 use ekos_migrate_validate::EngineReader;
 use ekos_pg_live::catalog::CatalogSource;
@@ -23,6 +25,20 @@ pub trait Source {
         redaction: &ekos_common::redaction::RedactionConfig,
         max_measured_rows: i64,
     ) -> anyhow::Result<Vec<SourceTable>>;
+
+    /// [`Source::read_tables`] without Trino (EKOS RFC 0308, P4.18): each column's connector type by
+    /// [`exposed`]'s rules, so a project on the native engine gets the plan Trino's profile makes.
+    fn read_catalog(
+        &self,
+        _schemas: &[String],
+        _redaction: &ekos_common::redaction::RedactionConfig,
+        _max_measured_rows: i64,
+    ) -> anyhow::Result<Vec<SourceTable>> {
+        anyhow::bail!(
+            "a {} source cannot be planned without Trino: its provider has no `read_catalog`",
+            self.engine()
+        )
+    }
 
     /// The source side of a reconciliation (RFC 0156): read-only, in the engine's dialect.
     fn reader(&self) -> &dyn EngineReader;
@@ -65,14 +81,18 @@ impl Source for Postgres {
         redaction: &ekos_common::redaction::RedactionConfig,
         max_measured_rows: i64,
     ) -> anyhow::Result<Vec<SourceTable>> {
-        read(
-            &self.0,
-            trino,
-            trino_catalog,
-            schemas,
-            redaction,
-            max_measured_rows,
-        )
+        let mut tables = read(&self.0, schemas, redaction, max_measured_rows)?;
+        ask_connector(&mut tables, trino, trino_catalog, schemas, false)?;
+        Ok(tables)
+    }
+
+    fn read_catalog(
+        &self,
+        schemas: &[String],
+        redaction: &ekos_common::redaction::RedactionConfig,
+        max_measured_rows: i64,
+    ) -> anyhow::Result<Vec<SourceTable>> {
+        read(&self.0, schemas, redaction, max_measured_rows)
     }
 
     fn reader(&self) -> &dyn EngineReader {
@@ -112,12 +132,48 @@ fn in_list(schemas: &[String]) -> String {
         .join(", ")
 }
 
-/// Base tables and partitioned parents of `schemas`, with columns, keys, update triggers and the
-/// connector's view of each column.
-pub fn read(
-    pg: &dyn CatalogSource,
+/// Each column's type as the connector of `trino_catalog` gives it; `None` for a column it hides. With
+/// `folded`, Trino's names are the source's in lower case (every engine but PostgreSQL).
+pub(crate) fn ask_connector(
+    tables: &mut [SourceTable],
     trino: &TrinoReader,
     trino_catalog: &str,
+    schemas: &[String],
+    folded: bool,
+) -> anyhow::Result<()> {
+    let name = |s: &str| {
+        if folded {
+            s.to_lowercase()
+        } else {
+            s.to_string()
+        }
+    };
+    let schemas: Vec<String> = schemas.iter().map(|s| name(s)).collect();
+    let exposed: BTreeMap<(String, String, String), String> = trino
+        .read(&format!(
+            "SELECT table_schema, table_name, column_name, data_type \
+             FROM \"{}\".information_schema.columns WHERE table_schema IN ({})",
+            trino_catalog.replace('"', "\"\""),
+            in_list(&schemas)
+        ))
+        .map_err(|e| anyhow::anyhow!("reading the connector's columns: {e}"))?
+        .into_iter()
+        .map(|r| ((r[0].clone(), r[1].clone(), r[2].clone()), r[3].clone()))
+        .collect();
+    for t in tables {
+        let (schema, table) = (name(&t.schema), name(&t.name));
+        for c in &mut t.columns {
+            c.trino_type = exposed
+                .get(&(schema.clone(), table.clone(), name(&c.name)))
+                .cloned();
+        }
+    }
+    Ok(())
+}
+
+/// Base tables and partitioned parents of `schemas`, with columns, keys and update triggers.
+pub fn read(
+    pg: &dyn CatalogSource,
     schemas: &[String],
     redaction: &ekos_common::redaction::RedactionConfig,
     max_measured_rows: i64,
@@ -157,7 +213,7 @@ pub fn read(
                 a.attnotnull, COALESCE(col_description(c.oid, a.attnum), ''), \
                 CASE WHEN t.typtype = 'e' THEN (SELECT string_agg(e.enumlabel, chr(31) ORDER BY e.enumsortorder) \
                      FROM pg_enum e WHERE e.enumtypid = t.oid) END, \
-                a.attnum, a.atthasdef \
+                a.attnum, a.atthasdef, a.attndims \
          FROM pg_attribute a \
          JOIN pg_class c ON c.oid = a.attrelid \
          JOIN pg_namespace n ON n.oid = c.relnamespace \
@@ -176,12 +232,13 @@ pub fn read(
             _ => TypeKind::Other,
         };
         if let Some(t) = tables.get_mut(&(r[0].clone(), r[1].clone())) {
+            let dims = r[13].parse().unwrap_or(1);
             t.columns.push(SourceColumn {
                 name: r[2].clone(),
                 pg_type: r[3].clone(),
+                trino_type: Some(exposed::postgres(&r[3], &kind, dims)),
                 kind,
                 not_null: r[8] == "t",
-                trino_type: None,
                 numeric_used: None,
                 comment: (!r[9].is_empty()).then(|| redact(&r[9])),
                 enum_labels: if r[10].is_empty() {
@@ -267,26 +324,6 @@ pub fn read(
         }
     }
 
-    // What the connector exposes.
-    let rows = trino
-        .read(&format!(
-            "SELECT table_schema, table_name, column_name, data_type \
-             FROM \"{}\".information_schema.columns WHERE table_schema IN ({list})",
-            trino_catalog.replace('"', "\"\"")
-        ))
-        .map_err(|e| anyhow::anyhow!("reading the connector's columns: {e}"))?;
-    let mut exposed: BTreeMap<(String, String, String), String> = BTreeMap::new();
-    for r in rows {
-        exposed.insert((r[0].clone(), r[1].clone(), r[2].clone()), r[3].clone());
-    }
-    for t in tables.values_mut() {
-        for c in &mut t.columns {
-            c.trino_type = exposed
-                .get(&(t.schema.clone(), t.name.clone(), c.name.clone()))
-                .cloned();
-        }
-    }
-
     // Unconstrained numerics: measure the precision and scale used (RFC 0192 §2). Timestamps
     // and dates: count ±infinity, which the connector misreads (RFC 0193 finding, LedgerSMB).
     // Full scans, so only for tables small enough to be loaded in full anyway; the per-run
@@ -297,7 +334,10 @@ pub fn read(
             if c.pg_type == "numeric" {
                 c.numeric_used = measure_numeric(pg, &qualified, &c.name)?;
             }
-            if (c.pg_type.starts_with("timestamp") || c.pg_type == "date")
+            let moment = c.pg_type.starts_with("timestamp") || c.pg_type == "date";
+            // `timestamp with time zone[]` starts the same, and has no infinity of its own.
+            if moment
+                && !matches!(c.kind, TypeKind::Array { .. })
                 && t.row_estimate <= max_measured_rows
             {
                 let col = ident(&c.name);

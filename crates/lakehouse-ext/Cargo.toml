@@ -60,9 +60,9 @@ sha2.workspace = true
 sqlparser = { workspace = true, features = ["visitor"] }
 tokio.workspace = true
 uuid.workspace = true
+tempfile = "3"
 
 [dev-dependencies]
 chrono = "0.4"
-tempfile = "3"
 toml.workspace = true
 postgres = "0.19"

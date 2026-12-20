@@ -210,7 +210,10 @@ fn a_duckdb_mart_builds_reconciles_and_publishes() {
         duckdb: DuckDbRunner {
             python: python.clone(),
         },
-        trino: trino(),
+        settings: ekos_lakehouse_ext::settings::Settings {
+            trino_url: Some(trino().base_url),
+            ..Default::default()
+        },
         plan: p.clone(),
         marts: vec![MartToCheck {
             spec: spec.clone(),

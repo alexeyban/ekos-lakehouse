@@ -9,7 +9,9 @@
 
 use crate::source::Source;
 use ekos_lakehouse_bronze::typemap_sqlserver::{SEVENTH_DIGIT_UNUSED, SEVENTH_DIGIT_USED};
-use ekos_lakehouse_bronze::{ForeignKey, SourceColumn, SourceEngine, SourceTable, TypeKind};
+use ekos_lakehouse_bronze::{
+    ForeignKey, SourceColumn, SourceEngine, SourceTable, TypeKind, exposed,
+};
 use ekos_lakehouse_trino::TrinoReader;
 use ekos_migrate_validate::{EngineReader, ReadError};
 use ekos_plugin_sqlserver::SqlServerConnection;
@@ -127,12 +129,13 @@ impl SqlServer {
                 continue;
             };
             let n = |i: usize| r[i].trim().parse::<i64>().unwrap_or(0);
+            let data_type = render_type(&r[4], n(5), n(6), n(7));
             t.columns.push(SourceColumn {
                 name: r[2].clone(),
-                pg_type: render_type(&r[4], n(5), n(6), n(7)),
+                trino_type: Some(exposed::sqlserver(&data_type)),
+                pg_type: data_type,
                 kind: TypeKind::Base,
                 not_null: r[8] == "false" || r[8] == "0",
-                trino_type: None,
                 numeric_used: None,
                 comment: None,
                 enum_labels: vec![],
@@ -281,32 +284,17 @@ impl Source for SqlServer {
         max_measured_rows: i64,
     ) -> anyhow::Result<Vec<SourceTable>> {
         let mut tables = self.read_schemas(schemas, redaction, max_measured_rows)?;
-        // What the connector exposes. Trino folds names to lower case.
-        let list = schemas
-            .iter()
-            .map(|s| format!("'{}'", s.to_lowercase().replace('\'', "''")))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let rows = trino
-            .read(&format!(
-                "SELECT table_schema, table_name, column_name, data_type \
-                 FROM \"{}\".information_schema.columns WHERE table_schema IN ({list})",
-                trino_catalog.replace('"', "\"\"")
-            ))
-            .map_err(|e| anyhow::anyhow!("reading the connector's columns: {e}"))?;
-        let exposed: BTreeMap<(String, String, String), String> = rows
-            .into_iter()
-            .map(|r| ((r[0].clone(), r[1].clone(), r[2].clone()), r[3].clone()))
-            .collect();
-        for t in &mut tables {
-            let (schema, table) = (t.schema.to_lowercase(), t.name.to_lowercase());
-            for c in &mut t.columns {
-                c.trino_type = exposed
-                    .get(&(schema.clone(), table.clone(), c.name.to_lowercase()))
-                    .cloned();
-            }
-        }
+        crate::source::ask_connector(&mut tables, trino, trino_catalog, schemas, true)?;
         Ok(tables)
+    }
+
+    fn read_catalog(
+        &self,
+        schemas: &[String],
+        redaction: &ekos_common::redaction::RedactionConfig,
+        max_measured_rows: i64,
+    ) -> anyhow::Result<Vec<SourceTable>> {
+        self.read_schemas(schemas, redaction, max_measured_rows)
     }
 
     fn reader(&self) -> &dyn EngineReader {

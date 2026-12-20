@@ -47,6 +47,10 @@ enum Command {
         /// `SCHEMA.TABLE`; may be given again. Every table of the plan when absent.
         #[arg(long = "table")]
         tables: Vec<String>,
+        /// `SCHEMA.TABLE` to read whole and write anew, its earlier snapshots kept: an incremental table
+        /// whose old rows are no longer right. May be given again.
+        #[arg(long = "whole")]
+        whole: Vec<String>,
         /// Marks every row written by this run.
         #[arg(long)]
         run_id: String,
@@ -96,6 +100,14 @@ enum Command {
         /// A line for every model and test.
         #[arg(long)]
         verbose: bool,
+        /// Where `manifest.json` and `run_results.json` go; the project's `target/` when absent.
+        #[arg(long)]
+        target: Option<PathBuf>,
+    },
+    /// The models and snapshots of a dbt project, with what they read: one JSON array. Builds nothing.
+    Parse {
+        #[arg(long, default_value = "dbt")]
+        project: PathBuf,
     },
     /// Write a dbt project made for Trino as one for this engine. A file with something that has no rule is
     /// named and left out. Exit 1 when there is one.
@@ -218,6 +230,7 @@ struct LoadArgs {
     plan: PathBuf,
     source: PathBuf,
     tables: Vec<String>,
+    whole: Vec<String>,
     run: Run,
     jobs: usize,
 }
@@ -286,6 +299,7 @@ async fn build_project(
     vars: &str,
     o: ekos_lakehouse_lake_run::Options,
     verbose: bool,
+    target: Option<PathBuf>,
 ) -> Result<()> {
     use ekos_lakehouse_lake_run::{Project, Status, build, write};
     let vars = serde_json::from_str(vars).context("--vars is one JSON object")?;
@@ -304,7 +318,8 @@ async fn build_project(
         }
     })
     .await?;
-    let dir = write(&p, &r)?;
+    let dir = target.unwrap_or_else(|| p.root.join("target"));
+    write(&p, &r, &dir)?;
     let n = |s| r.count(s);
     println!(
         "{}",
@@ -444,9 +459,9 @@ async fn mark(engine: &Engine, plan: Plan, table: &str, op: &str, run_id: String
 async fn load_all(engine: Arc<Engine>, a: LoadArgs) -> Result<()> {
     let plan = read_plan(&a.plan)?;
     let name = |t: &TablePlan| format!("{}.{}", t.schema, t.table);
-    if let Some(t) = a
-        .tables
-        .iter()
+    let asked = a.tables.iter().chain(&a.whole);
+    if let Some(t) = asked
+        .into_iter()
         .find(|w| !plan.tables.iter().any(|t| name(t) == **w))
     {
         bail!("the plan has no table {t}");
@@ -460,9 +475,10 @@ async fn load_all(engine: Arc<Engine>, a: LoadArgs) -> Result<()> {
         }
         let (engine, source) = (engine.clone(), source.clone());
         let (run, free) = (a.run.clone(), free.clone());
+        let whole = a.whole.contains(&name(&t));
         runs.spawn(async move {
             let _turn = free.acquire_owned().await;
-            let r = load(&engine, source, &t, &run).await;
+            let r = load(&engine, source, &t, &run, whole).await;
             (t, r)
         });
     }
@@ -508,6 +524,12 @@ async fn run() -> Result<()> {
     if let Command::Translate { project, to } = &cli.command {
         return translate(project, to);
     }
+    if let Command::Parse { project } = &cli.command {
+        let p = ekos_lakehouse_lake_run::Project::read(project, Default::default())?;
+        let nodes = ekos_lakehouse_lake_run::nodes(&p);
+        println!("{}", serde_json::to_string(&nodes)?);
+        return Ok(());
+    }
     let config = LakeConfig::read(&cli.config)?;
     if matches!(cli.command, Command::Serve) {
         return ekos_lakehouse_lake_endpoint::serve(&config, |address, flight, tables| {
@@ -520,7 +542,7 @@ async fn run() -> Result<()> {
     }
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
-        Command::Serve | Command::Translate { .. } => Ok(()),
+        Command::Serve | Command::Translate { .. } | Command::Parse { .. } => Ok(()),
         Command::Maintain {
             tables,
             expire_days,
@@ -548,6 +570,7 @@ async fn run() -> Result<()> {
             threads,
             no_tests,
             verbose,
+            target,
         } => {
             let o = ekos_lakehouse_lake_run::Options {
                 select,
@@ -555,7 +578,7 @@ async fn run() -> Result<()> {
                 threads: threads.into(),
                 tests: !no_tests,
             };
-            build_project(engine, &project, &vars, o, verbose).await
+            build_project(engine, &project, &vars, o, verbose, target).await
         }
         Command::Session => session(&engine).await,
         Command::Tombstone {
@@ -568,6 +591,7 @@ async fn run() -> Result<()> {
             plan,
             source,
             tables,
+            whole,
             run_id,
             lsn,
             jobs,
@@ -576,6 +600,7 @@ async fn run() -> Result<()> {
                 plan,
                 source,
                 tables,
+                whole,
                 run: Run { id: run_id, lsn },
                 jobs: jobs.into(),
             };

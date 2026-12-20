@@ -10,7 +10,7 @@ use crate::source::{Source, assigned_new_columns};
 use ekos_lakehouse_bronze::typemap_oracle::NO_VALUES_SCALE;
 use ekos_lakehouse_bronze::{
     ColumnCheck, ForeignKey, SourceColumn, SourceEngine, SourceTable, TypeKind, UpdateTrigger,
-    ValueList,
+    ValueList, exposed,
 };
 use ekos_lakehouse_trino::TrinoReader;
 use ekos_migrate_validate::{Dialect, EngineReader, ReadError};
@@ -129,10 +129,10 @@ impl Oracle {
             );
             t.columns.push(SourceColumn {
                 name: r[1].clone(),
+                trino_type: Some(exposed::oracle(&data_type)),
                 pg_type: data_type,
                 kind: TypeKind::Base,
                 not_null: r[9] == "N",
-                trino_type: None,
                 numeric_used: None,
                 comment: None,
                 enum_labels: vec![],
@@ -323,6 +323,17 @@ impl Source for Oracle {
         redaction: &ekos_common::redaction::RedactionConfig,
         max_measured_rows: i64,
     ) -> anyhow::Result<Vec<SourceTable>> {
+        let mut tables = self.read_catalog(schemas, redaction, max_measured_rows)?;
+        crate::source::ask_connector(&mut tables, trino, trino_catalog, schemas, true)?;
+        Ok(tables)
+    }
+
+    fn read_catalog(
+        &self,
+        schemas: &[String],
+        redaction: &ekos_common::redaction::RedactionConfig,
+        max_measured_rows: i64,
+    ) -> anyhow::Result<Vec<SourceTable>> {
         // One snapshot for every catalog query: a table created between two of them cannot make
         // the lists disagree.
         self.source.begin_read_only()?;
@@ -332,34 +343,7 @@ impl Source for Oracle {
             .collect::<anyhow::Result<Vec<_>>>()
             .map(|v| v.into_iter().flatten().collect());
         self.source.end_transaction()?;
-        let mut tables = read?;
-
-        // What the connector exposes. Trino folds names to lower case; Oracle's are upper.
-        let list = schemas
-            .iter()
-            .map(|s| format!("'{}'", s.to_lowercase().replace('\'', "''")))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let rows = trino
-            .read(&format!(
-                "SELECT table_schema, table_name, column_name, data_type \
-                 FROM \"{}\".information_schema.columns WHERE table_schema IN ({list})",
-                trino_catalog.replace('"', "\"\"")
-            ))
-            .map_err(|e| anyhow::anyhow!("reading the connector's columns: {e}"))?;
-        let exposed: BTreeMap<(String, String, String), String> = rows
-            .into_iter()
-            .map(|r| ((r[0].clone(), r[1].clone(), r[2].clone()), r[3].clone()))
-            .collect();
-        for t in &mut tables {
-            let (schema, table) = (t.schema.to_lowercase(), t.name.to_lowercase());
-            for c in &mut t.columns {
-                c.trino_type = exposed
-                    .get(&(schema.clone(), table.clone(), c.name.to_lowercase()))
-                    .cloned();
-            }
-        }
-        Ok(tables)
+        read
     }
 
     fn reader(&self) -> &dyn EngineReader {

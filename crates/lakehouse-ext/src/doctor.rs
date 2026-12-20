@@ -62,6 +62,12 @@ pub async fn run(s: &Settings) -> Vec<Check> {
     let mut out = Vec::new();
 
     out.push(match &s.trino_url {
+        // A project on the native engine has none; one that still names it is asked as before.
+        None if s.native.enabled => Check::of(
+            "trino",
+            "none".into(),
+            Ok("not needed: the project runs on ekos-lake".into()),
+        ),
         None => Check::not_configured("trino", "trino-url"),
         Some(base) => {
             let url = format!("{}/v1/info", base.trim_end_matches('/'));
@@ -165,6 +171,11 @@ async fn tcp(addr: &str) -> Result<String, String> {
 /// Checks that need the source and the engine together (RFC 0196 §4): failures that would
 /// otherwise happen later and quietly. Blocking: the caller runs it off the async runtime.
 pub fn deep(s: &Settings, redaction: &ekos_common::redaction::RedactionConfig) -> Vec<Check> {
+    if s.native.enabled {
+        let mut out = native(s, redaction);
+        out.extend(gold_model(s));
+        return out;
+    }
     let mut out = vec![];
     if s.source_database.is_none() || s.trino_url.is_none() {
         out.push(Check::not_configured(
@@ -222,16 +233,7 @@ pub fn deep(s: &Settings, redaction: &ekos_common::redaction::RedactionConfig) -
                 out.push(engine_check(p.as_ref(), s, pg.as_ref(), tables));
             }
             let user = provider.map(|p| p.role(s)).unwrap_or_default();
-            out.push(match pg.writes_refused() {
-                Ok(true) => Check::of("role", user.clone(), Ok("the source refuses this role's writes".into())),
-                Ok(_) => Check {
-                    service: "role",
-                    target: (!user.is_empty()).then(|| user.clone()),
-                    status: Status::Warning,
-                    detail: "this role can write to the source: EKOS only reads, but a read-only role is the guarantee".into(),
-                },
-                Err(e) => Check::of("role", user.clone(), Err(e.to_string())),
-            });
+            out.push(role(user, pg.as_ref()));
             // The engine's own checks (RFC 0255 §3.3).
             if let Some(p) = provider {
                 out.extend(p.doctor(pg.as_ref(), s));
@@ -254,6 +256,13 @@ pub fn deep(s: &Settings, redaction: &ekos_common::redaction::RedactionConfig) -
         (Err(e), _) => out.push(Check::of("columns", "source".into(), Err(e.to_string()))),
         (_, Err(e)) => out.push(Check::of("columns", "trino".into(), Err(e.to_string()))),
     }
+    out.extend(gold_model(s));
+    out
+}
+
+/// The local model that drafts a mart's prose terms, when one is named.
+fn gold_model(s: &Settings) -> Vec<Check> {
+    let mut out = vec![];
     if let Some(model) = &s.gold_model {
         let url = format!(
             "{}/api/tags",
@@ -284,6 +293,63 @@ pub fn deep(s: &Settings, redaction: &ekos_common::redaction::RedactionConfig) -
         out.push(Check::of("gold-model", url, found));
     }
     out
+}
+
+/// [`deep`] for a project on the native engine (EKOS RFC 0308): the source read without a connector, and
+/// `ekos-lake` with its configuration, its catalog and its storage.
+fn native(s: &Settings, redaction: &ekos_common::redaction::RedactionConfig) -> Vec<Check> {
+    let mut out = vec![];
+    let lake = s
+        .bronze_reader()
+        .and_then(|r| Ok(r.query("SELECT 1")?))
+        .map(|_| "opens the lake's catalog".to_string());
+    let at = format!(
+        "{} --config {}",
+        s.native.program().display(),
+        s.native.config().display()
+    );
+    out.push(Check::of("ekos-lake", at, lake.map_err(|e| e.to_string())));
+    let name = s.source_database.clone().unwrap_or_else(|| "source".into());
+    let source = match crate::plan_cmd::connect_source(s, "lakehouse-doctor") {
+        Ok(c) => c,
+        Err(e) => {
+            out.push(Check::of("columns", name, Err(e.to_string())));
+            return out;
+        }
+    };
+    let Ok(provider) = s.engines.get(&s.engine()) else {
+        return out;
+    };
+    match source.read_catalog(&s.schemas(), redaction, 0) {
+        Ok(tables) => {
+            let n: usize = tables.iter().map(|t| t.columns.len()).sum();
+            let said = format!("{n} columns of {} tables", tables.len());
+            out.push(Check::of("columns", name, Ok(said)));
+            out.push(engine_check(provider.as_ref(), s, source.as_ref(), &tables));
+        }
+        Err(e) => out.push(Check::of("columns", name, Err(e.to_string()))),
+    }
+    out.push(role(provider.role(s), source.as_ref()));
+    out.extend(provider.doctor(source.as_ref(), s));
+    out
+}
+
+/// Whether the source refuses this role's writes.
+fn role(user: String, source: &dyn crate::source::Source) -> Check {
+    match source.writes_refused() {
+        Ok(true) => Check::of(
+            "role",
+            user,
+            Ok("the source refuses this role's writes".into()),
+        ),
+        Ok(_) => Check {
+            service: "role",
+            target: (!user.is_empty()).then_some(user),
+            status: Status::Warning,
+            detail: "this role can write to the source: EKOS only reads, but a read-only role is the guarantee".into(),
+        },
+        Err(e) => Check::of("role", user, Err(e.to_string())),
+    }
 }
 
 /// RFC 0255 §3.5: the engine's capabilities, checked against the catalog just read and a

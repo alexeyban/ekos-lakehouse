@@ -3,7 +3,8 @@
 //! source; the rows become Arrow batches and one Iceberg commit a table.
 //!
 //! - `full`: the table's rows replace bronze's, and its columns follow the plan, in one snapshot.
-//! - `incremental`: rows at or after the highest watermark already loaded are appended.
+//! - `incremental`: rows at or after the highest watermark already loaded are appended; with `whole`, every
+//!   row of the source replaces the table's in one snapshot.
 //! - `cdc`: nothing, ekos-cdc appends to the table itself (RFC 0303).
 //!
 //! A read that fails commits nothing.
@@ -22,7 +23,7 @@ use ekos_lakehouse_bronze::plan::{TablePlan, iceberg_name};
 use ekos_lakehouse_bronze::render::META_COLUMNS;
 use ekos_lakehouse_engine::schema::{self, Evolution, evolve, type_named};
 use ekos_lakehouse_engine::session::Engine;
-use ekos_lakehouse_engine::write::{append, replace_as};
+use ekos_lakehouse_engine::write::{append, replace, replace_as};
 use iceberg::TableIdent;
 use iceberg::spec::{Schema, Type};
 use serde::Serialize;
@@ -83,12 +84,14 @@ pub(crate) fn now_micros() -> i64 {
         .map_or(0, |d| d.as_micros() as i64)
 }
 
-/// Load one table of the plan.
+/// Load one table of the plan. `whole` reloads an incremental one; a full one always is, and a `cdc` one is
+/// ekos-cdc's to snapshot again.
 pub async fn load(
     engine: &Engine,
     source: Arc<dyn TableSource>,
     t: &TablePlan,
     run: &Run,
+    whole: bool,
 ) -> Result<Loaded> {
     let started = Instant::now();
     let id = target(t)?;
@@ -145,8 +148,8 @@ pub async fn load(
                 .with_context(|| format!("the plan has no column {watermark}, its watermark"))?;
             let held = watermark::held(engine, &id, watermark, &m.iceberg_type).await?;
             req.predicate = match held.from {
-                Some(v) => Some(source.at_or_after(watermark, &m.pg_type, v)?),
-                None => None,
+                Some(v) if !whole => Some(source.at_or_after(watermark, &m.pg_type, v)?),
+                _ => None,
             };
             out.from = req.predicate.clone();
             // Silver takes the latest version of a key by this time: it must move forward even when the
@@ -155,7 +158,13 @@ pub async fn load(
             let have = table.metadata().current_schema().as_ref().clone();
             let want = only(&have, &cols)?;
             let rows = source::stream(source, req, &want, Marks::new("upsert", at, run))?;
-            append_to(engine, &table, &have, rows).await?
+            let rows = padded(&have, rows)?;
+            if whole {
+                out.mode = "whole";
+                replace(catalog, &table, rows).await?
+            } else {
+                append(catalog, &table, rows).await?
+            }
         }
     };
     out.rows = written.rows;
@@ -177,13 +186,11 @@ fn only(have: &Schema, cols: &[(String, Type)]) -> Result<Schema> {
     Ok(Schema::builder().with_fields(fields).build()?)
 }
 
-/// Appends rows that may lack columns the table still has (the source dropped one): those are NULL.
-async fn append_to(
-    engine: &Engine,
-    table: &iceberg::table::Table,
+/// Rows that may lack columns the table still has (the source dropped one): those are NULL.
+fn padded(
     have: &Schema,
     rows: datafusion::physical_plan::SendableRecordBatchStream,
-) -> Result<ekos_lakehouse_engine::write::Written> {
+) -> Result<datafusion::physical_plan::SendableRecordBatchStream> {
     use datafusion::arrow::array::new_null_array;
     use futures::StreamExt;
     let all = Arc::new(iceberg::arrow::schema_to_arrow_schema(have)?);
@@ -199,9 +206,9 @@ async fn append_to(
             });
         Ok(RecordBatch::try_new(full.clone(), cols.collect())?)
     });
-    let rows =
-        Box::pin(datafusion::physical_plan::stream::RecordBatchStreamAdapter::new(all, rows));
-    append(engine.catalog.as_ref(), table, rows).await
+    Ok(Box::pin(
+        datafusion::physical_plan::stream::RecordBatchStreamAdapter::new(all, rows),
+    ))
 }
 
 /// The values of EKOS's own columns for one load.

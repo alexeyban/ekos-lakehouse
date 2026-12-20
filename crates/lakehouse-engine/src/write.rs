@@ -12,8 +12,8 @@ use datafusion::physical_plan::SendableRecordBatchStream;
 use futures::StreamExt;
 use iceberg::arrow::{RecordBatchPartitionSplitter, schema_to_arrow_schema};
 use iceberg::spec::{
-    DataContentType, DataFile, DataFileFormat, NestedField, Operation, PartitionKey, PrimitiveType,
-    Schema, Type,
+    DataContentType, DataFile, DataFileFormat, ListType, NestedField, Operation, PartitionKey,
+    PrimitiveType, Schema, Type,
 };
 use iceberg::table::Table;
 use iceberg::writer::base_writer::data_file_writer::DataFileWriterBuilder;
@@ -35,8 +35,8 @@ pub struct Written {
     pub snapshot_id: Option<i64>,
 }
 
-fn iceberg_type(t: &DataType) -> Result<PrimitiveType> {
-    Ok(match t {
+fn iceberg_type(t: &DataType) -> Result<Type> {
+    Ok(Type::Primitive(match t {
         DataType::Boolean => PrimitiveType::Boolean,
         DataType::Int8 | DataType::Int16 | DataType::Int32 => PrimitiveType::Int,
         DataType::Int64 => PrimitiveType::Long,
@@ -44,29 +44,32 @@ fn iceberg_type(t: &DataType) -> Result<PrimitiveType> {
         DataType::Float64 => PrimitiveType::Double,
         DataType::Utf8 | DataType::LargeUtf8 | DataType::Utf8View => PrimitiveType::String,
         DataType::Binary | DataType::LargeBinary | DataType::BinaryView => PrimitiveType::Binary,
+        // Bytes of a fixed length come from nowhere else: no source type is landed as them.
+        DataType::FixedSizeBinary(16) => PrimitiveType::Uuid,
         DataType::Date32 => PrimitiveType::Date,
+        DataType::Time64(_) => PrimitiveType::Time,
         DataType::Timestamp(_, None) => PrimitiveType::Timestamp,
         DataType::Timestamp(_, Some(_)) => PrimitiveType::Timestamptz,
         DataType::Decimal128(p, s) if *s >= 0 => PrimitiveType::Decimal {
             precision: u32::from(*p),
             scale: s.unsigned_abs().into(),
         },
+        DataType::List(e) | DataType::LargeList(e) => {
+            let e = NestedField::list_element(0, iceberg_type(e.data_type())?, false);
+            return Ok(Type::List(ListType::new(e.into())));
+        }
         o => bail!("no Iceberg type for {o}: cast the column"),
-    })
+    }))
 }
 
 /// The Iceberg schema of a query's columns: all optional, as `CREATE TABLE AS` makes them.
 pub fn schema_of(s: &SchemaRef) -> Result<Schema> {
-    let mut fields = vec![];
-    for (id, f) in (1..).zip(s.fields()) {
+    let mut columns = vec![];
+    for f in s.fields() {
         let t = iceberg_type(f.data_type()).with_context(|| format!("column {}", f.name()))?;
-        fields.push(Arc::new(NestedField::optional(
-            id,
-            f.name(),
-            Type::Primitive(t),
-        )));
+        columns.push((f.name().clone(), t));
     }
-    Ok(Schema::builder().with_fields(fields).build()?)
+    crate::schema::of(&columns)
 }
 
 pub(crate) fn compressed() -> WriterProperties {

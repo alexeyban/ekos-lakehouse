@@ -136,7 +136,7 @@ impl Lake {
             id: run.into(),
             lsn: "0/1".into(),
         };
-        let r = load(&self.engine, s.clone(), t, &run).await;
+        let r = load(&self.engine, s.clone(), t, &run, false).await;
         let asked = s.asked.lock().unwrap().clone();
         (r, asked)
     }
@@ -176,6 +176,42 @@ async fn a_full_load_replaces_the_rows_and_marks_them() {
     // An emptied source empties bronze.
     let r = l.load(orders(&[]), &t, "r3").await.0.unwrap();
     assert_eq!((r.rows, l.rows("id, note").await.len()), (0, 0));
+}
+
+/// A reload takes every row of the source, in one snapshot: no reader sees the table empty, and a row
+/// the source no longer has goes.
+#[tokio::test]
+async fn an_incremental_table_is_loaded_whole_on_request() {
+    let l = lake().await;
+    let t = plan(
+        incremental(),
+        &[("ID", "bigint"), ("NOTE", "varchar"), ("UPDATED", "bigint")],
+    );
+    let at = |rows: &[(i64, &str, i64)]| Fake {
+        columns: vec![("ID", int()), ("NOTE", txt()), ("UPDATED", int())],
+        rows: rows
+            .iter()
+            .map(|(i, n, u)| vec![json!(i), json!(n), json!(u)])
+            .collect(),
+        ..Default::default()
+    };
+    l.load(at(&[(1, "a", 5), (2, "b", 7)]), &t, "r1")
+        .await
+        .0
+        .unwrap();
+    let source = Arc::new(at(&[(2, "b!", 7), (3, "c", 1)]));
+    let run = Run {
+        id: "r2".into(),
+        lsn: String::new(),
+    };
+    let r = load(&l.engine, source.clone(), &t, &run, true).await;
+    let r = r.unwrap();
+    assert_eq!((r.mode, r.rows, r.from), ("whole", 2, None));
+    assert_eq!(source.asked.lock().unwrap()[0].predicate, None);
+    let got = l.rows("id, note, _ekos_op, _ekos_run_id").await;
+    assert_eq!(got, ["2|b!|upsert|r2", "3|c|upsert|r2"]);
+    let table = l.engine.catalog.load(&target(&t).unwrap()).await.unwrap();
+    assert_eq!(table.metadata().snapshots().len(), 2);
 }
 
 #[tokio::test]

@@ -106,6 +106,115 @@ fn keys_in(
     Ok(keys)
 }
 
+/// One table's check, and where it reads and writes.
+pub struct Run<'a> {
+    pub settings: &'a crate::settings::Settings,
+    pub plan: &'a ekos_lakehouse_bronze::plan::Plan,
+    /// The plan's file, for `ekos-lake`.
+    pub lock: &'a std::path::Path,
+    pub table: &'a TablePlan,
+    pub how: &'a DeletePlan,
+    pub source: &'a dyn EngineReader,
+    pub bronze: &'a dyn EngineReader,
+    pub run: &'a str,
+    /// When the table was checked before.
+    pub last: Option<String>,
+    /// Apply what the guard would stop.
+    pub accept: bool,
+}
+
+/// Finds the keys gone from the source and marks them in bronze, unless the guard stops it. The mark is
+/// returned beside the counts; nothing is recorded here.
+pub fn run(r: &Run<'_>) -> anyhow::Result<(Check, &'static str)> {
+    let (t, dp, s) = (r.table, r.how, r.settings);
+    // A retained purge leaves bronze's current state as `purge`; a propagated one as `delete`.
+    let retained = dp.purge_policy == Some(ekos_lakehouse_bronze::PurgePolicy::Retain);
+    let op = if dp.kind == "purge" && retained {
+        "purge"
+    } else {
+        "delete"
+    };
+    let found = find(t, &r.plan.settings, r.source, r.bronze)?;
+    let mut check = Check {
+        table: format!("{}.{}", t.schema, t.table),
+        run: r.run.to_string(),
+        method: dp.method.clone(),
+        kind: dp.kind.clone(),
+        buckets: found.buckets,
+        differing_buckets: found.differing.len(),
+        source_keys_read: found.source_keys_read,
+        bronze_keys_read: found.bronze_keys_read,
+        bronze_keys: found.bronze_keys,
+        found: found.deleted.len(),
+        applied: 0,
+        unloaded: found.unloaded,
+        guard: None,
+        contradicts_code: dp.contradicts_code && !found.deleted.is_empty(),
+        last_seen: r.last.clone(),
+        detected_at: chrono::Utc::now().to_rfc3339(),
+    };
+    if !r.accept {
+        check.guard = guard(
+            found.deleted.len(),
+            found.bronze_keys,
+            s.mass_delete_percent.unwrap_or(5),
+            s.mass_delete_rows.unwrap_or(10_000),
+        );
+    }
+    if check.guard.is_some() || found.deleted.is_empty() {
+        return Ok((check, op));
+    }
+    if s.native.enabled {
+        check.applied = ekos_lakehouse_lake_client::tombstone(
+            &s.native.program(),
+            &s.native.config(),
+            r.lock,
+            &check.table,
+            op,
+            r.run,
+            &found.deleted,
+        )?;
+        return Ok((check, op));
+    }
+    let admin = ekos_lakehouse_trino::Client::new(s.trino_connection()?)?;
+    for sql in tombstone_statements(t, &r.plan.settings, op, &found.deleted)? {
+        for stmt in render::statements(&render::fill(&sql, r.run, "", "NULL")) {
+            admin.execute(&stmt)?;
+        }
+    }
+    check.applied = found.deleted.len();
+    Ok((check, op))
+}
+
+impl Check {
+    pub fn line(&self, op: &str) -> String {
+        format!(
+            "{}: {} of {} buckets differ; {} {}(s) found, {} applied as {op}; {} key(s) not loaded yet{}",
+            self.table,
+            self.differing_buckets,
+            self.buckets,
+            self.found,
+            self.kind,
+            self.applied,
+            self.unloaded,
+            if self.contradicts_code {
+                " — the code says this table is never hard-deleted"
+            } else {
+                ""
+            }
+        )
+    }
+
+    /// What the guard says to the operator.
+    pub fn stopped(&self) -> Option<String> {
+        let (name, why) = (&self.table, self.guard.as_ref()?);
+        Some(format!(
+            "{name}: nothing applied, the deletes need the operator ({why}); when the cause is \
+             known: lakehouse deletes --table {name} --accept"
+        ))
+    }
+}
+
 /// The bucketed key diff for one table.
 pub fn find(
     t: &TablePlan,

@@ -69,6 +69,10 @@ engine's tables are never healthy.
 
 ## 5. The source (`Source`) and the provider (`SourceProvider`)
 
+`Source::read_catalog` is what a project on the native engine is planned with: `read_tables`, with each column's connector
+type by a rule and not from Trino (`ekos_lakehouse_bronze::exposed` has the built-in engines'). Without it the engine
+needs the Trino profile.
+
 `Source::writes_refused` is required: an engine that cannot show its session is read-only is not a
 source. `SourceProvider::check_settings` names the keys it refuses and the engine
 (`source-password-file is not read by the fixture engine`); `doctor` adds engine checks.

@@ -34,6 +34,7 @@ pub mod migrate_cmd;
 pub mod migration_cmd;
 pub mod migration_facts;
 pub mod monitor;
+pub mod native;
 pub mod pentaho_cmd;
 pub mod pentaho_verify;
 pub mod plan_cmd;
@@ -378,6 +379,88 @@ impl EkosExtension for LakehouseExtension {
                                 .long("json")
                                 .action(clap::ArgAction::SetTrue)
                                 .help("Machine-readable output"),
+                        ),
+                )
+                .subcommand(
+                    clap::Command::new("load")
+                        .about(
+                            "Load bronze with ekos-lake: the rows, the rows deleted at the source, the \
+                                comparison with the source, and the facts of it (native engine)",
+                        )
+                        .arg(
+                            clap::Arg::new("table")
+                                .long("table")
+                                .action(clap::ArgAction::Append)
+                                .help("schema.table; may be given again (default: every table)"),
+                        )
+                        .arg(
+                            clap::Arg::new("run-id")
+                                .long("run-id")
+                                .help("The orchestrator's run id (default: manual-<time>)"),
+                        )
+                        .arg(jobs_arg("Tables at the same time"))
+                        .arg(json_lines_arg("One JSON line for each table")),
+                )
+                .subcommand(
+                    clap::Command::new("build")
+                        .about(
+                            "Build and test silver with ekos-lake, and record each model (native engine)",
+                        )
+                        .arg(
+                            clap::Arg::new("select")
+                                .long("select")
+                                .action(clap::ArgAction::Append)
+                                .help(
+                                    "A model by name; +name with all it reads, name+ with all that \
+                                        reads it; may be given again (default: every model)",
+                                ),
+                        )
+                        .arg(
+                            clap::Arg::new("run-id")
+                                .long("run-id")
+                                .help("The orchestrator's run id (default: manual-<time>)"),
+                        )
+                        .arg(
+                            clap::Arg::new("full-refresh")
+                                .long("full-refresh")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Make incremental tables anew"),
+                        )
+                        .arg(
+                            clap::Arg::new("vars")
+                                .long("vars")
+                                .help("Variables of the models, as one JSON object"),
+                        )
+                        .arg(
+                            clap::Arg::new("list")
+                                .long("list")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Build nothing: the models and what they read, as JSON"),
+                        )
+                        .arg(jobs_arg("Models at the same time"))
+                        .arg(json_lines_arg("One JSON line for each model and test")),
+                )
+                .subcommand(
+                    clap::Command::new("maintain")
+                        .about(
+                            "Compact this project's bronze and silver tables, expire old snapshots, \
+                                remove files of none (native engine)",
+                        )
+                        .arg(days_arg("expire-days", "Snapshots older than this go (default: 7)"))
+                        .arg(days_arg(
+                            "retain-last",
+                            "Snapshots that stay whatever their age (default: 5)",
+                        ))
+                        .arg(days_arg(
+                            "orphan-days",
+                            "Files of no snapshot go when older than this (default: 3)",
+                        ))
+                        .arg(jobs_arg("Tables at the same time"))
+                        .arg(
+                            clap::Arg::new("dry-run")
+                                .long("dry-run")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Say what would be done, and do nothing"),
                         ),
                 )
                 .subcommand(
@@ -1594,6 +1677,11 @@ impl EkosExtension for LakehouseExtension {
             // Reads the source, writes tombstones to bronze; `--accept` overrides the mass-delete
             // guard, a person's decision.
             ("lakehouse deletes", Class::Admin, false),
+            // The native engine's steps: the source is read, the lake and the ledger written. Nothing a
+            // person decides is in them; the mass-delete guard stops `load` too.
+            ("lakehouse load", Class::External, false),
+            ("lakehouse build", Class::External, false),
+            ("lakehouse maintain", Class::External, false),
             ("lakehouse status", Class::Read, false),
             ("lakehouse runs", Class::Read, false),
             // EKOS RFC 0287: an answer and a sign-off are a person's; the pack is written from
@@ -1740,7 +1828,7 @@ impl EkosExtension for LakehouseExtension {
         let engines = &self.engines;
         match matches.subcommand() {
             Some(("doctor", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let mut checks = doctor::run(&settings).await;
                 let redaction = ctx.config.redaction_config();
                 checks.extend(off_runtime(|| Ok(doctor::deep(&settings, &redaction)))?);
@@ -1752,7 +1840,7 @@ impl EkosExtension for LakehouseExtension {
                 doctor::verdict(&checks)
             }
             Some(("plan", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let f = fresh(&settings, ctx, &pipeline_dir(&settings, ctx))?;
                 if m.get_flag("json") {
                     println!("{}", serde_json::to_string_pretty(&f.plan)?);
@@ -1763,7 +1851,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("generate", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 workflow::gate(&settings, ctx)?;
                 let out = match m.get_one::<std::path::PathBuf>("out") {
                     Some(o) => ctx.invoked_from.join(o),
@@ -1832,6 +1920,9 @@ impl EkosExtension for LakehouseExtension {
                     Ok(())
                 })
             }
+            Some(("load", m)) => native_load(ctx, m, engines),
+            Some(("build", m)) => native_build(ctx, m, engines),
+            Some(("maintain", m)) => native_maintain(ctx, m, engines),
             Some(("deletes", m)) => deletes_cmd(ctx, m, engines),
             Some(("extraction", m)) => extraction_cmd(ctx, m, engines),
             Some(("docs", m)) => docs::cmd(ctx, m, engines),
@@ -1839,7 +1930,7 @@ impl EkosExtension for LakehouseExtension {
             Some(("marts", m)) => marts_cmd(ctx, m, engines).await,
             Some(("dashboards", m)) => dashboards_cmd(ctx, m, engines),
             Some(("run", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let Some(url) = settings.dagster_url.clone() else {
                     anyhow::bail!("no dagster-url in [extensions.lakehouse]");
                 };
@@ -1867,75 +1958,25 @@ impl EkosExtension for LakehouseExtension {
                 .map(|_| ())
             }
             Some(("reconcile", m)) => {
-                let mut settings = settings::load_with(ctx.config, engines)?;
-                settings.native.base = ctx.cwd.to_path_buf();
+                let settings = settings_in(ctx, engines)?;
                 let plan = plan_cmd::read_lock_for(&pipeline_dir(&settings, ctx), &settings)?;
                 let wanted: Vec<String> = m
                     .get_many::<String>("table")
                     .map(|v| v.cloned().collect())
                     .unwrap_or_default();
-                let run = m.get_one::<String>("run-id").cloned().unwrap_or_else(|| {
-                    let secs = std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map(|d| d.as_secs())
-                        .unwrap_or(0);
-                    format!("manual-{secs}")
-                });
+                let run = run_of(m);
                 let cdc_dir = cdc::state_dir(ctx);
                 let results = off_runtime(|| {
-                    let src = plan_cmd::connect_source(&settings, &format!("lakehouse-{run}"))?;
-                    let tgt = settings.bronze_reader()?;
-                    // EKOS RFC 0303 §7: a CDC table is compared once bronze holds every
-                    // transaction the source committed before now.
-                    let streams = plan.tables.iter().any(|t| {
-                        matches!(t.decision.mode, ekos_lakehouse_bronze::LoadMode::Cdc)
-                            && (wanted.is_empty()
-                                || wanted.contains(&format!("{}.{}", t.schema, t.table)))
-                    });
-                    if let (true, Some(c)) = (streams, &plan.settings.cdc) {
-                        let streamed: Vec<String> = plan
-                            .tables
-                            .iter()
-                            .filter(|t| {
-                                matches!(t.decision.mode, ekos_lakehouse_bronze::LoadMode::Cdc)
-                            })
-                            .map(|t| format!("{}.{}", t.schema, t.table))
-                            .collect();
-                        let target = cdc::source_position(src.reader(), &streamed)?;
-                        let timeout = std::time::Duration::from_secs(
-                            settings.cdc.quiesce_timeout_secs.unwrap_or(120),
-                        );
-                        let got = cdc::quiesce(&cdc_dir, &c.source, target, timeout)?;
-                        eprintln!(
-                            "cdc: bronze holds the source up to position {got} (asked {target})"
-                        );
-                    }
-                    // RFC 0255 §3.5: a dialect that has not passed the conformance kit on this
-                    // source proves nothing by agreeing; its tables are never healthy.
-                    let provider = settings.engines.get(&plan.settings.source_engine)?.clone();
-                    let report = capabilities::conformance(provider.as_ref(), src.as_ref());
-                    let caps =
-                        capabilities::record(provider.as_ref(), &settings, &[], report.as_ref());
-                    let mut out = Vec::new();
-                    for t in &plan.tables {
-                        let name = format!("{}.{}", t.schema, t.table);
-                        if !wanted.is_empty() && !wanted.contains(&name) {
-                            continue;
-                        }
-                        let mut r =
-                            reconcile::reconcile(t, &plan.settings, src.reader(), tgt.as_ref())?;
-                        capabilities::apply_trust(&mut r, &caps);
-                        out.push((
-                            r,
-                            reconcile::evidence_queries(
-                                t,
-                                &plan.settings,
-                                src.reader().dialect(),
-                                tgt.dialect(),
-                            )?,
-                        ));
-                    }
-                    Ok(out)
+                    let c = reconcile::Comparison::open(&settings, &plan, &run)?;
+                    c.wait_for_stream(&cdc_dir, &wanted)?;
+                    let of = |t: &&ekos_lakehouse_bronze::TablePlan| {
+                        wanted.is_empty() || wanted.contains(&format!("{}.{}", t.schema, t.table))
+                    };
+                    plan.tables
+                        .iter()
+                        .filter(of)
+                        .map(|t| c.compare(t))
+                        .collect::<Result<Vec<_>, _>>()
                 })?;
                 if results.is_empty() {
                     anyhow::bail!("no planned table matches {wanted:?}");
@@ -1978,7 +2019,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("reload", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let repo = pipeline_dir(&settings, ctx);
                 let plan = plan_cmd::read_lock(&repo)?;
                 let tables: Vec<String> = m
@@ -1999,7 +2040,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("sync", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 workflow::gate(&settings, ctx)?;
                 let repo = pipeline_dir(&settings, ctx);
                 // RFC 0226: step 3 and the operator's changes apply; sync's own rules (RFC 0194)
@@ -2114,7 +2155,7 @@ impl EkosExtension for LakehouseExtension {
                 let Some(("ask", m)) = g.subcommand() else {
                     unreachable!()
                 };
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let request = ctx.invoked_from.join(
                     m.get_one::<std::path::PathBuf>("request")
                         .expect("required"),
@@ -2126,14 +2167,14 @@ impl EkosExtension for LakehouseExtension {
                 let Some(("publish", m)) = g.subcommand() else {
                     unreachable!()
                 };
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 gold_publish(ctx, &settings, m.get_one::<String>("run-id").cloned())
             }
             Some(("gold", g)) => {
                 let Some(("draft", m)) = g.subcommand() else {
                     anyhow::bail!("unknown gold command");
                 };
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 workflow::gate(&settings, ctx)?;
                 let description = ctx.invoked_from.join(
                     m.get_one::<std::path::PathBuf>("description")
@@ -2142,7 +2183,7 @@ impl EkosExtension for LakehouseExtension {
                 gold_draft(ctx, &settings, &description).await
             }
             Some(("talend", p)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 match p.subcommand() {
                     Some(("scan", m)) => talend_cmd::scan(ctx, m.get_flag("json")),
                     Some((cmd @ ("land" | "check-built"), m)) => {
@@ -2319,15 +2360,15 @@ impl EkosExtension for LakehouseExtension {
                 }
             }
             Some(("migrate", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 migrate_cmd::run(ctx, m, &settings)
             }
             Some(("cdc", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 cdc::dispatch(ctx, m, &settings)
             }
             Some(("migration", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let brand = settings
                     .evidence_brand
                     .clone()
@@ -2335,7 +2376,7 @@ impl EkosExtension for LakehouseExtension {
                 migration_cmd::run(ctx, m, &brand)
             }
             Some(("pentaho", p)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 match p.subcommand() {
                     Some(("scan", m)) => pentaho_cmd::scan(&settings, ctx, m.get_flag("json")),
                     Some(("translate", m)) => {
@@ -2444,7 +2485,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("status", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
                 let h =
                     monitor::health(store.as_ref(), settings.late_after_minutes.unwrap_or(120))?;
@@ -2484,7 +2525,7 @@ impl EkosExtension for LakehouseExtension {
                 off_runtime(|| install::install(&o))
             }
             Some(("tables", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let v = console::tables(&settings, &pipeline_dir(&settings, ctx));
                 if m.get_flag("json") {
                     println!("{}", serde_json::to_string(&v)?);
@@ -2496,7 +2537,7 @@ impl EkosExtension for LakehouseExtension {
             Some(("spec", m)) => spec_cmd(ctx, engines, m),
             Some(("trace", m)) => trace_cmd(ctx, engines, m),
             Some(("proposals", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let v = console::proposals(&pipeline_dir(&settings, ctx));
                 if m.get_flag("json") {
                     println!("{}", serde_json::to_string(&v)?);
@@ -2517,7 +2558,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("alert", _)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let h = {
                     let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
                     monitor::health(store.as_ref(), settings.late_after_minutes.unwrap_or(120))?
@@ -2555,7 +2596,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("metrics", _)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let endpoint = settings.otlp_endpoint.clone().ok_or_else(|| {
                     anyhow::anyhow!("set `otlp-endpoint` in [extensions.lakehouse]")
                 })?;
@@ -2569,7 +2610,7 @@ impl EkosExtension for LakehouseExtension {
                 Ok(())
             }
             Some(("check", m)) => {
-                let settings = settings::load_with(ctx.config, engines)?;
+                let settings = settings_in(ctx, engines)?;
                 let repo = pipeline_dir(&settings, ctx);
                 let plan = plan_cmd::read_lock(&repo)?;
                 let silver = settings.silver_settings();
@@ -2638,33 +2679,7 @@ impl EkosExtension for LakehouseExtension {
                         .expect("checked"),
                 );
                 let run = m.get_one::<String>("run-id").cloned().expect("required");
-                let reports = monitor::dbt_results(&target)?;
-                let store = facts::open_store_waiting(ctx.config, ctx.cwd)?;
-                let failed = reports.iter().filter(|r| r.status != "ok").count();
-                let marts_dir = marts::state_dir(ctx.config, ctx.cwd);
-                let at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-                for mut r in reports.clone() {
-                    r.run_id = run.clone();
-                    facts::record_run(store.as_ref(), &r)?;
-                    // RFC 0228: the Marts page reads each mart's latest build without a ledger scan.
-                    if let Some(mart) = marts::mart_of(&r.table) {
-                        marts::write_run(
-                            &marts_dir,
-                            mart,
-                            &marts::LastRun {
-                                run_id: r.run_id.clone(),
-                                at: at.clone(),
-                                status: r.status.clone(),
-                                rows: r.rows,
-                                message: r.message.clone(),
-                            },
-                        )?;
-                    }
-                }
-                println!(
-                    "recorded {} dbt model results ({failed} failing) for run {run}",
-                    reports.len()
-                );
+                println!("{}", record_dbt_results(ctx, &target, &run)?);
                 Ok(())
             }
             Some(("run-report", m)) => {
@@ -2714,7 +2729,7 @@ async fn gold_draft(
             .ollama_url
             .as_deref()
             .unwrap_or("http://127.0.0.1:11434"),
-        &settings.trino_connection()?,
+        settings,
         &notes.instructions,
     )
     .await?;
@@ -2776,7 +2791,7 @@ fn spec_cmd(
     m: &clap::ArgMatches,
 ) -> anyhow::Result<()> {
     use ekos_semantic::review::SignState;
-    let settings = settings::load_with(ctx.config, engines)?;
+    let settings = settings_in(ctx, engines)?;
     let repo = pipeline_dir(&settings, ctx);
     let plan = plan_cmd::read_lock(&repo).ok();
     let req_dir = requirements::state_dir(ctx.config, ctx.cwd);
@@ -3391,7 +3406,7 @@ fn gold_publish(
                 .clone()
                 .unwrap_or_else(|| "python3".into()),
         },
-        trino: settings.trino_connection()?,
+        settings: settings.clone(),
         plan,
         marts,
         target: target.clone(),
@@ -3491,7 +3506,7 @@ fn duckdb_totals(
                 .clone()
                 .unwrap_or_else(|| "python3".into()),
         },
-        trino: settings.trino_connection()?,
+        settings: settings.clone(),
         plan: plan.clone(),
         marts: vec![m],
         target: std::path::PathBuf::new(),
@@ -3507,7 +3522,7 @@ fn trace_cmd(
     engines: &engines::Engines,
     m: &clap::ArgMatches,
 ) -> anyhow::Result<()> {
-    let settings = settings::load_with(ctx.config, engines)?;
+    let settings = settings_in(ctx, engines)?;
     let repo = pipeline_dir(&settings, ctx);
     let plan = plan_cmd::read_lock(&repo).map_err(|_| {
         anyhow::anyhow!(
@@ -3606,7 +3621,7 @@ async fn marts_cmd(
     m: &clap::ArgMatches,
     engines: &engines::Engines,
 ) -> anyhow::Result<()> {
-    let settings = settings::load_with(ctx.config, engines)?;
+    let settings = settings_in(ctx, engines)?;
     let repo = pipeline_dir(&settings, ctx);
     let req_dir = requirements::state_dir(ctx.config, ctx.cwd);
     let dir = marts::state_dir(ctx.config, ctx.cwd);
@@ -3955,6 +3970,247 @@ async fn marts_cmd(
     }
 }
 
+/// The project's settings, the native engine's configuration found from its directory.
+pub(crate) fn settings_in(
+    ctx: &CommandContext<'_>,
+    engines: &engines::Engines,
+) -> anyhow::Result<settings::Settings> {
+    let mut s = settings::load_with(ctx.config, engines)?;
+    s.native.base = ctx.cwd.to_path_buf();
+    Ok(s)
+}
+
+/// Every model's build and tests from dbt's two result files, as ledger facts (RFC 0196).
+pub(crate) fn record_dbt_results(
+    ctx: &CommandContext<'_>,
+    target: &std::path::Path,
+    run: &str,
+) -> anyhow::Result<String> {
+    let reports = monitor::dbt_results(target)?;
+    let store = facts::open_store_waiting(ctx.config, ctx.cwd)?;
+    let failed = reports.iter().filter(|r| r.status != "ok").count();
+    let marts_dir = marts::state_dir(ctx.config, ctx.cwd);
+    let at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let n = reports.len();
+    for mut r in reports {
+        r.run_id = run.to_string();
+        facts::record_run(store.as_ref(), &r)?;
+        // RFC 0228: the Marts page reads each mart's latest build without a ledger scan.
+        if let Some(mart) = marts::mart_of(&r.table) {
+            marts::write_run(
+                &marts_dir,
+                mart,
+                &marts::LastRun {
+                    run_id: r.run_id.clone(),
+                    at: at.clone(),
+                    status: r.status.clone(),
+                    rows: r.rows,
+                    message: r.message.clone(),
+                },
+            )?;
+        }
+    }
+    Ok(format!(
+        "recorded {n} dbt model results ({failed} failing) for run {run}"
+    ))
+}
+
+fn jobs_arg(help: &'static str) -> clap::Arg {
+    clap::Arg::new("jobs")
+        .long("jobs")
+        .default_value("4")
+        .value_parser(clap::value_parser!(u16).range(1..=64))
+        .help(help)
+}
+
+fn days_arg(name: &'static str, help: &'static str) -> clap::Arg {
+    clap::Arg::new(name)
+        .long(name)
+        .value_parser(clap::value_parser!(u32))
+        .help(help)
+}
+
+fn json_lines_arg(help: &'static str) -> clap::Arg {
+    clap::Arg::new("json")
+        .long("json")
+        .action(clap::ArgAction::SetTrue)
+        .help(help)
+}
+
+fn jobs_of(m: &clap::ArgMatches) -> usize {
+    m.get_one::<u16>("jobs").copied().unwrap_or(4).into()
+}
+
+/// `lakehouse load` (EKOS RFC 0308, P4.18).
+fn native_load(
+    ctx: &CommandContext<'_>,
+    m: &clap::ArgMatches,
+    engines: &engines::Engines,
+) -> anyhow::Result<()> {
+    let settings = settings_in(ctx, engines)?;
+    native::require(&settings)?;
+    let repo = pipeline_dir(&settings, ctx);
+    let plan = plan_cmd::read_lock_for(&repo, &settings)?;
+    let state = ctx.config.ekos_dir(ctx.cwd).join("lakehouse/deletes.json");
+    let load = native::Load {
+        settings: &settings,
+        plan: &plan,
+        repo: &repo,
+        cdc_dir: &cdc::state_dir(ctx),
+        tables: strings(m, "table"),
+        run: run_of(m),
+        jobs: jobs_of(m),
+        checked: deletes::read_state(&state),
+    };
+    let json = m.get_flag("json");
+    // Recorded some at a time, and told only then: a line is a fact the ledger has.
+    let record = |some: &mut Vec<native::Done>| -> anyhow::Result<()> {
+        let store = facts::open_store_waiting(ctx.config, ctx.cwd)?;
+        let mut checked = deletes::read_state(&state);
+        for d in some.iter() {
+            if let Some(r) = &d.run {
+                facts::record_run(store.as_ref(), r)?;
+            }
+            if let Some(c) = &d.check {
+                facts::record_delete_check(store.as_ref(), c)?;
+                if c.guard.is_none() {
+                    checked.insert(c.table.clone(), c.detected_at.clone());
+                }
+            }
+            if let Some((r, q)) = &d.compared {
+                facts::record_reconciliation(store.as_ref(), &load.run, r, q)?;
+            }
+        }
+        drop(store);
+        deletes::write_state(&state, &checked)?;
+        for d in some.drain(..) {
+            if json {
+                println!("{}", serde_json::to_string(&d.line)?);
+            } else {
+                println!("{}", d.line.text());
+            }
+        }
+        Ok(())
+    };
+    let (mut all, mut failed, mut held) = (0, vec![], vec![]);
+    let mut trouble = None;
+    let ended = off_runtime(|| {
+        native::load(&load, |d| {
+            all += 1;
+            if d.line.is_failed() {
+                failed.push(d.line.table.clone());
+            }
+            held.push(d);
+            if held.len() >= 25 && trouble.is_none() {
+                trouble = record(&mut held).err();
+            }
+        })
+    });
+    if trouble.is_none() && !held.is_empty() {
+        trouble = record(&mut held).err();
+    }
+    if let Some(e) = trouble {
+        return Err(e.context("the tables are loaded, and the ledger does not have all of it"));
+    }
+    ended?;
+    if !failed.is_empty() {
+        anyhow::bail!(
+            "{} of {all} tables failed: {}",
+            failed.len(),
+            failed.join(", ")
+        );
+    }
+    Ok(())
+}
+
+/// `lakehouse build` (EKOS RFC 0310).
+fn native_build(
+    ctx: &CommandContext<'_>,
+    m: &clap::ArgMatches,
+    engines: &engines::Engines,
+) -> anyhow::Result<()> {
+    let settings = settings_in(ctx, engines)?;
+    let repo = pipeline_dir(&settings, ctx);
+    if m.get_flag("list") {
+        println!(
+            "{}",
+            serde_json::to_string(&native::nodes(&settings, &repo)?)?
+        );
+        return Ok(());
+    }
+    let run = run_of(m);
+    let json = m.get_flag("json");
+    let b = native::Build {
+        settings: &settings,
+        repo: &repo,
+        select: strings(m, "select"),
+        full_refresh: m.get_flag("full-refresh"),
+        vars: m.get_one::<String>("vars").cloned(),
+        threads: jobs_of(m),
+    };
+    let passed = off_runtime(|| {
+        native::build(
+            &b,
+            |v| {
+                if json {
+                    println!("{v}");
+                } else if let Some(line) = native::build_line(&v) {
+                    println!("{line}");
+                }
+                Ok(())
+            },
+            |target| {
+                eprintln!("{}", record_dbt_results(ctx, target, &run)?);
+                Ok(())
+            },
+        )
+    })?;
+    anyhow::ensure!(passed, "silver has failures (run {run})");
+    Ok(())
+}
+
+/// `lakehouse maintain` (EKOS RFC 0308 §4.4).
+fn native_maintain(
+    ctx: &CommandContext<'_>,
+    m: &clap::ArgMatches,
+    engines: &engines::Engines,
+) -> anyhow::Result<()> {
+    let settings = settings_in(ctx, engines)?;
+    native::require(&settings)?;
+    let repo = pipeline_dir(&settings, ctx);
+    let plan = plan_cmd::read_lock_for(&repo, &settings)?;
+    let mut policy = vec![format!("--jobs={}", jobs_of(m))];
+    for k in ["expire-days", "retain-last", "orphan-days"] {
+        if let Some(n) = m.get_one::<u32>(k) {
+            policy.push(format!("--{k}={n}"));
+        }
+    }
+    if m.get_flag("dry-run") {
+        policy.push("--dry-run".into());
+    }
+    let ok = off_runtime(|| {
+        native::maintain(&settings, &plan, &repo, &policy, |v| {
+            println!("{v}");
+            Ok(())
+        })
+    })?;
+    anyhow::ensure!(ok, "not every table was maintained");
+    Ok(())
+}
+
+fn strings(m: &clap::ArgMatches, name: &str) -> Vec<String> {
+    m.get_many::<String>(name)
+        .map(|v| v.cloned().collect())
+        .unwrap_or_default()
+}
+
+/// `--run-id`, or a name for a run started by hand.
+fn run_of(m: &clap::ArgMatches) -> String {
+    m.get_one::<String>("run-id")
+        .cloned()
+        .unwrap_or_else(|| format!("manual-{}", monitor::now()))
+}
+
 /// `lakehouse deletes` (RFC 0225 §2.4).
 fn deletes_cmd(
     ctx: &CommandContext<'_>,
@@ -3962,8 +4218,7 @@ fn deletes_cmd(
     engines: &engines::Engines,
 ) -> anyhow::Result<()> {
     use ekos_lakehouse_bronze::Cadence;
-    let mut settings = settings::load_with(ctx.config, engines)?;
-    settings.native.base = ctx.cwd.to_path_buf();
+    let settings = settings_in(ctx, engines)?;
     let plan = plan_cmd::read_lock_for(&pipeline_dir(&settings, ctx), &settings)?;
     let name = m.get_one::<String>("table").expect("required");
     let t = plan
@@ -3978,10 +4233,7 @@ fn deletes_cmd(
         );
     };
     let now = chrono::Utc::now();
-    let run = m
-        .get_one::<String>("run-id")
-        .cloned()
-        .unwrap_or_else(|| format!("manual-{}", now.timestamp()));
+    let run = run_of(m);
     let state_path = ctx.config.ekos_dir(ctx.cwd).join("lakehouse/deletes.json");
     let mut state = deletes::read_state(&state_path);
     let last = state.get(name).cloned();
@@ -3995,87 +4247,29 @@ fn deletes_cmd(
         );
         return Ok(());
     }
-    // A retained purge leaves bronze's current state as `purge`; a propagated one as `delete`.
-    let op = if dp.kind == "purge"
-        && dp.purge_policy == Some(ekos_lakehouse_bronze::PurgePolicy::Retain)
-    {
-        "purge"
-    } else {
-        "delete"
-    };
-    let found = off_runtime(|| {
+    let accept = m.get_flag("accept");
+    let lock = pipeline_dir(&settings, ctx).join("lakehouse.lock.json");
+    let (check, op) = off_runtime(|| {
         let src = plan_cmd::connect_source(&settings, &format!("lakehouse-{run}"))?;
         let tgt = settings.bronze_reader()?;
-        deletes::find(t, &plan.settings, src.reader(), tgt.as_ref())
+        deletes::run(&deletes::Run {
+            settings: &settings,
+            plan: &plan,
+            lock: &lock,
+            table: t,
+            how: dp,
+            source: src.reader(),
+            bronze: tgt.as_ref(),
+            run: &run,
+            last,
+            accept,
+        })
     })?;
-    let mut check = deletes::Check {
-        table: name.clone(),
-        run: run.clone(),
-        method: dp.method.clone(),
-        kind: dp.kind.clone(),
-        buckets: found.buckets,
-        differing_buckets: found.differing.len(),
-        source_keys_read: found.source_keys_read,
-        bronze_keys_read: found.bronze_keys_read,
-        bronze_keys: found.bronze_keys,
-        found: found.deleted.len(),
-        applied: 0,
-        unloaded: found.unloaded,
-        guard: None,
-        contradicts_code: dp.contradicts_code && !found.deleted.is_empty(),
-        last_seen: last,
-        detected_at: now.to_rfc3339(),
-    };
-    if !m.get_flag("accept") {
-        check.guard = deletes::guard(
-            found.deleted.len(),
-            found.bronze_keys,
-            settings.mass_delete_percent.unwrap_or(5),
-            settings.mass_delete_rows.unwrap_or(10_000),
-        );
-    }
-    if check.guard.is_none() && !found.deleted.is_empty() && settings.native.enabled {
-        check.applied = ekos_lakehouse_lake_client::tombstone(
-            &settings.native.program(),
-            &settings.native.config(),
-            &pipeline_dir(&settings, ctx).join("lakehouse.lock.json"),
-            name,
-            op,
-            &run,
-            &found.deleted,
-        )?;
-    } else if check.guard.is_none() && !found.deleted.is_empty() {
-        let admin = ekos_lakehouse_trino::Client::new(settings.trino_connection()?)?;
-        for sql in deletes::tombstone_statements(t, &plan.settings, op, &found.deleted)? {
-            for stmt in ekos_lakehouse_bronze::render::statements(
-                &ekos_lakehouse_bronze::render::fill(&sql, &run, "", "NULL"),
-            ) {
-                admin.execute(&stmt)?;
-            }
-        }
-        check.applied = found.deleted.len();
-    }
     let store = facts::open_store_waiting(ctx.config, ctx.cwd)?;
     facts::record_delete_check(store.as_ref(), &check)?;
-    println!(
-        "{name}: {} of {} buckets differ; {} {}(s) found, {} applied as {op}; {} key(s) not loaded yet{}",
-        check.differing_buckets,
-        check.buckets,
-        check.found,
-        check.kind,
-        check.applied,
-        check.unloaded,
-        if check.contradicts_code {
-            " — the code says this table is never hard-deleted"
-        } else {
-            ""
-        }
-    );
-    if let Some(why) = &check.guard {
-        anyhow::bail!(
-            "{name}: nothing applied, the deletes need the operator ({why}); when the cause is \
-             known: lakehouse deletes --table {name} --accept"
-        );
+    println!("{}", check.line(op));
+    if let Some(why) = check.stopped() {
+        anyhow::bail!("{why}");
     }
     state.insert(name.clone(), check.detected_at.clone());
     deletes::write_state(&state_path, &state)
@@ -4298,7 +4492,7 @@ fn extraction_cmd(
     engines: &engines::Engines,
 ) -> anyhow::Result<()> {
     use ekos_lakehouse_bronze::extraction::{CadenceChoice, Change, ModeChoice, TableChange};
-    let settings = settings::load_with(ctx.config, engines)?;
+    let settings = settings_in(ctx, engines)?;
     let dir = extraction::state_dir(ctx.config, ctx.cwd);
     let proposal = extraction::read_proposal(&dir)?;
     let changes = extraction::read_changes(&dir)?;
@@ -4500,7 +4694,7 @@ async fn requirements_cmd(
     engines: &engines::Engines,
 ) -> anyhow::Result<()> {
     use requirements as rq;
-    let settings = settings::load_with(ctx.config, engines)?;
+    let settings = settings_in(ctx, engines)?;
     let dir = rq::state_dir(ctx.config, ctx.cwd);
     let repo = pipeline_dir(&settings, ctx);
     let plan = plan_cmd::read_lock(&repo).ok();
@@ -4819,7 +5013,7 @@ fn dashboards_cmd(
     m: &clap::ArgMatches,
     engines: &engines::Engines,
 ) -> anyhow::Result<()> {
-    let settings = settings::load_with(ctx.config, engines)?;
+    let settings = settings_in(ctx, engines)?;
     let late = settings.late_after_minutes.unwrap_or(120);
     let ds = settings.dashboards.clone();
     match m.subcommand() {

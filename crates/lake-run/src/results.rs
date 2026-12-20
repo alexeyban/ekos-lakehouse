@@ -6,7 +6,7 @@ use crate::project::{Node, Project, Test};
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::Path;
 
 fn metadata(p: &Project, kind: &str, at: &str) -> Value {
     json!({
@@ -76,10 +76,22 @@ fn moment() -> String {
     })
 }
 
-/// Writes both files; returns the directory.
-pub fn write(p: &Project, r: &Report) -> Result<PathBuf> {
-    let dir = p.root.join("target");
-    std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
+/// What an orchestrator shows of each model and snapshot, before anything is built.
+pub fn nodes(p: &Project) -> Vec<Value> {
+    let of = |n: &Node| {
+        json!({
+            "id": n.id, "name": n.name, "kind": n.kind.name(), "path": n.path,
+            "table": format!("{}.{}", n.schema.to_lowercase(), n.alias.to_lowercase()),
+            "description": n.description, "depends_on": n.depends_on,
+            "meta": n.config.get("meta").cloned().unwrap_or(json!({})),
+        })
+    };
+    p.nodes.values().map(of).collect()
+}
+
+/// Writes both files in `dir`.
+pub fn write(p: &Project, r: &Report, dir: &Path) -> Result<()> {
+    std::fs::create_dir_all(dir).with_context(|| dir.display().to_string())?;
     let at = moment();
     let mut nodes: BTreeMap<String, Value> = p
         .nodes
@@ -140,9 +152,9 @@ pub fn write(p: &Project, r: &Report) -> Result<PathBuf> {
     });
     for (f, v) in [("manifest.json", &manifest), ("run_results.json", &results)] {
         // Whole or not at all: a reader may look while this runs.
-        let tmp = dir.join(format!("{f}.tmp"));
+        let tmp = dir.join(format!("{f}.{}.tmp", std::process::id()));
         std::fs::write(&tmp, serde_json::to_string(v)?)?;
         std::fs::rename(&tmp, dir.join(f))?;
     }
-    Ok(dir)
+    Ok(())
 }

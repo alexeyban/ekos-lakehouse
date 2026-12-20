@@ -255,12 +255,12 @@ impl CdcSettings {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct NativeSettings {
-    /// Read and write bronze with `ekos-lake` in place of Trino. Default false. `deletes` and
-    /// `reconcile` follow it; `generate` and the orchestrator do not yet (P4.18, P4.19).
+    /// Read and write bronze with `ekos-lake` in place of Trino: `plan`, `sync`, `load`, `deletes`,
+    /// `reconcile`, `doctor` and the marts' comparison need no Trino then. Default false.
     pub enabled: bool,
     /// Write silver's project in the native dialect, for `ekos-lake build`, and not for dbt-trino.
     /// Default false. Gold is then DuckDB's (`[extensions.lakehouse.gold] engine = "duckdb"`), and
-    /// the generated Dagster code does not build it yet (P4.18).
+    /// the generated Dagster code calls `lakehouse load` and `build`.
     pub silver: bool,
     /// The `ekos-lake` program. Default: `ekos-lake`, found on `PATH`.
     pub program: Option<String>,
@@ -633,6 +633,11 @@ pub fn load_with(
     s.engines = engines.clone();
     let provider = engines.get(&s.engine())?.clone();
     provider.check_settings(&mut s, &config.databases)?;
+    anyhow::ensure!(
+        s.native.enabled || !s.native.silver,
+        "`[extensions.lakehouse.native] silver = true` needs `enabled = true` there: silver reads the \
+         bronze that ekos-lake loads"
+    );
     Ok(s)
 }
 
@@ -707,6 +712,20 @@ user = "ekos_ro"
 password-env = "ERP_PW"
 owners = ["ADEMPIERE"]
 "#;
+
+    /// Silver in the native dialect over a bronze that Trino loads is nobody's profile.
+    #[test]
+    fn native_silver_needs_the_native_bronze() {
+        let of = |enabled: bool| {
+            let c: ekos_compiler_core::EkosConfig = toml::from_str(&format!(
+                "[extensions.lakehouse.native]\nsilver = true\nenabled = {enabled}\n"
+            ))
+            .unwrap();
+            load(&c).map(|s| s.native.silver)
+        };
+        assert!(of(true).unwrap());
+        assert!(of(false).unwrap_err().to_string().contains("enabled"));
+    }
 
     /// A home project's pipeline never lands in its sources (EKOS RFC 0178).
     #[test]

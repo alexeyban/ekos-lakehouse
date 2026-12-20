@@ -175,6 +175,9 @@ services:
   #   EKOS_LH_PROJECT=/abs/path/to/project EKOS_LAKEHOUSE_BIN=/abs/path/to/ekos-lakehouse \
   #     docker compose -f deploy/docker-compose.lakehouse.yml --profile orchestrator up -d lh-dagster
   #
+  # A project on the native engine (EKOS RFC 0308) also needs EKOS_LAKE_BIN=/abs/path/to/ekos-lake, and no
+  # lh-trino, and EKOS_LH_DAGSTER_MEMORY=3g. Its lake.toml names the variables of the catalog's and the storage's keys: the four below.
+  #
   # Host network, so it reaches every service at the same loopback ports the project's ekos.toml
   # names; it binds its own UI to 127.0.0.1:53000. It runs as the host user, because it writes
   # the project's ledger (reconcile, run-report) and Dagster's state under the project.
@@ -191,16 +194,21 @@ services:
       EKOS_LH_PG_PASSWORD: ${EKOS_LH_PG_PASSWORD:-ekos-local-only}
       # Silver's HMAC masking key (RFC 0193 §2): local-only, like every credential here.
       EKOS_LH_PII_KEY: ${EKOS_LH_PII_KEY:-sandbox-only-pii-key}
+      <<: *s3-env
+      EKOS_LH_POLARIS_CLIENT_ID: root
+      EKOS_LH_POLARIS_CLIENT_SECRET: ${EKOS_LH_POLARIS_SECRET:-polaris-local-only}
       DAGSTER_HOME: ${EKOS_LH_PROJECT:-/project-not-set}/.dagster
       HOME: /tmp
     volumes:
       - ${EKOS_LH_PROJECT:-/project-not-set}:${EKOS_LH_PROJECT:-/project-not-set}
       - ${EKOS_LAKEHOUSE_BIN:-/binary-not-set}:/usr/local/bin/ekos-lakehouse:ro
+      - ${EKOS_LAKE_BIN:-/dev/null}:/usr/local/bin/ekos-lake:ro
     command:
       - sh
       - -c
       - mkdir -p "$$DAGSTER_HOME" && exec dagster dev -h 127.0.0.1 -p 53000 -f "$$EKOS_LH_PROJECT/pipeline/dagster/definitions.py"
-    mem_limit: 1g
+    # ekos-lake works in this container: give it what lake.toml's memory-limit-mb says, and 1 GB more.
+    mem_limit: ${EKOS_LH_DAGSTER_MEMORY:-1g}
 
   # Metrics for an existing Prometheus/Grafana stack (RFC 0196): `lakehouse metrics` pushes
   # OTLP here; Prometheus scrapes :58889/metrics.

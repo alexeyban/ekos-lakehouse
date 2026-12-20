@@ -78,6 +78,52 @@ impl Lake {
 const ROWS: &str = "SELECT value AS id, CASE WHEN value % 3 = 0 THEN 'a' ELSE 'b' END AS part, \
      CAST(value AS DECIMAL(12, 2)) AS amount FROM generate_series(1, 100)";
 
+/// Pagila has them all; iDempiere had none, and silver failed on them.
+#[tokio::test]
+async fn a_table_made_from_a_query_keeps_uuids_lists_and_times() {
+    let l = lake().await;
+    let first = "SELECT arrow_cast(X'000102030405060708090a0b0c0d0e0f', 'FixedSizeBinary(16)') AS u, \
+                 make_array('a', NULL, 'b') AS words, \
+                 arrow_cast(make_array(1.5), 'List(Float32)') AS vector, \
+                 CAST('10:20:30.123456' AS TIME) AS at, 1 AS last";
+    l.table("first", first, None).await;
+    let t = l
+        .table("second", "SELECT * FROM iceberg.s.first", None)
+        .await;
+    let s = t.metadata().current_schema();
+    let types: Vec<String> = s
+        .as_struct()
+        .fields()
+        .iter()
+        .map(|f| match f.field_type.as_ref() {
+            Type::List(e) => format!("list<{}>", e.element_field.field_type),
+            t => t.to_string(),
+        })
+        .collect();
+    assert_eq!(
+        types,
+        ["uuid", "list<string>", "list<float>", "time", "long"]
+    );
+    // Replaced again by the same query, the columns are the same ones.
+    let df = l.engine.query("SELECT * FROM iceberg.s.first");
+    let df = df.await.unwrap();
+    let schema = schema_of(&session::columns(&df).await.unwrap()).unwrap();
+    assert!(
+        ekos_lakehouse_engine::schema::next(&t, &schema)
+            .unwrap()
+            .is_none()
+    );
+    for name in ["first", "second"] {
+        let sql = format!(
+            "SELECT encode(arrow_cast(u, 'Binary'), 'hex'), words[3], vector[1], at FROM iceberg.s.{name}"
+        );
+        let got = l.rows(&sql).await.unwrap();
+        let got: Vec<&str> = got[0].iter().map(|v| v.as_deref().unwrap()).collect();
+        let hex = "000102030405060708090a0b0c0d0e0f";
+        assert_eq!(got, [hex, "b", "1.5", "10:20:30.123456"], "{name}");
+    }
+}
+
 #[tokio::test]
 async fn rows_are_appended_and_replaced_in_one_snapshot_each() {
     let l = lake().await;

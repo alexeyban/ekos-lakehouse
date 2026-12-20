@@ -4,6 +4,7 @@
 
 pub mod cdc;
 pub mod engine;
+pub mod exposed;
 pub mod extraction;
 pub mod mode;
 pub mod model;

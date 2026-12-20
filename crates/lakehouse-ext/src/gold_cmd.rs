@@ -1,6 +1,7 @@
 //! `lakehouse gold draft` (RFC 0195): a mart description → questions, or a proposal branch.
 
 use crate::plan_cmd::read_lock;
+use crate::settings::Settings;
 use crate::sync::git;
 use ekos_lakehouse_gold::{self as gold, Question, Term};
 use ekos_recovery::{LlmProvider, LlmRequest, OllamaProvider};
@@ -78,12 +79,18 @@ fn clean(answer: &str) -> String {
         .to_string()
 }
 
-/// Whether Trino can plan the mart: `EXPLAIN` plans a statement without running it.
-fn engine_accepts(trino: &ekos_lakehouse_trino::Client, sql: &str) -> Result<(), String> {
-    trino
-        .execute(&format!("EXPLAIN {sql}"))
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+/// Whether the lakehouse's engine can plan the mart: Trino by `EXPLAIN`, which runs nothing; `ekos-lake` by
+/// asking for none of its rows.
+fn engine_accepts(settings: &Settings, sql: &str) -> anyhow::Result<()> {
+    if settings.native.enabled {
+        let lake = settings.bronze_reader()?;
+        let sql = crate::reconcile::in_dialect(sql, lake.dialect())?;
+        lake.query(&format!("SELECT * FROM ({sql}) AS mart LIMIT 0"))?;
+        return Ok(());
+    }
+    ekos_lakehouse_trino::Client::new(settings.trino_connection()?)?
+        .execute(&format!("EXPLAIN {sql}"))?;
+    Ok(())
 }
 
 pub async fn draft(
@@ -91,7 +98,7 @@ pub async fn draft(
     description: &Path,
     model: &str,
     ollama_url: &str,
-    trino: &ekos_lakehouse_trino::Connection,
+    settings: &Settings,
     instructions: &[gold::Instruction],
 ) -> anyhow::Result<(DraftOutcome, Option<(String, BTreeMap<String, String>)>)> {
     let text = std::fs::read_to_string(description)
@@ -199,14 +206,10 @@ pub async fn draft(
                 // `marts.next.duckdb`, which never replaces the published file (RFC 0259 L3).
                 let catalog = plan.settings.target_catalog.clone();
                 let sql = gold::engine_sql(&c, &catalog);
-                let conn = trino.clone();
-                let verdict = tokio::task::spawn_blocking(move || {
-                    let client =
-                        ekos_lakehouse_trino::Client::new(conn).map_err(|e| e.to_string())?;
-                    engine_accepts(&client, &sql)
-                })
-                .await
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
+                let settings = settings.clone();
+                let verdict = tokio::task::spawn_blocking(move || engine_accepts(&settings, &sql))
+                    .await
+                    .map_err(|e| anyhow::anyhow!("{e}"))?;
                 match verdict {
                     Ok(()) => {
                         drafted.insert(r.term.clone(), expr);
@@ -265,14 +268,16 @@ pub async fn draft(
     outcome.checked_atoms = report.checked;
     // The whole mart plans on the engine: a compiled mart that does not is a bug here.
     let sql = gold::engine_sql(&c, &plan.settings.target_catalog);
-    let conn = trino.clone();
-    tokio::task::spawn_blocking(move || {
-        let client = ekos_lakehouse_trino::Client::new(conn).map_err(|e| e.to_string())?;
-        engine_accepts(&client, &sql)
-    })
-    .await
-    .map_err(|e| anyhow::anyhow!("{e}"))?
-    .map_err(|e| anyhow::anyhow!("Trino cannot plan the mart: {e}"))?;
+    let on = settings.clone();
+    let by = if on.native.enabled {
+        "ekos-lake"
+    } else {
+        "Trino"
+    };
+    tokio::task::spawn_blocking(move || engine_accepts(&on, &sql))
+        .await
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .map_err(|e| anyhow::anyhow!("{by} cannot plan the mart: {e}"))?;
 
     // The proposal branch (RFC 0195 §6), built in a worktree like RFC 0194's.
     let id = gold::mart_id(&c);

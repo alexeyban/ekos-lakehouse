@@ -152,14 +152,12 @@ fn the_manifest_has_dbts_ids_and_edges() {
         root: dir.path().into(),
         ..p
     };
-    let target = write(
-        &p,
-        &Report {
-            outcomes: vec![],
-            seconds: 0.0,
-        },
-    )
-    .unwrap();
+    let target = dir.path().join("elsewhere");
+    let nothing = Report {
+        outcomes: vec![],
+        seconds: 0.0,
+    };
+    write(&p, &nothing, &target).unwrap();
     let got: Value =
         serde_json::from_str(&std::fs::read_to_string(target.join("manifest.json")).unwrap())
             .unwrap();
@@ -345,7 +343,8 @@ async fn a_failure_stops_what_reads_it_and_nothing_else() {
     assert_eq!(status("model.shop.late"), ("skipped", None));
     assert_eq!(status("model.shop.other"), ("success", None));
     assert_eq!(status("snapshot.shop.customer_by_time"), ("success", None));
-    let t = write(&p, &r).unwrap();
+    let t = p.root.join("target");
+    write(&p, &r, &t).unwrap();
     let rr: Value =
         serde_json::from_str(&std::fs::read_to_string(t.join("run_results.json")).unwrap())
             .unwrap();

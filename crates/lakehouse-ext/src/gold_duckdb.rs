@@ -384,13 +384,14 @@ impl IcebergDuckDb {
     }
 }
 
-/// dbt, DuckDB and Trino, as `lakehouse gold publish` runs them.
+/// dbt, DuckDB and the engine silver is read with, as `lakehouse gold publish` runs them.
 pub struct LiveSteps {
     /// The pipeline repository.
     pub repo: PathBuf,
     pub dbt: String,
     pub duckdb: DuckDbRunner,
-    pub trino: ekos_lakehouse_trino::Connection,
+    /// How silver is read for the comparison: Trino, or `ekos-lake` in a project on the native engine.
+    pub settings: crate::settings::Settings,
     pub plan: ekos_lakehouse_bronze::Plan,
     pub marts: Vec<MartToCheck>,
     /// dbt's target directory for this run (results are read from it).
@@ -466,7 +467,8 @@ impl Steps for LiveSteps {
             })
             .collect();
         let duck = self.duckdb.first_rows(next, &duck_queries)?;
-        let trino = ekos_lakehouse_trino::TrinoReader::new(self.trino.clone())?;
+        let silver = self.settings.bronze_reader()?;
+        let dialect = silver.dialect();
         let mut answers = duck.into_iter().map(|row| row.into_iter().next().flatten());
         let mut out = vec![];
         for (mart, cs) in checks {
@@ -474,8 +476,8 @@ impl Steps for LiveSteps {
             let mut totals = vec![];
             for c in cs {
                 let mart_total = answers.next().flatten().unwrap_or_default();
-                let silver_total = trino
-                    .read(&c.silver_sql)?
+                let silver_total = silver
+                    .query(&crate::reconcile::in_dialect(&c.silver_sql, dialect)?)?
                     .into_iter()
                     .next()
                     .and_then(|row| row.into_iter().next())

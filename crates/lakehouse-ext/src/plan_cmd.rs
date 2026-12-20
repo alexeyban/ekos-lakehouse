@@ -6,7 +6,7 @@ use ekos_lakehouse_bronze::plan::Plan;
 use ekos_lakehouse_bronze::{Cadence, LoadMode, Lossiness, render};
 use std::path::Path;
 
-/// Read the source and plan bronze. Synchronous (the source and Trino clients both block): the
+/// Read the source and plan bronze; on the native engine without Trino. Synchronous (the clients block): the
 /// caller runs it off the async runtime.
 pub fn build_plan(
     s: &Settings,
@@ -41,15 +41,14 @@ pub fn build_plan_checked(
 ) -> anyhow::Result<CheckedPlan> {
     let provider = s.engines.get(&s.engine())?.clone();
     let src = connect_source(s, "lakehouse-plan")?;
-    let trino = ekos_lakehouse_trino::TrinoReader::new(s.trino_connection()?)?;
     let ps = s.plan_settings();
-    let sources = src.read_tables(
-        &trino,
-        &ps.source_catalog,
-        &s.schemas(),
-        redaction,
-        ps.modes.full_refresh_max_rows,
-    )?;
+    let max = ps.modes.full_refresh_max_rows;
+    let sources = if s.native.enabled {
+        src.read_catalog(&s.schemas(), redaction, max)?
+    } else {
+        let trino = ekos_lakehouse_trino::TrinoReader::new(s.trino_connection()?)?;
+        src.read_tables(&trino, &ps.source_catalog, &s.schemas(), redaction, max)?
+    };
     let spec = provider.spec();
     let mut plan = ekos_lakehouse_bronze::plan_for(spec.as_ref(), &sources, &ps, facts);
     refuse_unreadable(&mut plan, src.unreadable(&s.schemas())?);
