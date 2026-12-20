@@ -5,13 +5,11 @@ approved plan, the Iceberg tables and their contents are the same. The Trino pro
 
 ```toml
 # ekos.toml
-[extensions.lakehouse.native]
-enabled = true                  # plan, sync, load, deletes, reconcile and doctor need no Trino
-silver = true                   # silver's SQL is the engine's own, and the Dagster code calls these commands
+[extensions.lakehouse]
+engine = "native"               # ekos-lake for bronze and silver, DuckDB for the marts; "trino" is the default
+# [extensions.lakehouse.native]
 # program = "ekos-lake"         # on PATH by default
 # config = "lake.toml"          # relative to the project
-[extensions.lakehouse.gold]
-engine = "duckdb"               # Trino's marts cannot be in a native project
 ```
 
 ```toml
@@ -36,6 +34,30 @@ memory-limit-mb = 2048          # what needs more goes to disk
 ```
 
 `lakehouse generate` then writes the pipeline repository for it. `lakehouse doctor` opens the lake and the source.
+`[extensions.lakehouse.native] enabled = true` without `engine` takes bronze alone to `ekos-lake`; silver stays with Trino.
+
+## A project that runs on Trino
+
+```sh
+ekos-lakehouse lakehouse switch native            # what would change, and what is in the way; changes nothing
+ekos-lakehouse lakehouse switch native --apply    # ekos.toml, lake.toml when there is none, one commit of the repository
+ekos-lakehouse lakehouse run --wait               # the next run goes on from the same tables
+ekos-lakehouse lakehouse switch trino --apply     # and back
+```
+
+The deployed plan is kept, so no change of the source comes in with the switch, and no table is loaded anew. The dry run
+makes the change on a clone of the repository, has `ekos-lake` read the project and a row of every table, and reads the
+source without Trino. Then it says:
+
+- **SQL that people wrote**, a model of their own or a generated one they edited, is put into the engine's SQL. On the way
+  back it is as it was, unless it was changed since: then it is named, and nothing is done.
+- **Marts that Trino built** are proposed again from their descriptions, for DuckDB. Merging them is yours, as ever. The old
+  tables stay in the catalog and get no new rows: point dashboards at the marts file. On the way back the marts stay on DuckDB.
+- **In the way** are: changes not committed, open mart proposals, translated Pentaho or Talend packages, bronze or Dagster
+  files edited by hand, SQL with no native form, columns without a reader, and a lake or a source that does not answer.
+
+Let no run be going when you switch. `generate` and `sync` refuse a project whose `ekos.toml` was changed to the other engine by
+hand, because SQL of the old one would stay in the repository and some of it would run.
 
 ## The steps
 
@@ -69,6 +91,6 @@ Give the container the variables that `ekos.toml` and `lake.toml` name. For an O
 ## What it does not do yet
 
 - Translated Pentaho and Talend packages: keep such a project on Trino. One with partitions (`dagster/etl.py`) is refused.
-- `lakehouse cdc run` prepares bronze through Trino.
+- `lakehouse cdc run` makes its tables ready through Trino: keep `trino-url` and Trino for it.
 - A source engine of a private build needs `read_catalog` in its provider.
 - Source columns without a reader: MySQL's spatial types; Oracle's `ROWID`, `UROWID` and `XMLTYPE`. Their table fails and is named.

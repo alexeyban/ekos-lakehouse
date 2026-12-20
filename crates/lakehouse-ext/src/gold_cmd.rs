@@ -307,6 +307,16 @@ pub async fn draft(
         ],
     )
     .is_ok();
+    // Its id says nothing of the engine: a branch of another one, or one merged whose model has gone since
+    // (`lakehouse switch`), proposes nothing.
+    let model = gold::model_path(engine, &spec.mart);
+    let has = |at: &str| git(repo, &["cat-file", "-e", &format!("{at}:{model}")]).is_ok();
+    let merged = || git(repo, &["merge-base", "--is-ancestor", &branch, "HEAD"]).is_ok();
+    let stale = exists && (!has(&branch) || (merged() && !has("HEAD")));
+    if stale {
+        git(repo, &["branch", "-D", &branch])?;
+    }
+    let exists = exists && !stale;
     if !exists {
         let wt = std::env::temp_dir().join(format!("ekos-lh-gold-{id}"));
         let _ = std::fs::remove_dir_all(&wt);

@@ -5,11 +5,8 @@ project on disk: models, tests, history, sources. Only the SQL in it is the engi
 
 ```toml
 # ekos.toml: `lakehouse generate` then writes silver for this engine
-[extensions.lakehouse.native]
-enabled = true                  # bronze, deletes and reconciliation
-silver = true
-[extensions.lakehouse.gold]
-engine = "duckdb"               # Trino's marts cannot be in a native project
+[extensions.lakehouse]
+engine = "native"
 ```
 
 ```sh

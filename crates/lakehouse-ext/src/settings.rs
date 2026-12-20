@@ -5,9 +5,30 @@
 
 use serde::{Deserialize, Serialize};
 
+/// `engine` in `[extensions.lakehouse]`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Engine {
+    Trino,
+    Native,
+}
+
+impl Engine {
+    pub fn name(self) -> &'static str {
+        match self {
+            Engine::Trino => "trino",
+            Engine::Native => "native",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct Settings {
+    /// EKOS RFC 0308, P4.19: what the lakehouse runs on. `native` is `ekos-lake` for bronze and silver and
+    /// DuckDB for the marts: `[extensions.lakehouse.native]` `enabled` and `silver`, and gold's engine, in
+    /// one word. Default `trino`. `lakehouse switch` changes a project that is built already.
+    pub engine: Option<Engine>,
     /// Trino coordinator, e.g. `http://127.0.0.1:58080`.
     pub trino_url: Option<String>,
     /// Polaris health endpoint (management port), e.g. `http://127.0.0.1:58182/q/health`.
@@ -312,6 +333,40 @@ pub struct GoldSettings {
 }
 
 impl Settings {
+    /// What the project runs on: wholly native, or Trino (which a project with the native bronze alone
+    /// still needs for silver).
+    pub fn runs_on(&self) -> Engine {
+        if self.native.silver {
+            Engine::Native
+        } else {
+            Engine::Trino
+        }
+    }
+
+    /// `engine` in the settings it stands for. A setting that says otherwise is refused, not overruled.
+    fn apply_engine(&mut self) -> anyhow::Result<()> {
+        match self.engine {
+            None => {}
+            Some(Engine::Trino) => anyhow::ensure!(
+                !self.native.enabled && !self.native.silver,
+                "`engine = \"trino\"` and `[extensions.lakehouse.native]` `enabled` or `silver` say different \
+                 things: keep one"
+            ),
+            Some(Engine::Native) => {
+                use ekos_lakehouse_bronze::GoldEngine;
+                anyhow::ensure!(
+                    self.gold.engine != Some(GoldEngine::Trino),
+                    "`engine = \"native\"` builds the marts with DuckDB, and `[extensions.lakehouse.gold]` says \
+                     `engine = \"trino\"`: remove that"
+                );
+                self.gold.engine = Some(GoldEngine::Duckdb);
+                self.native.enabled = true;
+                self.native.silver = true;
+            }
+        }
+        Ok(())
+    }
+
     /// The read path into bronze: the engine the project loads it with.
     pub fn bronze_reader(&self) -> anyhow::Result<Box<dyn ekos_migrate_validate::EngineReader>> {
         if self.native.enabled {
@@ -633,6 +688,7 @@ pub fn load_with(
     s.engines = engines.clone();
     let provider = engines.get(&s.engine())?.clone();
     provider.check_settings(&mut s, &config.databases)?;
+    s.apply_engine()?;
     anyhow::ensure!(
         s.native.enabled || !s.native.silver,
         "`[extensions.lakehouse.native] silver = true` needs `enabled = true` there: silver reads the \
@@ -725,6 +781,28 @@ owners = ["ADEMPIERE"]
         };
         assert!(of(true).unwrap());
         assert!(of(false).unwrap_err().to_string().contains("enabled"));
+    }
+
+    #[test]
+    fn one_word_for_the_engine() {
+        let of = |text: &str| {
+            let c: ekos_compiler_core::EkosConfig =
+                toml::from_str(&format!("[extensions.lakehouse]\n{text}")).unwrap();
+            load(&c)
+        };
+        let s = of("engine = \"native\"\n").unwrap();
+        assert!(s.native.enabled && s.native.silver && s.runs_on() == Engine::Native);
+        assert!(!s.plan_settings().gold_engine.is_trino());
+        assert!(!s.plan_settings().silver_engine.is_trino());
+        let s = of("engine = \"trino\"\n").unwrap();
+        assert_eq!((s.runs_on(), s.native.enabled), (Engine::Trino, false));
+        for bad in [
+            "engine = \"native\"\n[extensions.lakehouse.gold]\nengine = \"trino\"\n",
+            "engine = \"trino\"\n[extensions.lakehouse.native]\nenabled = true\n",
+            "engine = \"spark\"\n",
+        ] {
+            assert!(of(bad).is_err(), "{bad}");
+        }
     }
 
     /// A home project's pipeline never lands in its sources (EKOS RFC 0178).

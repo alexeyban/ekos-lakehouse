@@ -117,7 +117,7 @@ pub fn lake_name(t: &TablePlan) -> String {
 
 /// Held by every step of one pipeline repository; maintenance holds it alone, since a table compacted
 /// while it is replaced fails one of the two.
-fn turn(repo: &Path, alone: bool) -> Result<std::fs::File> {
+pub(crate) fn turn(repo: &Path, alone: bool) -> Result<std::fs::File> {
     let dir = repo.join(".lakehouse");
     std::fs::create_dir_all(&dir)?;
     let path = dir.join("native.lock");
@@ -705,6 +705,51 @@ pub fn nodes(s: &Settings, repo: &Path) -> Result<Vec<Value>> {
     })?;
     ensure!(ok, "the silver project was not read: {said}");
     Ok(out)
+}
+
+/// Reads a row of each table with `ekos-lake`, by its name in the lake. Returns how many it read and how many
+/// are not there, and the others with the reason. The rows are dropped here.
+pub fn readable(
+    s: &Settings,
+    names: &[String],
+) -> Result<(crate::switch::Tables, Vec<(String, String)>)> {
+    // Once, so that a lake that does not open says so once.
+    s.bronze_reader()?.query("SELECT 1")?;
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let one = || -> Result<(crate::switch::Tables, Vec<(String, String)>)> {
+        let lake = s.bronze_reader()?;
+        let (mut tables, mut bad) = (crate::switch::Tables::default(), vec![]);
+        while let Some(name) = names.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+            let (ns, t) = name.split_once('.').unwrap_or(("", name));
+            let q = |n: &str| n.replace('"', "\"\"");
+            let sql = format!("SELECT * FROM iceberg.\"{}\".\"{}\" LIMIT 1", q(ns), q(t));
+            match lake.query(&sql).map_err(|e| e.to_string()) {
+                Ok(_) => tables.read += 1,
+                // Read, and only then not to be written as text.
+                Err(e) if e.contains("has no text form here") => tables.read += 1,
+                // The table, and not one of its files.
+                Err(e) if e.contains(&format!("table 'iceberg.{name}' not found")) => {
+                    tables.absent += 1
+                }
+                Err(e) => bad.push((name.clone(), e)),
+            }
+        }
+        Ok((tables, bad))
+    };
+    std::thread::scope(|sc| {
+        let all: Vec<_> = (0..4).map(|_| sc.spawn(one)).collect();
+        let mut out = (crate::switch::Tables::default(), vec![]);
+        for t in all {
+            let (tables, bad) = t
+                .join()
+                .map_err(|_| anyhow::anyhow!("reading the lake failed"))??;
+            out.0.read += tables.read;
+            out.0.absent += tables.absent;
+            out.1.extend(bad);
+        }
+        out.1.sort();
+        Ok(out)
+    })
 }
 
 /// The tables of this project, bronze's and silver's: another project may be in the same catalog.

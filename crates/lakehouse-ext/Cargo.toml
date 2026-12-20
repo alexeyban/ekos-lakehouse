@@ -59,10 +59,11 @@ serde_yaml.workspace = true
 sha2.workspace = true
 sqlparser = { workspace = true, features = ["visitor"] }
 tokio.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
 uuid.workspace = true
 tempfile = "3"
 
 [dev-dependencies]
 chrono = "0.4"
-toml.workspace = true
 postgres = "0.19"

@@ -48,6 +48,7 @@ pub mod source_oracle;
 pub mod source_sqlserver;
 pub mod spec;
 pub mod sql_fixture;
+pub mod switch;
 pub mod sync;
 pub mod talend_cmd;
 pub mod talend_plan;
@@ -373,6 +374,31 @@ impl EkosExtension for LakehouseExtension {
                             clap::Arg::new("run-id")
                                 .long("run-id")
                                 .help("The orchestrator's run id (default: manual-<time>)"),
+                        )
+                        .arg(
+                            clap::Arg::new("json")
+                                .long("json")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Machine-readable output"),
+                        ),
+                )
+                .subcommand(
+                    clap::Command::new("switch")
+                        .about(
+                            "Change the engine the project runs on, keeping its plan and its tables: says \
+                                what would change and what stands in the way, and does it with --apply",
+                        )
+                        .arg(
+                            clap::Arg::new("engine")
+                                .required(true)
+                                .value_parser(["native", "trino"])
+                                .help("native: ekos-lake and DuckDB; trino: Trino and dbt-trino"),
+                        )
+                        .arg(
+                            clap::Arg::new("apply")
+                                .long("apply")
+                                .action(clap::ArgAction::SetTrue)
+                                .help("Do it: ekos.toml, lake.toml and one commit of the pipeline repository"),
                         )
                         .arg(
                             clap::Arg::new("json")
@@ -1680,6 +1706,8 @@ impl EkosExtension for LakehouseExtension {
             // The native engine's steps: the source is read, the lake and the ledger written. Nothing a
             // person decides is in them; the mass-delete guard stops `load` too.
             ("lakehouse load", Class::External, false),
+            // Rewrites ekos.toml and the pipeline repository with `--apply`.
+            ("lakehouse switch", Class::Admin, false),
             ("lakehouse build", Class::External, false),
             ("lakehouse maintain", Class::External, false),
             ("lakehouse status", Class::Read, false),
@@ -1857,28 +1885,12 @@ impl EkosExtension for LakehouseExtension {
                     Some(o) => ctx.invoked_from.join(o),
                     None => pipeline_dir(&settings, ctx),
                 };
+                if let Ok(deployed) = plan_cmd::read_lock(&out) {
+                    switch::same_engine(&deployed, &settings)?;
+                }
                 let mut silver = settings.silver_settings();
                 let plan = if m.get_flag("from-lock") {
-                    // The masks the deployed silver was built with: `ekos.toml`'s and step 3's, as
-                    // the last plan read them. Without them silver would be rendered unmasked
-                    // (EKOS RFC 0260 §2.5).
-                    let dir = extraction::state_dir(ctx.config, ctx.cwd);
-                    match extraction::read_proposal(&dir)? {
-                        Some(p) => {
-                            let changes = extraction::read_changes(&dir)?;
-                            silver.pii = extraction::finalize(
-                                &settings.engines,
-                                &p,
-                                &changes,
-                                &settings.pii,
-                            )
-                            .masks;
-                        }
-                        None => eprintln!(
-                            "note: no plan read here yet: silver is masked by ekos.toml's \
-                             [extensions.lakehouse] pii only"
-                        ),
-                    }
+                    silver = deployed_silver(ctx, &settings)?;
                     plan_cmd::read_lock_for(&out, &settings)?
                 } else {
                     let f = fresh(&settings, ctx, &out)?;
@@ -1920,6 +1932,7 @@ impl EkosExtension for LakehouseExtension {
                     Ok(())
                 })
             }
+            Some(("switch", m)) => switch_cmd(ctx, m, engines).await,
             Some(("load", m)) => native_load(ctx, m, engines),
             Some(("build", m)) => native_build(ctx, m, engines),
             Some(("maintain", m)) => native_maintain(ctx, m, engines),
@@ -2043,6 +2056,9 @@ impl EkosExtension for LakehouseExtension {
                 let settings = settings_in(ctx, engines)?;
                 workflow::gate(&settings, ctx)?;
                 let repo = pipeline_dir(&settings, ctx);
+                if let Ok(deployed) = plan_cmd::read_lock(&repo) {
+                    switch::same_engine(&deployed, &settings)?;
+                }
                 // RFC 0226: step 3 and the operator's changes apply; sync's own rules (RFC 0194)
                 // decide what a source change does, so the plan approval does not gate it.
                 let f = fresh(&settings, ctx, &repo)?;
@@ -3970,6 +3986,27 @@ async fn marts_cmd(
     }
 }
 
+/// Silver with the masks the deployed one was built with: `ekos.toml`'s and step 3's, as the last plan read
+/// them. Without them silver would be rendered unmasked (EKOS RFC 0260 §2.5).
+fn deployed_silver(
+    ctx: &CommandContext<'_>,
+    settings: &settings::Settings,
+) -> anyhow::Result<ekos_lakehouse_silver::SilverSettings> {
+    let mut silver = settings.silver_settings();
+    let dir = extraction::state_dir(ctx.config, ctx.cwd);
+    match extraction::read_proposal(&dir)? {
+        Some(p) => {
+            let changes = extraction::read_changes(&dir)?;
+            silver.pii = extraction::finalize(&settings.engines, &p, &changes, &settings.pii).masks;
+        }
+        None => eprintln!(
+            "note: no plan read here yet: silver is masked by ekos.toml's \
+             [extensions.lakehouse] pii only"
+        ),
+    }
+    Ok(silver)
+}
+
 /// The project's settings, the native engine's configuration found from its directory.
 pub(crate) fn settings_in(
     ctx: &CommandContext<'_>,
@@ -4013,6 +4050,76 @@ pub(crate) fn record_dbt_results(
     Ok(format!(
         "recorded {n} dbt model results ({failed} failing) for run {run}"
     ))
+}
+
+/// `lakehouse switch` (EKOS RFC 0308, P4.19).
+async fn switch_cmd(
+    ctx: &CommandContext<'_>,
+    m: &clap::ArgMatches,
+    engines: &engines::Engines,
+) -> anyhow::Result<()> {
+    let settings = settings_in(ctx, engines)?;
+    let to = match m.get_one::<String>("engine").map(String::as_str) {
+        Some("native") => settings::Engine::Native,
+        _ => settings::Engine::Trino,
+    };
+    let repo = pipeline_dir(&settings, ctx);
+    let plan = plan_cmd::read_lock_for(&repo, &settings)?;
+    let silver = deployed_silver(ctx, &settings)?;
+    let redaction = ctx.config.redaction_config();
+    let read = |text: &str| -> anyhow::Result<settings::Settings> {
+        let c: ekos_compiler_core::EkosConfig = toml::from_str(text)?;
+        settings::load_with(&c, engines)
+    };
+    let switch = switch::Switch {
+        to,
+        config_path: ctx.invoked_from.join(ctx.config_path),
+        base: ctx.cwd.to_path_buf(),
+        repo: repo.clone(),
+        plan: &plan,
+        silver: &silver,
+        settings: &settings,
+        read: &read,
+        redaction: &redaction,
+    };
+    let apply = m.get_flag("apply");
+    let r = off_runtime(|| switch.run(apply))?;
+    if m.get_flag("json") {
+        println!("{}", serde_json::to_string(&r)?);
+    } else {
+        print!("{}", switch::render(&r));
+    }
+    anyhow::ensure!(
+        r.blockers.is_empty(),
+        "not switched: see what is in the way"
+    );
+    if !r.applied {
+        eprintln!(
+            "nothing is changed: `lakehouse switch {} --apply` does this",
+            r.to
+        );
+        return Ok(());
+    }
+    let new = read(&std::fs::read_to_string(&switch.config_path)?)?;
+    let url = new.dagster_url.clone();
+    off_runtime(|| {
+        run_cmd::reload_after(url.as_deref(), &repo);
+        Ok(())
+    })?;
+    // The marts were approved as Trino's SQL: DuckDB's is a proposal again, for a person to merge.
+    let mut new = new;
+    new.native.base = ctx.cwd.to_path_buf();
+    for mart in &r.marts {
+        let description = repo.join(marts::description_path(mart));
+        if let Err(e) = gold_draft(ctx, &new, &description).await {
+            eprintln!("{mart} is not proposed: {e:#}");
+        }
+    }
+    eprintln!(
+        "switched to {}. Next: merge the marts' proposals, if any, and run the job (`lakehouse run`)",
+        r.to
+    );
+    Ok(())
 }
 
 fn jobs_arg(help: &'static str) -> clap::Arg {

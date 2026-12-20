@@ -29,7 +29,7 @@ fn head(text: &str) -> (&str, &str) {
             .strip_prefix("{{")
             .is_some_and(|c| c.trim_start().starts_with("config("))
         {
-            t.find("}}").map(|i| i + 2)
+            crate::jinja::expression_end(t)
         } else {
             None
         };
@@ -181,6 +181,19 @@ mod tests {
              WITH b AS (\n  SELECT\n    *\n  FROM\n    {{ source('S', 'T') }}\n)\nSELECT\n  \"id\",\n  \
              ekos_add(a, CAST(1 AS INT)) AS n\nFROM\n  b\nWHERE\n  \"id\" IS DISTINCT FROM CAST(2 AS INT) AND a = 1\n"
         );
+    }
+
+    #[test]
+    fn a_config_ends_where_its_call_does() {
+        for head in [
+            "{{ config(meta={'dagster': {'group': 'silver'}}, alias='x') }}",
+            "{{ config(alias='a}} )', note=\"it's (\") }}",
+            "{{\n  config(\n    tags=['a']\n  )\n}}",
+        ] {
+            let t = file(&format!("{head}\nselect a from t\n")).unwrap();
+            assert_eq!(t, format!("{head}\n\nSELECT\n  a\nFROM\n  t\n"));
+        }
+        assert!(file("{{ config(alias='x'\nselect a from t\n").is_err());
     }
 
     #[test]

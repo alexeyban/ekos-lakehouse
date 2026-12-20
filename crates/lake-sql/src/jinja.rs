@@ -43,15 +43,14 @@ pub fn hold(sql: &str) -> Result<(String, Held), Refused> {
             ));
         }
         if !in_string && rest.starts_with("{{") {
-            let end = rest
-                .find("}}")
+            let end = expression_end(rest)
                 .ok_or_else(|| Refused::Unreadable("an open Jinja expression".into()))?;
-            let text = &rest[..end + 2];
+            let text = &rest[..end];
             if !text[2..].trim_start().starts_with("config(") {
                 out += &format!("{NAME}{}", held.len());
                 held.push(text.to_string());
             }
-            rest = &rest[end + 2..];
+            rest = &rest[end..];
             continue;
         }
         in_string ^= c == '\'';
@@ -59,6 +58,32 @@ pub fn hold(sql: &str) -> Result<(String, Held), Refused> {
         rest = &rest[c.len_utf8()..];
     }
     Ok((out, Held(held)))
+}
+
+/// Where the `{{ … }}` that a text begins with ends. A call's values may be dictionaries in dictionaries, whose braces
+/// close nothing, and texts with any of these signs in them.
+pub(crate) fn expression_end(t: &str) -> Option<usize> {
+    let (mut depth, mut text) = (0, None);
+    let mut escaped = false;
+    for (i, c) in t.char_indices() {
+        match text {
+            Some(_) if escaped => escaped = false,
+            Some(_) if c == '\\' => escaped = true,
+            Some(q) => {
+                if c == q {
+                    text = None;
+                }
+            }
+            None => match c {
+                '\'' | '"' => text = Some(c),
+                '(' => depth += 1,
+                ')' => depth -= 1,
+                '}' if depth == 0 && t[i..].starts_with("}}") => return Some(i + 2),
+                _ => {}
+            },
+        }
+    }
+    None
 }
 
 /// Quoted names in lower case.

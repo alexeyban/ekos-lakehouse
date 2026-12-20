@@ -233,7 +233,8 @@ if NODES:
         specs=[
             dg.AssetSpec(
                 key=_keys[n["id"]],
-                group_name=_dagster[n["id"]].get("group") or "silver",
+                # As on Trino: a model that names no group is there, and not in the scheduled job.
+                group_name=_dagster[n["id"]].get("group"),
                 deps=_read(n),
                 skippable=True,
                 description=n["description"] or None,
