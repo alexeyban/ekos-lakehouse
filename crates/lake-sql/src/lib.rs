@@ -7,6 +7,7 @@
 //! the runner renders a model before its SQL comes here.
 
 mod jinja;
+pub mod project;
 mod walk;
 
 use sqlparser::dialect::Dialect;
@@ -46,6 +47,11 @@ pub(crate) fn no<T>(what: impl Into<String>) -> Result<T, Refused> {
 
 /// One query (`SELECT`, `WITH`, `VALUES`) for the native engine.
 pub fn query(trino: &str) -> Result<String, Refused> {
+    let (text, held) = rewritten(trino)?;
+    Ok(held.put_back(&text))
+}
+
+pub(crate) fn rewritten(trino: &str) -> Result<(String, jinja::Held), Refused> {
     let (sql, held) = jinja::hold(trino)?;
     // Trino folds quoted names too; DataFusion does not.
     let sql = jinja::fold(&sql)?;
@@ -57,7 +63,7 @@ pub fn query(trino: &str) -> Result<String, Refused> {
         ));
     };
     walk::query(q)?;
-    Ok(held.put_back(&q.to_string()))
+    Ok((q.to_string(), held))
 }
 
 /// One expression.

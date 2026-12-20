@@ -1,0 +1,17 @@
+name: shop
+version: "1.0.0"
+config-version: 2
+profile: ekos_lake
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+models:
+  shop:
+    +materialized: table
+    +schema: run_shop
+    inc:
+      +materialized: incremental
+      +tags: [steps]
+vars:
+  step: 1

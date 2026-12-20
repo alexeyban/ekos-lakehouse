@@ -71,6 +71,66 @@ enum Command {
         #[arg(long)]
         run_id: String,
     },
+    /// Build a dbt project written for this engine: its models, history and tests, in the order of what
+    /// they read. Writes `target/manifest.json` and `target/run_results.json`. One JSON line for each
+    /// that did not pass, and one for the whole. Exit 1 when something failed.
+    Build {
+        /// The directory of `dbt_project.yml`.
+        #[arg(long, default_value = "dbt")]
+        project: PathBuf,
+        /// `name`, `+name` with all it reads, `name+` with all that reads it. May be given again.
+        #[arg(long = "select")]
+        select: Vec<String>,
+        /// Make incremental tables anew.
+        #[arg(long)]
+        full_refresh: bool,
+        /// Variables, as one JSON object.
+        #[arg(long, default_value = "{}")]
+        vars: String,
+        /// Models built at the same time.
+        #[arg(long, default_value_t = 4, value_parser = clap::value_parser!(u16).range(1..=64))]
+        threads: u16,
+        /// Build without testing.
+        #[arg(long)]
+        no_tests: bool,
+        /// A line for every model and test.
+        #[arg(long)]
+        verbose: bool,
+    },
+    /// Write a dbt project made for Trino as one for this engine. A file with something that has no rule is
+    /// named and left out. Exit 1 when there is one.
+    Translate {
+        #[arg(long)]
+        project: PathBuf,
+        /// A directory that is not there yet.
+        #[arg(long)]
+        to: PathBuf,
+    },
+    /// Put small files together and apply deletes, let old snapshots go, and remove files that belong to no
+    /// snapshot. One JSON line for each table where something was done or left for a reason.
+    Maintain {
+        /// `namespace.table`, or a namespace's beginning: `bronze_*`. May be given again. All when absent.
+        #[arg(long = "table")]
+        tables: Vec<String>,
+        /// Snapshots older than this go: no query can go back further.
+        #[arg(long, default_value_t = 7)]
+        expire_days: u64,
+        /// Snapshots that stay whatever their age.
+        #[arg(long, default_value_t = 5)]
+        retain_last: usize,
+        /// Files of no snapshot go when they are older than this; a younger one may be of a running write.
+        /// Less than a day only with `--dry-run`.
+        #[arg(long, default_value_t = 3)]
+        orphan_days: u64,
+        #[arg(long, default_value_t = 128)]
+        target_mb: u64,
+        /// Tables at the same time.
+        #[arg(long, default_value_t = 4, value_parser = clap::value_parser!(u16).range(1..=64))]
+        jobs: u16,
+        /// Say what would be done, and do nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// The tables, read-only, over the PostgreSQL wire protocol, as `[endpoint]` in `lake.toml` says:
     /// its users, their roles, and the schemas a role may read. Prints one JSON line when it listens.
     Serve,
@@ -160,6 +220,188 @@ struct LoadArgs {
     tables: Vec<String>,
     run: Run,
     jobs: usize,
+}
+
+/// Files of a dbt project by their path under it, without what dbt itself makes.
+fn project_files(
+    root: &std::path::Path,
+    at: &std::path::Path,
+    out: &mut std::collections::BTreeMap<String, String>,
+) -> Result<()> {
+    for e in std::fs::read_dir(at).with_context(|| at.display().to_string())? {
+        let p = e?.path();
+        let name = p
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        if p.is_dir() {
+            if !matches!(name.as_str(), "target" | "logs" | "dbt_packages" | ".git") {
+                project_files(root, &p, out)?;
+            }
+        } else if let Ok(text) = std::fs::read_to_string(&p) {
+            let rel = p.strip_prefix(root)?.to_string_lossy().replace('\\', "/");
+            out.insert(rel, text);
+        }
+    }
+    Ok(())
+}
+
+fn translate(project: &std::path::Path, to: &std::path::Path) -> Result<()> {
+    if to.exists() {
+        bail!("{} is there already", to.display());
+    }
+    let mut all = std::collections::BTreeMap::new();
+    project_files(project, project, &mut all)?;
+    if !all.contains_key("dbt_project.yml") {
+        bail!("{} has no dbt_project.yml", project.display());
+    }
+    let (new, left) = ekos_lakehouse_lake_sql::project::files(&all);
+    for (path, text) in &new {
+        let p = to.join(path);
+        if let Some(d) = p.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        std::fs::write(&p, text).with_context(|| p.display().to_string())?;
+    }
+    for (path, why) in &left {
+        println!(
+            "{}",
+            serde_json::json!({"left_out": path, "why": why.to_string()})
+        );
+    }
+    println!(
+        "{}",
+        serde_json::json!({"written": new.len(), "left_out": left.len()})
+    );
+    if !left.is_empty() {
+        bail!("{} file(s) have no native form", left.len());
+    }
+    Ok(())
+}
+
+async fn build_project(
+    engine: Engine,
+    project: &std::path::Path,
+    vars: &str,
+    o: ekos_lakehouse_lake_run::Options,
+    verbose: bool,
+) -> Result<()> {
+    use ekos_lakehouse_lake_run::{Project, Status, build, write};
+    let vars = serde_json::from_str(vars).context("--vars is one JSON object")?;
+    let p = Arc::new(Project::read(project, vars)?);
+    let r = build(Arc::new(engine), p.clone(), &o, |o| {
+        if verbose || !matches!(o.status, Status::Success | Status::Pass) {
+            let b = o.built.as_ref();
+            println!(
+                "{}",
+                serde_json::json!({
+                    "id": o.id, "status": o.status.name(), "seconds": o.seconds, "message": o.message,
+                    "failures": o.failures, "rows": b.map(|b| b.rows), "how": b.map(|b| &b.how),
+                    "reason": b.map(|b| &b.reason).filter(|r| !r.is_empty()),
+                })
+            );
+        }
+    })
+    .await?;
+    let dir = write(&p, &r)?;
+    let n = |s| r.count(s);
+    println!(
+        "{}",
+        serde_json::json!({
+            "seconds": r.seconds, "success": n(Status::Success), "error": n(Status::Error),
+            "skipped": n(Status::Skipped), "pass": n(Status::Pass), "fail": n(Status::Fail),
+            "warn": n(Status::Warn), "results": dir.join("run_results.json"),
+        })
+    );
+    if r.failed() {
+        bail!("the build failed");
+    }
+    Ok(())
+}
+
+async fn maintain_all(
+    engine: Arc<Engine>,
+    config: &LakeConfig,
+    tables: &[String],
+    p: ekos_lakehouse_engine::maintain::Policy,
+    jobs: usize,
+) -> Result<()> {
+    use ekos_lakehouse_engine::maintain::{Maintained, Storage, maintain};
+    let wanted = |name: &str| {
+        let of = |t: &String| match t.strip_suffix('*') {
+            Some(stem) => name.starts_with(stem),
+            None => name == t,
+        };
+        tables.is_empty() || tables.iter().any(of)
+    };
+    let storage = Storage::new(config)?;
+    let (free, mut runs) = (Arc::new(Semaphore::new(jobs)), JoinSet::new());
+    for ns in engine.catalog.namespaces().await? {
+        for t in engine.catalog.tables(&ns).await? {
+            let name = format!("{ns}.{t}");
+            if !wanted(&name) {
+                continue;
+            }
+            let (engine, storage) = (engine.clone(), storage.clone());
+            let (free, p, ns) = (free.clone(), p.clone(), ns.clone());
+            runs.spawn(async move {
+                let _turn = free.acquire_owned().await;
+                let id = iceberg::NamespaceIdent::from_strs(ns.split('.'));
+                let r = match id {
+                    Ok(ns) => {
+                        let id = iceberg::TableIdent::new(ns, t);
+                        maintain(engine.catalog.as_ref(), &storage, &id, &p).await
+                    }
+                    Err(e) => Err(e.into()),
+                };
+                (name, r)
+            });
+        }
+    }
+    if runs.is_empty() {
+        bail!("no table has such a name");
+    }
+    let (mut all, mut failed) = (runs.len(), 0);
+    let mut sum = Maintained::default();
+    while let Some(r) = runs.join_next().await {
+        let (name, r) = r?;
+        match r {
+            Ok(m) => {
+                if m != Maintained::default() {
+                    println!("{}", told(&name, &m));
+                }
+                sum.compacted += m.compacted;
+                sum.into += m.into;
+                sum.deletes_applied += m.deletes_applied;
+                sum.snapshots_expired += m.snapshots_expired;
+                sum.files_expired += m.files_expired;
+                sum.orphans += m.orphans;
+                sum.orphan_bytes += m.orphan_bytes;
+            }
+            Err(e) => {
+                failed += 1;
+                println!(
+                    "{}",
+                    serde_json::json!({"table": name, "error": format!("{e:#}")})
+                );
+            }
+        }
+    }
+    all -= failed;
+    println!("{}", told(&format!("{all} tables"), &sum));
+    if failed > 0 {
+        bail!("{failed} table(s) were not maintained");
+    }
+    Ok(())
+}
+
+fn told(name: &str, m: &ekos_lakehouse_engine::maintain::Maintained) -> serde_json::Value {
+    serde_json::json!({
+        "table": name, "compacted": m.compacted, "into": m.into, "deletes_applied": m.deletes_applied,
+        "snapshots_expired": m.snapshots_expired, "files_expired": m.files_expired, "orphans": m.orphans,
+        "orphan_bytes": m.orphan_bytes, "notes": m.notes,
+    })
 }
 
 fn read_plan(p: &std::path::Path) -> Result<Plan> {
@@ -263,19 +505,58 @@ fn main() -> Result<()> {
 
 async fn run() -> Result<()> {
     let cli = Cli::parse();
+    if let Command::Translate { project, to } = &cli.command {
+        return translate(project, to);
+    }
     let config = LakeConfig::read(&cli.config)?;
     if matches!(cli.command, Command::Serve) {
-        return ekos_lakehouse_lake_endpoint::serve(&config, |address, tables| {
+        return ekos_lakehouse_lake_endpoint::serve(&config, |address, flight, tables| {
             println!(
                 "{}",
-                serde_json::json!({"listening": address.to_string(), "tables": tables})
+                serde_json::json!({"listening": address.to_string(), "flight": flight.map(|f| f.to_string()), "tables": tables})
             );
         })
         .await;
     }
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
-        Command::Serve => Ok(()),
+        Command::Serve | Command::Translate { .. } => Ok(()),
+        Command::Maintain {
+            tables,
+            expire_days,
+            retain_last,
+            orphan_days,
+            target_mb,
+            jobs,
+            dry_run,
+        } => {
+            let days = |n: u64| std::time::Duration::from_secs(n * 86_400);
+            let p = ekos_lakehouse_engine::maintain::Policy {
+                expire_older_than: days(expire_days),
+                retain_last,
+                target_bytes: target_mb << 20,
+                orphans_older_than: days(orphan_days),
+                dry_run,
+            };
+            maintain_all(Arc::new(engine), &config, &tables, p, jobs.into()).await
+        }
+        Command::Build {
+            project,
+            select,
+            full_refresh,
+            vars,
+            threads,
+            no_tests,
+            verbose,
+        } => {
+            let o = ekos_lakehouse_lake_run::Options {
+                select,
+                full_refresh,
+                threads: threads.into(),
+                tests: !no_tests,
+            };
+            build_project(engine, &project, &vars, o, verbose).await
+        }
         Command::Session => session(&engine).await,
         Command::Tombstone {
             plan,

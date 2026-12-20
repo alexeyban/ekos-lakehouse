@@ -20,16 +20,22 @@ ekos-lakehouse-engine.workspace = true
 ekos-lakehouse-lake-endpoint.workspace = true
 ekos-lakehouse-lake-client.workspace = true
 ekos-lakehouse-lake-load.workspace = true
+ekos-lakehouse-lake-run.workspace = true
+ekos-lakehouse-lake-sql.workspace = true
+iceberg.workspace = true
 serde_json.workspace = true
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tokio.workspace = true
 
 [dev-dependencies]
+datafusion.workspace = true
 ekos-lakehouse-trino.workspace = true
 ekos-migrate-validate.workspace = true
-iceberg.workspace = true
 tempfile = "3"
 postgres = "0.19"
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
 toml.workspace = true
+arrow-flight = { version = "58", features = ["flight-sql", "tls-ring"] }
+futures = "0.3"
+tonic = { version = "0.14", features = ["tls-ring"] }

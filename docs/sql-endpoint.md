@@ -7,6 +7,7 @@ DBeaver, Metabase, Grafana, SQLAlchemy, JDBC. It is part of the native engine (E
 # lake.toml, beside [catalog] and [storage]
 [endpoint]
 listen = "0.0.0.0:5433"        # 127.0.0.1:5433 when left out
+flight-listen = "0.0.0.0:5434" # Arrow Flight SQL too, for the same users; not there when left out
 tls-cert = "server.pem"        # needed unless it listens on the loopback address
 tls-key = "server.key"
 refresh-secs = 300             # how often the list of tables and columns is read again
@@ -35,6 +36,19 @@ psql "host=… port=5433 user=superset dbname=iceberg sslmode=verify-full sslroo
 - Only queries run. `SET search_path`, `SET statement_timeout` (not above the role's) and the settings drivers send are
   taken, for that client alone.
 - `EKOS_LAKE_LOG=info` logs each sign-in and each query's user, rows and time. Never the statement.
+
+## Arrow Flight SQL
+
+The same users, roles, SQL and limits, with the rows in Arrow's form: ADBC (Python, R, Go) and the Flight SQL JDBC driver.
+
+```python
+import adbc_driver_flightsql.dbapi as flight
+c = flight.connect("grpc+tls://host:5434", db_kwargs={"username": "superset", "password": "…"}, autocommit=True)
+c.cursor().execute("SELECT * FROM silver_erp.orders").fetch_arrow_table()
+```
+
+One query at a time, with parameters (`$1` or `?`). There is no `SET`, so a table is named with its schema. Updates,
+ingestion and Substrait plans are refused. A sign-in is good for eight hours, or until the server starts again.
 
 ## Where an answer is not PostgreSQL's
 

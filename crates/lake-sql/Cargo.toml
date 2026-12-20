@@ -9,4 +9,6 @@ rust-version.workspace = true
 
 [dependencies]
 sqlparser.workspace = true
+# DataFusion's own parser: it can lay a query out on lines.
+sqlparser_062 = { package = "sqlparser", version = "0.62" }
 thiserror.workspace = true

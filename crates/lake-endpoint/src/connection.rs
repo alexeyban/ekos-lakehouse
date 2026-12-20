@@ -20,7 +20,7 @@ use datafusion::physical_plan::execute_stream;
 use datafusion::prelude::{Expr, SessionContext};
 use datafusion::sql::parser::Statement as DfStatement;
 use ekos_lakehouse_engine::session::queries_only;
-use futures::{Sink, StreamExt};
+use futures::{Sink, Stream, StreamExt};
 use pgwire::api::auth::sasl::SASLAuthStartupHandler;
 use pgwire::api::auth::{DefaultServerParameterProvider, StartupHandler};
 use pgwire::api::cancel::CancelHandler;
@@ -186,23 +186,42 @@ impl Connection {
             .unwrap_or_else(|_| Err(error("XX000", "the statement could not be planned")))
     }
 
-    async fn run(
+    /// A connection of someone who signed in another way than `pgwire`'s.
+    pub fn of(server: Arc<Server>, user: &str) -> PgWireResult<Connection> {
+        let c = Connection::new(server);
+        c.signed(user)?;
+        Ok(c)
+    }
+
+    /// Gives the user a session with the role's schemas and limits. Only after a sign-in.
+    fn signed(&self, user: &str) -> PgWireResult<()> {
+        let role = self.server.users.role(user);
+        let role = role.ok_or_else(|| fatal("28000", "this user has no role"))?;
+        let ctx = self.server.session(&role).map_err(of_query)?;
+        search(&ctx, "public");
+        current_setting(&ctx, self.settings.clone());
+        for f in ["session_user", "current_user", "pg_get_userbyid"] {
+            functions::constant(&ctx, f, Some(user.into()));
+        }
+        let user = user.to_string();
+        let _ = self.signed_in.set(SignedIn { user, role, ctx });
+        Ok(())
+    }
+
+    /// Starts a query, and gives its rows as `convert` makes them, under the role's limits.
+    async fn start<T: Send + 'static>(
         &self,
         plan: LogicalPlan,
-        columns: SchemaRef,
-        format: &Format,
-        options: Arc<FormatOptions>,
+        convert: impl Fn(RecordBatch) -> PgWireResult<Vec<T>> + Send + Sync + 'static,
         turn: Turn,
-    ) -> PgWireResult<Response> {
+    ) -> PgWireResult<impl Stream<Item = PgWireResult<T>> + Send + 'static> {
         let me = self.me()?;
-        let fields = Arc::new(arrow_schema_to_pg_fields(&columns, format, Some(options))?);
         let (made, mut making) = mpsc::channel(2);
         let stop = CancellationToken::new();
         let work = self.server.work.spawn(make(
             me.ctx.clone(),
             plan,
-            columns,
-            fields.clone(),
+            convert,
             made,
             (turn.place.clone(), stop.clone()),
         ));
@@ -218,13 +237,65 @@ impl Connection {
             tracing::info!("{user}: {how}, {:.3} s", began.elapsed().as_secs_f64());
         });
         let from = futures::stream::unfold(from, |mut f| async { Some((f.recv().await?, f)) });
-        let rows = from.flat_map(|chunk| {
+        Ok(from.flat_map(|chunk: Chunk<T>| {
             futures::stream::iter(match chunk {
-                Ok(rows) => rows.into_iter().map(Ok).collect::<Vec<_>>(),
+                Ok((_, rows)) => rows.into_iter().map(Ok).collect::<Vec<_>>(),
                 Err(e) => vec![Err(e)],
             })
-        });
+        }))
+    }
+
+    async fn run(
+        &self,
+        plan: LogicalPlan,
+        columns: SchemaRef,
+        format: &Format,
+        options: Arc<FormatOptions>,
+        turn: Turn,
+    ) -> PgWireResult<Response> {
+        let fields = Arc::new(arrow_schema_to_pg_fields(&columns, format, Some(options))?);
+        let told = fields.clone();
+        let encode = move |b| encoded(&b, &columns, &told);
+        let rows = self.start(plan, encode, turn).await?;
         Ok(Response::Query(QueryResponse::new(fields, rows)))
+    }
+
+    /// The one query in `sql`, planned; its statement's refusal when it is another thing.
+    pub async fn query(
+        &self,
+        sql: &str,
+    ) -> PgWireResult<(Arc<LogicalPlan>, SchemaRef, Vec<Option<DataType>>)> {
+        self.me()?;
+        let mut all = self.server.reader.read(sql)?;
+        if all.len() > 1 {
+            return Err(error("42601", "one statement at a time"));
+        }
+        let limit = self.timeout(&self.me()?.role);
+        let plan = match all.pop() {
+            Some(s) => tokio::time::timeout(limit, self.plan(&s))
+                .await
+                .map_err(|_| timed_out())??,
+            None => return Err(error("42601", "there is no statement")),
+        };
+        match plan {
+            Prepared::Query {
+                plan,
+                columns,
+                parameters,
+            } => Ok((plan, columns, parameters)),
+            _ => Err(error("0A000", "only a query has an answer here")),
+        }
+    }
+
+    /// A query's rows as they are, in the columns told of.
+    pub async fn batches(
+        &self,
+        plan: LogicalPlan,
+        columns: SchemaRef,
+    ) -> PgWireResult<impl Stream<Item = PgWireResult<RecordBatch>> + Send + 'static> {
+        let turn = self.turn().await?;
+        self.start(plan, move |b| Ok(vec![as_told(&b, &columns)?]), turn)
+            .await
     }
 
     /// A statement about the session, with no plan.
@@ -488,17 +559,12 @@ fn milliseconds(v: &str) -> Option<u64> {
     n.checked_mul(unit)
 }
 
-/// The rows of a batch as they go to the client.
-fn encoded(
-    b: &RecordBatch,
-    columns: &SchemaRef,
-    fields: &Arc<Vec<FieldInfo>>,
-) -> PgWireResult<Vec<DataRow>> {
+/// A batch in the columns the client was told of before the query ran.
+fn as_told(b: &RecordBatch, columns: &SchemaRef) -> PgWireResult<RecordBatch> {
     let strict = CastOptions {
         safe: false,
         ..Default::default()
     };
-    // The client was told of these types before the query ran.
     let given: Vec<ArrayRef> = b
         .columns()
         .iter()
@@ -508,12 +574,21 @@ fn encoded(
         .map_err(|e| of_query(e.into()))?;
     let options =
         datafusion::arrow::array::RecordBatchOptions::new().with_row_count(Some(b.num_rows()));
-    let b = RecordBatch::try_new_with_options(columns.clone(), given, &options)
-        .map_err(|e| of_query(e.into()))?;
-    encode_recordbatch(fields.clone(), b).collect()
+    RecordBatch::try_new_with_options(columns.clone(), given, &options)
+        .map_err(|e| of_query(e.into()))
 }
 
-type Chunk = PgWireResult<Vec<DataRow>>;
+/// The rows of a batch as they go to a PostgreSQL client.
+fn encoded(
+    b: &RecordBatch,
+    columns: &SchemaRef,
+    fields: &Arc<Vec<FieldInfo>>,
+) -> PgWireResult<Vec<DataRow>> {
+    encode_recordbatch(fields.clone(), as_told(b, columns)?).collect()
+}
+
+/// Rows, and what they became for the client.
+type Chunk<T> = PgWireResult<(usize, Vec<T>)>;
 
 /// A task among the server's workers, stopped when it is no longer waited for.
 struct Work<T>(JoinHandle<T>, CancellationToken);
@@ -526,12 +601,11 @@ impl<T> Drop for Work<T> {
 }
 
 /// Runs a query on the workers. Its place among its role's is given back when this task is over.
-async fn make(
+async fn make<T: Send>(
     ctx: SessionContext,
     plan: LogicalPlan,
-    columns: SchemaRef,
-    fields: Arc<Vec<FieldInfo>>,
-    to: mpsc::Sender<Chunk>,
+    convert: impl Fn(RecordBatch) -> PgWireResult<Vec<T>> + Send,
+    to: mpsc::Sender<Chunk<T>>,
     (_place, stop): (Arc<OwnedSemaphorePermit>, CancellationToken),
 ) {
     let started = async {
@@ -549,7 +623,10 @@ async fn make(
     };
     while let Some(b) = rows.next().await {
         let chunk = match b {
-            Ok(b) => encoded(&b, &columns, &fields),
+            Ok(b) => {
+                let n = b.num_rows();
+                convert(b).map(|c| (n, c))
+            }
             Err(e) => Err(of_query(e)),
         };
         let last = chunk.is_err();
@@ -562,12 +639,12 @@ async fn make(
 /// Hands a query's rows to its client. It runs beside the connections and not among the workers, so the
 /// time limit holds when every worker is busy. A client that stops reading fills the channel, and the
 /// limit then ends the query: it cannot hold its role's place for ever.
-async fn send(
-    first: Option<Vec<DataRow>>,
-    mut making: mpsc::Receiver<Chunk>,
+async fn send<T: Send>(
+    first: Option<(usize, Vec<T>)>,
+    mut making: mpsc::Receiver<Chunk<T>>,
     work: Work<()>,
     turn: Turn,
-    to: mpsc::Sender<Chunk>,
+    to: mpsc::Sender<Chunk<T>>,
 ) -> String {
     let mut rows = 0;
     let mut next = first.map(Ok);
@@ -576,8 +653,8 @@ async fn send(
             return format!("{rows} rows");
         };
         let failed = match &chunk {
-            Ok(r) => {
-                rows += r.len();
+            Ok((n, _)) => {
+                rows += n;
                 None
             }
             Err(e) => Some(format!("failed, {e}")),
@@ -687,21 +764,9 @@ impl StartupHandler for SignIn {
         }
         if matches!(client.state(), PgWireConnectionState::ReadyForQuery) {
             let user = client.metadata().get("user").cloned().unwrap_or_default();
-            let role = self.connection.server.users.role(&user);
-            let role = role.ok_or_else(|| fatal("28000", "this user has no role"))?;
-            let ctx = self.connection.server.session(&role).map_err(of_query)?;
-            search(&ctx, "public");
-            current_setting(&ctx, self.connection.settings.clone());
-            for f in ["session_user", "current_user", "pg_get_userbyid"] {
-                functions::constant(&ctx, f, Some(user.clone()));
-            }
-            tracing::info!(
-                "{user} signed in as {} from {}",
-                role.name,
-                client.socket_addr()
-            );
-            let me = SignedIn { user, role, ctx };
-            let _ = self.connection.signed_in.set(me);
+            self.connection.signed(&user)?;
+            let role = &self.connection.me()?.role.name;
+            tracing::info!("{user} signed in as {role} from {}", client.socket_addr());
         }
         Ok(())
     }

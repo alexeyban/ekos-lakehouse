@@ -110,6 +110,18 @@ impl Users {
         })
     }
 
+    /// Whether this is the user's password, for a protocol that sends it. A name nobody has takes as long.
+    pub fn is(&self, user: &str, password: &str) -> bool {
+        let of = |salt: &[u8]| gen_salted_password(password, salt, SCRAM_ITERATIONS);
+        let Some(u) = self.users.get(user) else {
+            let _ = of(&self.nobody[..16]);
+            return false;
+        };
+        let given = of(&u.salt);
+        let differ = given.iter().zip(&u.salted).fold(0, |d, (a, b)| d | (a ^ b));
+        given.len() == u.salted.len() && differ == 0
+    }
+
     pub fn role(&self, user: &str) -> Option<Arc<Role>> {
         self.users.get(user).map(|u| u.role.clone())
     }

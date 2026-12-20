@@ -1,0 +1,19 @@
+version: 2
+snapshots:
+  - name: customer_by_time
+    relation: ref('customer')
+    config:
+      schema: run_shop
+      alias: customer_by_time
+      unique_key: id
+      strategy: timestamp
+      updated_at: updated_at
+      hard_deletes: invalidate
+  - name: customer_by_values
+    relation: ref('customer')
+    config:
+      schema: run_shop
+      unique_key: [region, id]
+      strategy: check
+      check_cols: all
+      hard_deletes: invalidate

@@ -1,0 +1,45 @@
+version: 2
+sources:
+  - name: run_src
+    database: iceberg
+    schema: run_src
+    tables:
+      - name: codes
+        columns:
+          - name: code
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments: {values: ["n", "s", "w", "x y"]}
+models:
+  - name: customer
+    description: A customer.
+    data_tests:
+      - ekos_unique_combination:
+          arguments: {columns: ["region", "\"id\""]}
+          config: {meta: {ekos_rule: primary-key}}
+    columns:
+      - name: id
+        data_type: integer
+        data_tests:
+          - unique
+          - not_null:
+              config: {severity: warn}
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5], quote: false}
+              config: {severity: warn}
+          - relationships:
+              arguments: {to: ref('inc_some'), field: id}
+      - name: region
+        quote: true
+        data_tests:
+          - accepted_values:
+              arguments: {values: ["n", "s"]}
+              config: {severity: warn}
+          - relationships:
+              arguments: {to: "source('run_src', 'codes')", field: code}
+              config: {severity: warn}
+  - name: totals
+    columns:
+      - name: region
+        data_tests: [unique, not_null]

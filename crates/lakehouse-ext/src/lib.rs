@@ -1479,7 +1479,7 @@ impl EkosExtension for LakehouseExtension {
                             clap::Arg::new("lint")
                                 .long("lint")
                                 .action(clap::ArgAction::SetTrue)
-                                .help("Also run sqlfluff (must be on PATH)"),
+                                .help("Also lint: sqlfluff (must be on PATH), or the engine's parser for a native project"),
                         )
                         .arg(
                             clap::Arg::new("json")
@@ -2579,9 +2579,18 @@ impl EkosExtension for LakehouseExtension {
                     metrics.push(check::lineage(&plan, &silver, store.as_ref())?);
                 }
                 metrics.extend(check::coverage(&plan, &silver, &repo)?);
-                metrics.push(check::drift(&plan, &silver, &settings.duckdb_gold(), &repo));
+                metrics.push(check::drift(
+                    &plan,
+                    &silver,
+                    &settings.duckdb_gold(),
+                    &repo,
+                )?);
                 if m.get_flag("lint") {
-                    metrics.push(check::lint(&repo));
+                    metrics.push(if plan.settings.silver_engine.is_trino() {
+                        check::lint(&repo)
+                    } else {
+                        check::lint_native(&repo)?
+                    });
                 }
                 let run = format!(
                     "check-{}",

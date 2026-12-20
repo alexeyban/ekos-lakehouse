@@ -69,9 +69,15 @@ pub fn schema_of(s: &SchemaRef) -> Result<Schema> {
     Ok(Schema::builder().with_fields(fields).build()?)
 }
 
+pub(crate) fn compressed() -> WriterProperties {
+    WriterProperties::builder()
+        .set_compression(Compression::ZSTD(Default::default()))
+        .build()
+}
+
 /// Writes the stream's rows as data files of `t`, in its columns' order and types. A value the column
 /// cannot hold is an error, never a NULL.
-async fn data_files(
+pub(crate) async fn data_files(
     t: &Table,
     mut rows: SendableRecordBatchStream,
 ) -> Result<(Vec<DataFile>, u64)> {
@@ -90,12 +96,7 @@ async fn data_files(
         bail!("{}: the query has columns the table lacks", t.identifier());
     }
     let builder = DataFileWriterBuilder::new(RollingFileWriterBuilder::new_with_default_file_size(
-        ParquetWriterBuilder::new(
-            WriterProperties::builder()
-                .set_compression(Compression::ZSTD(Default::default()))
-                .build(),
-            schema.clone(),
-        ),
+        ParquetWriterBuilder::new(compressed(), schema.clone()),
         t.file_io().clone(),
         DefaultLocationGenerator::new(t.metadata())?,
         DefaultFileNameGenerator::new(
@@ -174,7 +175,7 @@ pub async fn live_files(t: &Table) -> Result<(Vec<DataFile>, Vec<DataFile>)> {
     Ok((data, deletes))
 }
 
-async fn finish(
+pub(crate) async fn finish(
     catalog: &dyn LakeCatalog,
     t: &Table,
     change: Change,

@@ -68,6 +68,8 @@ pub fn lineage(
     let (mut ok, mut of, mut gaps) = (0, 0, vec![]);
     for t in &plan.tables {
         let name = model_name(t);
+        // A name Iceberg cannot hold is stored under another.
+        let stored = ekos_lakehouse_bronze::iceberg_name(&t.table);
         let Some(lineage) = models.get(&name) else {
             of += t.columns.len() + 1;
             gaps.push(format!(
@@ -88,11 +90,24 @@ pub fn lineage(
             if silver.pii.contains_key(&key) {
                 continue; // computed by the mask, and expected to be
             }
+            if ekos_lakehouse_silver::flag(t, &out, silver).is_some() {
+                continue; // a Y/N flag made a boolean (RFC 0227): computed too
+            }
             of += 1;
-            match lineage.get(&out).and_then(|v| v.as_array()) {
+            // Either engine stores names in lower case, and the ledger has them as the SQL spells them.
+            let of_column = lineage.as_object().and_then(|l| {
+                l.iter()
+                    .find(|(k, _)| k.eq_ignore_ascii_case(&out))
+                    .map(|(_, v)| v)
+            });
+            let same = |got: Option<&serde_json::Value>, want: &str| {
+                got.and_then(|r| r.as_str())
+                    .is_some_and(|g| g.eq_ignore_ascii_case(want))
+            };
+            match of_column.and_then(|v| v.as_array()) {
                 Some(pair)
-                    if pair.first().and_then(|r| r.as_str()) == Some(t.table.as_str())
-                        && pair.get(1).and_then(|c| c.as_str()) == Some(src.as_str()) =>
+                    if (same(pair.first(), &t.table) || same(pair.first(), &stored))
+                        && same(pair.get(1), &src) =>
                 {
                     ok += 1
                 }
@@ -111,7 +126,7 @@ pub fn lineage(
         ok,
         of,
         "each silver column's column_lineage in the ledger (EKOS dbt analyzer) equals its bronze \
-         column; masked columns excluded as computed",
+         column; masked columns and flags made booleans excluded as computed",
         gaps,
     ))
 }
@@ -294,8 +309,8 @@ pub fn drift(
     silver: &SilverSettings,
     gold: &ekos_lakehouse_gold::duckdb::DuckDbGold,
     repo: &Path,
-) -> Metric {
-    let files = crate::plan_cmd::files(plan, silver, gold).0;
+) -> anyhow::Result<Metric> {
+    let files = crate::plan_cmd::files(plan, silver, gold)?.0;
     let edited = crate::plan_cmd::edited_files(repo);
     let mut gaps: Vec<String> = edited
         .iter()
@@ -312,7 +327,7 @@ pub fn drift(
         }
     }
     let n = files.len();
-    Metric {
+    Ok(Metric {
         metric: "drift",
         measured: n.saturating_sub(gaps.len()),
         of: n,
@@ -321,7 +336,45 @@ pub fn drift(
                  against what the deployed plan generates now (staleness)"
             .into(),
         gaps,
+    })
+}
+
+/// Every query of a native project is read by the engine's own parser: sqlfluff has no such dialect.
+pub fn lint_native(repo: &Path) -> anyhow::Result<Metric> {
+    fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> std::io::Result<()> {
+        if !dir.is_dir() {
+            return Ok(());
+        }
+        for e in std::fs::read_dir(dir)? {
+            let p = e?.path();
+            if p.is_dir() && !p.ends_with("generic") {
+                files(&p, out)?;
+            } else if p.extension().is_some_and(|x| x == "sql") {
+                out.push(p);
+            }
+        }
+        Ok(())
     }
+    let mut all = vec![];
+    for d in ["models", "snapshots", "tests"] {
+        files(&repo.join("dbt").join(d), &mut all)?;
+    }
+    all.sort();
+    let mut gaps = vec![];
+    for f in &all {
+        let text = std::fs::read_to_string(f)?;
+        if let Err(e) = ekos_lakehouse_lake_sql::project::reads(&text) {
+            let f = f.strip_prefix(repo).unwrap_or(f);
+            gaps.push(format!("{}: {e}", f.display()));
+        }
+    }
+    Ok(metric(
+        "lint",
+        all.len() - gaps.len(),
+        all.len(),
+        "each query of the project read by the native engine's parser",
+        gaps,
+    ))
 }
 
 /// Lint with `sqlfluff` (the generated `.sqlfluff`), when it is on PATH.

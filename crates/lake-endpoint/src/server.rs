@@ -72,6 +72,13 @@ impl Server {
         s
     }
 
+    /// What a user may know of.
+    pub(crate) fn seen_by(&self, user: &str) -> crate::listing::Snapshot {
+        let role = self.users.role(user);
+        role.map(|r| self.listing.seen_by(&r.schemas))
+            .unwrap_or_default()
+    }
+
     pub(crate) fn remember(&self, c: &Arc<Connection>, key: &SecretKey) -> i32 {
         let pid = self.next.fetch_add(1, Ordering::Relaxed);
         let mut all = self.clients.lock().unwrap();
@@ -162,15 +169,19 @@ fn pem(path: &Path) -> Result<Vec<u8>> {
     std::fs::read(path).with_context(|| format!("read {}", path.display()))
 }
 
-fn tls(e: &EndpointConfig) -> Result<Option<(TlsAcceptor, Vec<u8>)>> {
+/// The PostgreSQL side's acceptor, the certificate, and the key, for the Flight side.
+type Tls = (TlsAcceptor, (Vec<u8>, Vec<u8>));
+
+fn tls(e: &EndpointConfig) -> Result<Option<Tls>> {
     let (cert, key) = match (&e.tls_cert, &e.tls_key) {
         (Some(c), Some(k)) => (pem(c)?, pem(k)?),
         (None, None) => {
-            ensure!(
-                e.listen.ip().is_loopback(),
-                "[endpoint] listen = \"{}\" is open to other machines, and needs tls-cert and tls-key",
-                e.listen
-            );
+            for a in [Some(e.listen), e.flight_listen].into_iter().flatten() {
+                ensure!(
+                    a.ip().is_loopback(),
+                    "[endpoint] {a} is open to other machines, and needs tls-cert and tls-key"
+                );
+            }
             return Ok(None);
         }
         _ => anyhow::bail!("[endpoint] tls-cert and tls-key come together"),
@@ -178,22 +189,55 @@ fn tls(e: &EndpointConfig) -> Result<Option<(TlsAcceptor, Vec<u8>)>> {
     let chain: Vec<CertificateDer> =
         CertificateDer::pem_slice_iter(&cert).collect::<Result<_, _>>()?;
     ensure!(!chain.is_empty(), "tls-cert holds no certificate");
-    let key = PrivateKeyDer::from_pem_slice(&key).context("tls-key holds no private key")?;
+    let der = PrivateKeyDer::from_pem_slice(&key).context("tls-key holds no private key")?;
     let mut c =
         ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
             .with_safe_default_protocol_versions()?
             .with_no_client_auth()
-            .with_single_cert(chain, key)?;
+            .with_single_cert(chain, der)?;
     c.alpn_protocols = vec![b"postgresql".to_vec()];
-    Ok(Some((TlsAcceptor::from(Arc::new(c)), cert)))
+    Ok(Some((TlsAcceptor::from(Arc::new(c)), (cert, key))))
+}
+
+/// Arrow Flight SQL in a task of its own; the address it has.
+async fn flight(
+    at: SocketAddr,
+    server: Arc<Server>,
+    pair: Option<(Vec<u8>, Vec<u8>)>,
+) -> Result<SocketAddr> {
+    use tonic::transport::server::TcpIncoming;
+    use tonic::transport::{Identity, ServerTlsConfig};
+    let listener = TcpListener::bind(at)
+        .await
+        .with_context(|| format!("listen on {at}"))?;
+    let at = listener.local_addr()?;
+    let mut b = tonic::transport::Server::builder()
+        .http2_keepalive_interval(Some(Duration::from_secs(60)))
+        .concurrency_limit_per_connection(32);
+    if let Some((cert, key)) = pair {
+        // `tonic` takes the process's; more than one is compiled in. Already chosen is fine.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        b = b.tls_config(ServerTlsConfig::new().identity(Identity::from_pem(cert, key)))?;
+    }
+    let s = b.add_service(crate::flight::Flight::service(server)?);
+    let incoming = TcpIncoming::from(listener).with_nodelay(Some(true));
+    tokio::spawn(async move {
+        if let Err(e) = s.serve_with_incoming(incoming).await {
+            tracing::error!("Flight SQL stopped: {e}");
+        }
+    });
+    Ok(at)
 }
 
 /// Everything is checked, and the tables are listed, before the port is opened. `ready` is told the
 /// address and the number of tables.
-pub async fn serve(c: &LakeConfig, ready: impl FnOnce(SocketAddr, usize)) -> Result<()> {
+pub async fn serve(
+    c: &LakeConfig,
+    ready: impl FnOnce(SocketAddr, Option<SocketAddr>, usize),
+) -> Result<()> {
     let users = Arc::new(Users::read(c)?);
     let e = c.endpoint.as_ref().context("no [endpoint]")?;
-    let (acceptor, certificate) = tls(e)?.unzip();
+    let (acceptor, pair) = tls(e)?.unzip();
     ensure!(e.refresh_secs > 0, "[endpoint] refresh-secs = 0");
     let lake = catalog::open(c).await.context("open the lake")?;
     let listing = Arc::new(Listing::new(lake.clone()));
@@ -204,7 +248,7 @@ pub async fn serve(c: &LakeConfig, ready: impl FnOnce(SocketAddr, usize)) -> Res
         lake,
         listing: listing.clone(),
         static_tables: Arc::new(PgCatalogStaticTables::try_new()?),
-        certificate,
+        certificate: pair.as_ref().map(|p| p.0.clone()),
         clients: Mutex::default(),
         next: AtomicI32::new(1000),
         work: workers()?,
@@ -221,7 +265,11 @@ pub async fn serve(c: &LakeConfig, ready: impl FnOnce(SocketAddr, usize)) -> Res
     let listener = TcpListener::bind(e.listen)
         .await
         .with_context(|| format!("listen on {}", e.listen))?;
-    ready(listener.local_addr()?, n);
+    let flight = match e.flight_listen {
+        Some(a) => Some(flight(a, server.clone(), pair).await?),
+        None => None,
+    };
+    ready(listener.local_addr()?, flight, n);
     let places = Arc::new(Semaphore::new(e.max_connections));
     loop {
         let (socket, from) = match listener.accept().await {

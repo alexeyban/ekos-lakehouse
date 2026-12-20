@@ -258,6 +258,10 @@ pub struct NativeSettings {
     /// Read and write bronze with `ekos-lake` in place of Trino. Default false. `deletes` and
     /// `reconcile` follow it; `generate` and the orchestrator do not yet (P4.18, P4.19).
     pub enabled: bool,
+    /// Write silver's project in the native dialect, for `ekos-lake build`, and not for dbt-trino.
+    /// Default false. Gold is then DuckDB's (`[extensions.lakehouse.gold] engine = "duckdb"`), and
+    /// the generated Dagster code does not build it yet (P4.18).
+    pub silver: bool,
     /// The `ekos-lake` program. Default: `ekos-lake`, found on `PATH`.
     pub program: Option<String>,
     /// Its configuration, relative to the project. Default `lake.toml`.
@@ -354,6 +358,11 @@ impl Settings {
                 .unwrap_or(d.maintenance_schedule),
             source_engine: self.engine(),
             gold_engine: self.gold.engine.unwrap_or_default(),
+            silver_engine: if self.native.silver {
+                ekos_lakehouse_bronze::plan::SilverEngine::Native
+            } else {
+                Default::default()
+            },
             cdc: self.cdc_target(),
         }
     }

@@ -9,12 +9,18 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+arrow-flight = { version = "58", features = ["flight-sql", "tls-ring"] }
 arrow-pg = { version = "0.15", default-features = false, features = ["datafusion"] }
 async-trait.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 datafusion.workspace = true
 datafusion-pg-catalog = "0.18"
 ekos-lakehouse-engine.workspace = true
+base64 = "0.22"
+hmac = "0.12"
+sha2.workspace = true
+prost = "0.14"
+tonic = { version = "0.14", features = ["tls-ring"] }
 futures = "0.3"
 iceberg.workspace = true
 pgwire = { version = "0.40", default-features = false, features = ["server-api-ring"] }

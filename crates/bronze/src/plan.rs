@@ -28,6 +28,10 @@ pub struct PlanSettings {
     /// lock file is unchanged byte for byte.
     #[serde(skip_serializing_if = "GoldEngine::is_trino")]
     pub gold_engine: GoldEngine,
+    /// EKOS RFC 0310: whose SQL silver's project is in. Not written for Trino, so an existing lock file is
+    /// unchanged.
+    #[serde(skip_serializing_if = "SilverEngine::is_trino")]
+    pub silver_engine: SilverEngine,
     /// EKOS RFC 0303: where ekos-cdc reads and writes, when `[extensions.lakehouse.cdc]` is set.
     /// Not written otherwise, so an existing lock file is unchanged.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -43,6 +47,23 @@ pub enum GoldEngine {
     Trino,
     /// dbt-duckdb reading silver from the Iceberg catalog, marts in one DuckDB file (RFC 0259).
     Duckdb,
+}
+
+/// EKOS RFC 0310: what builds silver.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SilverEngine {
+    /// dbt-trino.
+    #[default]
+    Trino,
+    /// `ekos-lake build`, on the same dbt project with its SQL in the native dialect.
+    Native,
+}
+
+impl SilverEngine {
+    pub fn is_trino(&self) -> bool {
+        *self == SilverEngine::Trino
+    }
 }
 
 impl GoldEngine {
@@ -70,6 +91,7 @@ impl Default for PlanSettings {
             maintenance_schedule: "0 3 * * *".into(),
             source_engine: SourceEngine::POSTGRES,
             gold_engine: GoldEngine::Trino,
+            silver_engine: SilverEngine::Trino,
             cdc: None,
         }
     }

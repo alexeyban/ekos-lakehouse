@@ -419,3 +419,340 @@ async fn a_condition_the_scan_would_misread_is_not_given_to_it() {
         );
     }
 }
+
+/// Every way rows can change, each strategy, with and without partitions, against a model kept in memory.
+#[tokio::test]
+async fn chosen_rows_change_in_one_snapshot_whatever_the_strategy() {
+    use ekos_lakehouse_engine::rewrite::{Rewrite, Strategy, TARGET, rewrite};
+    let l = lake().await;
+    for by in [None, Some("part")] {
+        for s in [Strategy::MergeOnRead, Strategy::CopyOnWrite] {
+            let name = format!("rw_{}_{}", s.name(), by.is_some());
+            l.table(&name, ROWS, by).await;
+            l.append(
+                &name,
+                "SELECT 200 AS id, 'b' AS part, CAST(1 AS DECIMAL(12, 2)) AS amount",
+            )
+            .await;
+            let run = async |rows: &str, gone: Option<&str>| {
+                let t = l.cat().load(&id(&name)).await.unwrap();
+                let r = Rewrite {
+                    rows,
+                    gone,
+                    columns: None,
+                    strategy: Some(s),
+                };
+                rewrite(&l.engine, &t, vec![], r).await
+            };
+            // Ids 1 to 10 get another amount, 5 of them move partition, 300 is new, 11 to 15 go.
+            let changed = format!(
+                "SELECT id, CASE WHEN id <= 5 THEN 'c' ELSE part END AS part, \
+                 CAST(amount + 1000 AS DECIMAL(12, 2)) AS amount, _file, _pos FROM {TARGET} WHERE id <= 10 \
+                 UNION ALL SELECT 300, 'z', CAST(3 AS DECIMAL(12, 2)), NULL, NULL"
+            );
+            let gone = format!("SELECT _file, _pos FROM {TARGET} WHERE id BETWEEN 11 AND 15");
+            let r = run(&changed, Some(&gone)).await.unwrap();
+            assert_eq!((r.replaced, r.added, r.strategy), (15, 1, s));
+            let check = format!(
+                "SELECT count(*), count(DISTINCT id), sum(id), sum(amount), \
+                 sum(CASE WHEN part = 'c' THEN 1 ELSE 0 END) FROM iceberg.s.{name}"
+            );
+            let row = |v: &[&str]| vec![v.iter().map(|v| Some(v.to_string())).collect::<Vec<_>>()];
+            // 1..100 = 5050, less 65, and 200 and 300.
+            let want = row(&["97", "97", "5485", "14989.00", "5"]);
+            assert_eq!(l.rows(&check).await.unwrap(), want, "{name}");
+            // Over rows deleted by place already: the places of the rest are still right.
+            let again = format!(
+                "SELECT id, part, CAST(0 AS DECIMAL(12, 2)) AS amount, _file, _pos FROM {TARGET} WHERE id IN (16, 300)"
+            );
+            run(&again, None).await.unwrap();
+            let want = row(&["97", "97", "5485", "14970.00", "5"]);
+            assert_eq!(l.rows(&check).await.unwrap(), want, "{name}, again");
+            // One row of the table, two new versions.
+            let twice = format!(
+                "SELECT id, part, amount, _file, _pos FROM {TARGET} WHERE id = 1 UNION ALL \
+                                 SELECT id, part, amount, _file, _pos FROM {TARGET} WHERE id = 1"
+            );
+            let e = run(&twice, None).await.unwrap_err().to_string();
+            assert!(e.contains("not unique"), "{e}");
+            assert_eq!(l.rows(&check).await.unwrap(), want);
+            let none = format!("SELECT id, part, amount, _file, _pos FROM {TARGET} WHERE false");
+            assert_eq!(run(&none, None).await.unwrap().written.snapshot_id, None);
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_rewrite_that_met_another_writer_is_refused_and_new_columns_are_null_in_old_rows() {
+    use ekos_lakehouse_engine::rewrite::{Rewrite, Strategy, TARGET, rewrite};
+    use ekos_lakehouse_engine::schema;
+    let l = lake().await;
+    for s in [Strategy::MergeOnRead, Strategy::CopyOnWrite] {
+        let name = format!("wider_{}", s.name());
+        let old = l.table(&name, ROWS, None).await;
+        l.append(&name, ROWS).await;
+        let sql = format!(
+            "SELECT id, part, amount, 'new' AS note, _file, _pos FROM {TARGET} WHERE id = 1"
+        );
+        let mut want: Vec<(String, Type)> = old
+            .metadata()
+            .current_schema()
+            .as_struct()
+            .fields()
+            .iter()
+            .map(|f| (f.name.clone(), (*f.field_type).clone()))
+            .collect();
+        want.push(("note".into(), Type::Primitive(PrimitiveType::String)));
+        let columns = schema::next(&old, &schema::of(&want).unwrap()).unwrap();
+        let go = async |t: &Table| {
+            let r = Rewrite {
+                rows: &sql,
+                gone: None,
+                columns: columns.clone(),
+                strategy: Some(s),
+            };
+            rewrite(&l.engine, t, vec![], r).await
+        };
+        // Built on a state the table has left.
+        assert!(format!("{:#}", go(&old).await.unwrap_err()).contains("run the step again"));
+        let now = l.cat().load(&id(&name)).await.unwrap();
+        go(&now).await.unwrap();
+        let q = format!("SELECT count(*), count(note), min(note) FROM iceberg.s.{name}");
+        let got = l.rows(&q).await.unwrap();
+        assert_eq!(got[0], ["200", "2", "new"].map(|v| Some(v.to_string())));
+    }
+}
+
+#[tokio::test]
+async fn is_distinct_from_ends_where_it_ends() {
+    let l = lake().await;
+    for (sql, want) in [
+        ("SELECT false IS DISTINCT FROM true OR false", "true"),
+        ("SELECT false IS DISTINCT FROM true AND false", "false"),
+        (
+            "SELECT true IS NOT DISTINCT FROM true AND true AND false",
+            "false",
+        ),
+        ("SELECT false IS DISTINCT FROM (true AND false)", "false"),
+        (
+            "SELECT count(*) FROM (VALUES (1, 2), (1, 1)) AS t(a, b) WHERE a IS DISTINCT FROM b OR b = 1",
+            "2",
+        ),
+        (
+            "SELECT false OR false IS DISTINCT FROM true OR false",
+            "true",
+        ),
+    ] {
+        assert_eq!(l.one(sql).await, want, "{sql}");
+    }
+}
+
+mod keeping {
+    use super::*;
+    use ekos_lakehouse_engine::maintain::{Maintained, Policy, Storage, maintain};
+    use ekos_lakehouse_engine::rewrite::{Rewrite, Strategy, TARGET, rewrite};
+    use std::collections::BTreeSet;
+    use std::time::{Duration, SystemTime};
+
+    const DAY: Duration = Duration::from_secs(86_400);
+
+    fn files(dir: &Path) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        for e in std::fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                out.extend(files(&p));
+            } else {
+                out.insert(p.display().to_string());
+            }
+        }
+        out
+    }
+
+    fn at_once() -> Policy {
+        Policy {
+            expire_older_than: Duration::ZERO,
+            retain_last: 1,
+            ..Default::default()
+        }
+    }
+
+    async fn run(l: &Lake, name: &str, p: &Policy) -> Maintained {
+        let s = Storage::new(&config(l.dir.path())).unwrap();
+        maintain(l.cat(), &s, &id(name), p).await.unwrap()
+    }
+
+    async fn delete(l: &Lake, name: &str, which: &str) {
+        let t = l.cat().load(&id(name)).await.unwrap();
+        let r = Rewrite {
+            rows: &format!("SELECT id, part, amount, _file, _pos FROM {TARGET} WHERE false"),
+            gone: Some(&format!("SELECT _file, _pos FROM {TARGET} WHERE {which}")),
+            columns: None,
+            strategy: Some(Strategy::MergeOnRead),
+        };
+        rewrite(&l.engine, &t, vec![], r).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn the_rows_stay_and_the_files_go() {
+        for by in [None, Some("part")] {
+            let l = lake().await;
+            l.table("t", ROWS, by).await;
+            for i in 0..6 {
+                l.append(
+                    "t",
+                    &format!(
+                        "SELECT {i} + 1000 AS id, 'a' AS part, CAST(1 AS DECIMAL(12, 2)) AS amount"
+                    ),
+                )
+                .await;
+            }
+            delete(&l, "t", "id IN (3, 1002)").await;
+            delete(&l, "t", "id BETWEEN 10 AND 40").await;
+            let all =
+                "SELECT count(*), sum(id), sum(amount), count(DISTINCT part) FROM iceberg.s.t";
+            let before = l.rows(all).await.unwrap();
+            assert_eq!(before[0][0].as_deref(), Some("73"));
+            let on_disk = files(l.dir.path());
+
+            let dry = run(
+                &l,
+                "t",
+                &Policy {
+                    dry_run: true,
+                    ..at_once()
+                },
+            )
+            .await;
+            assert!(dry.compacted > 0 && dry.snapshots_expired == 8, "{dry:?}");
+            assert_eq!(files(l.dir.path()), on_disk, "a dry run changed something");
+
+            let seen = l.cat().load(&id("t")).await.unwrap();
+            let seen = seen
+                .metadata()
+                .current_snapshot()
+                .unwrap()
+                .sequence_number();
+            let m = run(&l, "t", &at_once()).await;
+            assert!(
+                m.compacted >= 6 && m.into <= 2 && m.deletes_applied >= 2,
+                "{m:?}"
+            );
+            assert_eq!((m.snapshots_expired, m.orphans), (9, 0), "{m:?}");
+            assert_eq!(l.rows(all).await.unwrap(), before);
+            let t = l.cat().load(&id("t")).await.unwrap();
+            assert_eq!(t.metadata().snapshots().len(), 1);
+            let (data, deletes) = live_files(&t).await.unwrap();
+            assert!(deletes.is_empty());
+            // The new files are as old as the rows in them: an equality delete another engine commits
+            // meanwhile is for those rows too, and would miss a file younger than itself.
+            let now = t.metadata().current_snapshot().unwrap();
+            let list = t.manifest_list_reader(now).load().await.unwrap();
+            for f in list.entries() {
+                for e in t.manifest_reader().read(f).await.unwrap().entries() {
+                    assert!(!e.is_alive() || e.sequence_number().unwrap() <= seen);
+                }
+            }
+            let parquet = files(l.dir.path())
+                .into_iter()
+                .filter(|f| f.ends_with(".parquet"));
+            assert_eq!(
+                parquet.count(),
+                data.len(),
+                "a file nothing needs is still there"
+            );
+
+            // A second time there is nothing to do, and the table still takes rows.
+            let again = run(&l, "t", &at_once()).await;
+            assert_eq!(again, Maintained::default());
+            l.append("t", ROWS).await;
+            assert_eq!(l.one("SELECT count(*) FROM iceberg.s.t").await, "173");
+        }
+    }
+
+    #[tokio::test]
+    async fn what_somebody_may_need_is_kept() {
+        let l = lake().await;
+        l.table("t", ROWS, None).await;
+        let first = l.cat().load(&id("t")).await.unwrap();
+        // A tag on the first snapshot.
+        let tag = Staged {
+            snapshot_id: 0,
+            written: vec![],
+            updates: vec![TableUpdate::SetSnapshotRef {
+                ref_name: "audit".into(),
+                reference: iceberg::spec::SnapshotReference::new(
+                    first.metadata().current_snapshot_id().unwrap(),
+                    iceberg::spec::SnapshotRetention::Tag {
+                        max_ref_age_ms: None,
+                    },
+                ),
+            }],
+            requirements: vec![],
+        };
+        assert!(matches!(
+            l.cat().commit(&first, &tag).await.unwrap(),
+            Outcome::Committed
+        ));
+        for _ in 0..3 {
+            l.append("t", ROWS).await;
+        }
+        let plant = |name: &str, age: Duration| {
+            let root = first
+                .metadata()
+                .location()
+                .trim_start_matches("file://")
+                .to_string();
+            let p = Path::new(&root).join(name);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            let f = std::fs::File::create(&p).unwrap();
+            f.set_modified(SystemTime::now() - age).unwrap();
+            p
+        };
+        let old = plant("data/left-over.parquet", 10 * DAY);
+        let old_meta = plant("metadata/left-over-m0.avro", 10 * DAY);
+        let young = plant("data/being-written.parquet", DAY);
+        let other = plant("notes/readme.txt", 100 * DAY);
+        let m = run(&l, "t", &at_once()).await;
+        assert!(!old.exists() && !old_meta.exists() && young.exists() && other.exists());
+        assert_eq!((m.orphans, m.snapshots_expired), (2, 2), "{m:?}");
+        assert!(m.notes.iter().any(|n| n.contains("beside data/")), "{m:?}");
+        // The tagged snapshot can still be read.
+        let t = l.cat().load(&id("t")).await.unwrap();
+        let s = first.metadata().current_snapshot_id().unwrap();
+        let rows = t
+            .scan()
+            .snapshot_id(s)
+            .build()
+            .unwrap()
+            .to_arrow()
+            .await
+            .unwrap();
+        let rows: Vec<_> = futures::TryStreamExt::try_collect(rows).await.unwrap();
+        assert_eq!(
+            rows.iter()
+                .map(|b: &datafusion::arrow::array::RecordBatch| b.num_rows())
+                .sum::<usize>(),
+            100
+        );
+
+        // Young snapshots stay whatever their number.
+        l.append("t", ROWS).await;
+        let m = run(
+            &l,
+            "t",
+            &Policy {
+                retain_last: 1,
+                ..Default::default()
+            },
+        )
+        .await;
+        assert_eq!(m.snapshots_expired, 0);
+        let s = Storage::new(&config(l.dir.path())).unwrap();
+        let hasty = Policy {
+            orphans_older_than: Duration::from_secs(60),
+            ..Default::default()
+        };
+        assert!(maintain(l.cat(), &s, &id("t"), &hasty).await.is_err());
+    }
+}

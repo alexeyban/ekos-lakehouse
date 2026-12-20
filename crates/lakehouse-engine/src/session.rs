@@ -8,14 +8,15 @@ use async_trait::async_trait;
 use datafusion::arrow::array::RecordBatch;
 use datafusion::arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use datafusion::catalog::{
-    CatalogProvider, MemTable, MemoryCatalogProvider, MemorySchemaProvider, SchemaProvider,
-    Session, TableProvider,
+    CatalogProvider, CatalogProviderList, MemTable, MemoryCatalogProvider,
+    MemoryCatalogProviderList, MemorySchemaProvider, SchemaProvider, Session, TableProvider,
 };
 use datafusion::common::Column;
 use datafusion::datasource::{TableType, ViewTable, provider_as_source};
 use datafusion::error::{DataFusionError, Result as DFResult};
 use datafusion::execution::disk_manager::{DiskManagerBuilder, DiskManagerMode};
 use datafusion::execution::runtime_env::{RuntimeEnv, RuntimeEnvBuilder};
+use datafusion::execution::session_state::SessionStateBuilder;
 use datafusion::logical_expr::{LogicalPlanBuilder, Operator, TableProviderFilterPushDown};
 use datafusion::physical_plan::ExecutionPlan;
 use datafusion::prelude::{DataFrame, Expr, SQLOptions, SessionConfig, SessionContext};
@@ -56,23 +57,54 @@ impl Engine {
         Ok(Engine { catalog, ctx })
     }
 
+    /// A session of its own over the same tables: what is registered in it, no other query sees.
+    pub(crate) fn apart(&self) -> SessionContext {
+        let state = self.ctx.state();
+        // The list of catalogs is shared between copies of a state.
+        let list = Arc::new(MemoryCatalogProviderList::new());
+        for n in state.catalog_list().catalog_names() {
+            if let Some(c) = state.catalog_list().catalog(&n) {
+                list.register_catalog(n, c);
+            }
+        }
+        let state = SessionStateBuilder::new_from_existing(state).with_catalog_list(list);
+        SessionContext::new_with_state(state.build())
+    }
+
+    /// [`Engine::query`] with tables of the caller's, as `ekos_given.ekos.<name>`.
+    pub async fn query_given(
+        &self,
+        sql: &str,
+        given: Vec<(&str, Arc<dyn TableProvider>)>,
+    ) -> Result<DataFrame> {
+        let ctx = self.apart();
+        let schema = Arc::new(MemorySchemaProvider::new());
+        for (n, t) in given {
+            schema.register_table(n.into(), t)?;
+        }
+        let catalog = MemoryCatalogProvider::new();
+        catalog.register_schema("ekos", schema)?;
+        ctx.register_catalog("ekos_given", Arc::new(catalog));
+        Ok(crate::parse::query(&ctx, sql).await?)
+    }
+
     /// [`Engine::query`] with `rows` under the name `given`, which no table of the catalog has.
     pub async fn query_with(&self, sql: &str, rows: RecordBatch) -> Result<DataFrame> {
         // A session of its own: two runs at once must not see each other's rows.
-        let ctx = SessionContext::new_with_state(self.ctx.state());
+        let ctx = self.apart();
         let given = MemTable::try_new(rows.schema(), vec![vec![rows]])?;
         let schema = Arc::new(MemorySchemaProvider::new());
         schema.register_table("given".into(), Arc::new(given))?;
         let catalog = MemoryCatalogProvider::new();
         catalog.register_schema("ekos", schema)?;
         ctx.register_catalog("ekos_given", Arc::new(catalog));
-        Ok(ctx.sql_with_options(sql, queries_only()).await?)
+        Ok(crate::parse::query(&ctx, sql).await?)
     }
 
     /// Plan one query. Anything that could change a table, a file or a setting is refused on its plan:
     /// DDL, DML, `COPY … TO` (which writes any path the process can), `SET`.
     pub async fn query(&self, sql: &str) -> Result<DataFrame> {
-        Ok(self.ctx.sql_with_options(sql, queries_only()).await?)
+        Ok(crate::parse::query(&self.ctx, sql).await?)
     }
 }
 

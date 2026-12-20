@@ -1,0 +1,4361 @@
+{
+ "dbt": "1.12.8",
+ "nodes": {
+  "model.shop.raw_customer": {
+   "name": "raw_customer",
+   "schema": "run_shop",
+   "alias": "raw_customer",
+   "depends_on": [],
+   "resource_type": "model",
+   "original_file_path": "models/raw_customer.sql",
+   "materialized": "table"
+  },
+  "model.shop.customer": {
+   "name": "customer",
+   "schema": "run_shop",
+   "alias": "customer",
+   "depends_on": [
+    "model.shop.raw_customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/customer.sql",
+   "materialized": "table"
+  },
+  "model.shop.totals": {
+   "name": "totals",
+   "schema": "run_shop",
+   "alias": "Totals",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/totals.sql",
+   "materialized": "table"
+  },
+  "model.shop.inc_some": {
+   "name": "inc_some",
+   "schema": "run_shop",
+   "alias": "inc_some",
+   "depends_on": [
+    "model.shop.raw_customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/inc/inc_some.sql",
+   "materialized": "incremental"
+  },
+  "model.shop.inc_except": {
+   "name": "inc_except",
+   "schema": "run_shop",
+   "alias": "inc_except",
+   "depends_on": [
+    "model.shop.raw_customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/inc/inc_except.sql",
+   "materialized": "incremental"
+  },
+  "model.shop.inc_merge": {
+   "name": "inc_merge",
+   "schema": "run_shop",
+   "alias": "inc_merge",
+   "depends_on": [
+    "model.shop.raw_customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/inc/inc_merge.sql",
+   "materialized": "incremental"
+  },
+  "model.shop.inc_delete_insert": {
+   "name": "inc_delete_insert",
+   "schema": "run_shop",
+   "alias": "inc_delete_insert",
+   "depends_on": [
+    "model.shop.raw_customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/inc/inc_delete_insert.sql",
+   "materialized": "incremental"
+  },
+  "model.shop.inc_append": {
+   "name": "inc_append",
+   "schema": "run_shop",
+   "alias": "inc_append",
+   "depends_on": [
+    "model.shop.raw_customer"
+   ],
+   "resource_type": "model",
+   "original_file_path": "models/inc/inc_append.sql",
+   "materialized": "incremental"
+  },
+  "snapshot.shop.customer_names": {
+   "name": "customer_names",
+   "schema": "run_shop",
+   "alias": "customer_names",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "snapshot",
+   "original_file_path": "snapshots/customer_names.sql",
+   "materialized": "snapshot"
+  },
+  "test.shop.totals_reconcile": {
+   "name": "totals_reconcile",
+   "alias": "totals_reconcile",
+   "depends_on": [
+    "model.shop.customer",
+    "model.shop.totals"
+   ],
+   "resource_type": "test",
+   "original_file_path": "tests/totals_reconcile.sql",
+   "materialized": "test"
+  },
+  "test.shop.few_regions": {
+   "name": "few_regions",
+   "alias": "few_regions",
+   "depends_on": [
+    "model.shop.totals"
+   ],
+   "resource_type": "test",
+   "original_file_path": "tests/few_regions.sql",
+   "materialized": "test"
+  },
+  "snapshot.shop.customer_by_time": {
+   "name": "customer_by_time",
+   "schema": "run_shop",
+   "alias": "customer_by_time",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "snapshot",
+   "original_file_path": "snapshots/_snapshots.yml",
+   "materialized": "snapshot"
+  },
+  "snapshot.shop.customer_by_values": {
+   "name": "customer_by_values",
+   "schema": "run_shop",
+   "alias": "customer_by_values",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "snapshot",
+   "original_file_path": "snapshots/_snapshots.yml",
+   "materialized": "snapshot"
+  },
+  "test.shop.unique_customer_id.d22032a29c": {
+   "name": "unique_customer_id",
+   "alias": "unique_customer_id",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "id",
+   "materialized": "test"
+  },
+  "test.shop.not_null_customer_id.adb2edb66e": {
+   "name": "not_null_customer_id",
+   "alias": "not_null_customer_id",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "id",
+   "materialized": "test"
+  },
+  "test.shop.accepted_values_customer_id__False__1__2__3__4__5.3e80c12a45": {
+   "name": "accepted_values_customer_id__False__1__2__3__4__5",
+   "alias": "accepted_values_customer_id__False__1__2__3__4__5",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "id",
+   "materialized": "test"
+  },
+  "test.shop.relationships_customer_id__id__ref_inc_some_.7affc22061": {
+   "name": "relationships_customer_id__id__ref_inc_some_",
+   "alias": "relationships_customer_id__id__ref_inc_some_",
+   "depends_on": [
+    "model.shop.customer",
+    "model.shop.inc_some"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "id",
+   "materialized": "test"
+  },
+  "test.shop.accepted_values_customer__region___n__s.343bcffd08": {
+   "name": "accepted_values_customer__region___n__s",
+   "alias": "accepted_values_customer__region___n__s",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "\"region\"",
+   "materialized": "test"
+  },
+  "test.shop.relationships_customer__region___code__source_run_src_codes_.2b133f1de0": {
+   "name": "relationships_customer__region___code__source_run_src_codes_",
+   "alias": "relationships_customer__region___code__source_run_src_codes_",
+   "depends_on": [
+    "model.shop.customer",
+    "source.shop.run_src.codes"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "\"region\"",
+   "materialized": "test"
+  },
+  "test.shop.ekos_unique_combination_customer_region___id_.f62b0adca5": {
+   "name": "ekos_unique_combination_customer_region___id_",
+   "alias": "ekos_unique_combination_customer_region___id_",
+   "depends_on": [
+    "model.shop.customer"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": null,
+   "materialized": "test"
+  },
+  "test.shop.unique_totals_region.1bee778a0b": {
+   "name": "unique_totals_region",
+   "alias": "unique_totals_region",
+   "depends_on": [
+    "model.shop.totals"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "region",
+   "materialized": "test"
+  },
+  "test.shop.not_null_totals_region.df336470a9": {
+   "name": "not_null_totals_region",
+   "alias": "not_null_totals_region",
+   "depends_on": [
+    "model.shop.totals"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "region",
+   "materialized": "test"
+  },
+  "test.shop.source_not_null_run_src_codes_code.a2b15131de": {
+   "name": "source_not_null_run_src_codes_code",
+   "alias": "source_not_null_run_src_codes_code",
+   "depends_on": [
+    "source.shop.run_src.codes"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "code",
+   "materialized": "test"
+  },
+  "test.shop.source_accepted_values_run_src_codes_code__n__s__w__x_y.b49b2bf333": {
+   "name": "source_accepted_values_run_src_codes_code__n__s__w__x_y",
+   "alias": "source_accepted_values_run_src_codes_code__n__s__w__x_y",
+   "depends_on": [
+    "source.shop.run_src.codes"
+   ],
+   "resource_type": "test",
+   "original_file_path": "models/_models.yml",
+   "column_name": "code",
+   "materialized": "test"
+  }
+ },
+ "steps": [
+  {
+   "results": {
+    "test.shop.source_not_null_run_src_codes_code.a2b15131de": [
+     "pass",
+     0
+    ],
+    "test.shop.source_accepted_values_run_src_codes_code__n__s__w__x_y.b49b2bf333": [
+     "pass",
+     0
+    ],
+    "model.shop.raw_customer": [
+     "success",
+     null
+    ],
+    "model.shop.customer": [
+     "success",
+     null
+    ],
+    "model.shop.inc_append": [
+     "success",
+     null
+    ],
+    "model.shop.inc_delete_insert": [
+     "success",
+     null
+    ],
+    "model.shop.inc_except": [
+     "success",
+     null
+    ],
+    "test.shop.accepted_values_customer_id__False__1__2__3__4__5.3e80c12a45": [
+     "pass",
+     0
+    ],
+    "test.shop.accepted_values_customer__region___n__s.343bcffd08": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_merge": [
+     "success",
+     null
+    ],
+    "test.shop.not_null_customer_id.adb2edb66e": [
+     "warn",
+     1
+    ],
+    "test.shop.ekos_unique_combination_customer_region___id_.f62b0adca5": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_some": [
+     "success",
+     null
+    ],
+    "test.shop.unique_customer_id.d22032a29c": [
+     "pass",
+     0
+    ],
+    "test.shop.relationships_customer__region___code__source_run_src_codes_.2b133f1de0": [
+     "pass",
+     0
+    ],
+    "test.shop.relationships_customer_id__id__ref_inc_some_.7affc22061": [
+     "pass",
+     0
+    ],
+    "model.shop.totals": [
+     "success",
+     null
+    ],
+    "test.shop.few_regions": [
+     "pass",
+     0
+    ],
+    "snapshot.shop.customer_by_time": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_names": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_by_values": [
+     "success",
+     null
+    ],
+    "test.shop.not_null_totals_region.df336470a9": [
+     "pass",
+     0
+    ],
+    "test.shop.totals_reconcile": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_totals_region.1bee778a0b": [
+     "pass",
+     0
+    ]
+   },
+   "tables": {
+    "raw_customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "totals": {
+     "columns": [
+      "region",
+      "total",
+      "n"
+     ],
+     "rows": [
+      [
+       "n",
+       "30.50",
+       "2"
+      ],
+      [
+       "s",
+       "31.00",
+       "3"
+      ]
+     ]
+    },
+    "inc_append": {
+     "columns": [
+      "id",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "nobody",
+       "1"
+      ],
+      [
+       "1",
+       "Ann",
+       "1"
+      ],
+      [
+       "2",
+       "Bob",
+       "1"
+      ],
+      [
+       "3",
+       null,
+       "1"
+      ],
+      [
+       "4",
+       "Dan",
+       "1"
+      ]
+     ]
+    },
+    "inc_merge": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "1"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "1"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "1"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "1"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "1"
+      ]
+     ]
+    },
+    "inc_some": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "1"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "1"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "1"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "1"
+      ]
+     ]
+    },
+    "inc_except": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "1"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "1"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "1"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "1"
+      ]
+     ]
+    },
+    "inc_delete_insert": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "1"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "1"
+      ]
+     ]
+    },
+    "customer_by_time": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "be8e7c97cf7ddece17316f369a25988e",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "b2ac00d60fb95f4dd100b804c845ca64",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "a4210dfa2a2029422728991fe6f93ab3",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "33ff5e77286c1439f7b77806bdc8562c",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "ac8d1cd9991bbe0d15540bbd149e5758",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ]
+     ]
+    },
+    "customer_by_values": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "302c881ef36755e0ecda911484e4ca6f",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "e6e9801fe91fafa9efca3caef505143d",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "1f048835dca02768c39f304bc150f1a7",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "ff190c67a256cb6bc0d1ea8d76332b17",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "2b436797b074598d721396a0ae762fea",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ]
+     ]
+    },
+    "customer_names": {
+     "columns": [
+      "id",
+      "name",
+      "region",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       "1",
+       "Ann",
+       "n",
+       "b4e86b67836155e1c24f36114b68934d",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "2",
+       "Bob",
+       "n",
+       "3a9e23bc440390790594588ae8e64259",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "3",
+       null,
+       "s",
+       "7df8ecdc7afe749b6e39e509b467af44",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "4",
+       "Dan",
+       "s",
+       "fc063ddae3d87d71a8fefd6280b9b649",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "results": {
+    "test.shop.source_not_null_run_src_codes_code.a2b15131de": [
+     "pass",
+     0
+    ],
+    "test.shop.source_accepted_values_run_src_codes_code__n__s__w__x_y.b49b2bf333": [
+     "pass",
+     0
+    ],
+    "model.shop.raw_customer": [
+     "success",
+     null
+    ],
+    "model.shop.customer": [
+     "success",
+     null
+    ],
+    "model.shop.inc_append": [
+     "success",
+     null
+    ],
+    "model.shop.inc_except": [
+     "success",
+     null
+    ],
+    "test.shop.accepted_values_customer__region___n__s.343bcffd08": [
+     "warn",
+     1
+    ],
+    "test.shop.accepted_values_customer_id__False__1__2__3__4__5.3e80c12a45": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_delete_insert": [
+     "success",
+     null
+    ],
+    "test.shop.ekos_unique_combination_customer_region___id_.f62b0adca5": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_merge": [
+     "success",
+     null
+    ],
+    "test.shop.not_null_customer_id.adb2edb66e": [
+     "warn",
+     1
+    ],
+    "test.shop.unique_customer_id.d22032a29c": [
+     "pass",
+     0
+    ],
+    "test.shop.relationships_customer__region___code__source_run_src_codes_.2b133f1de0": [
+     "warn",
+     1
+    ],
+    "model.shop.inc_some": [
+     "success",
+     null
+    ],
+    "model.shop.totals": [
+     "success",
+     null
+    ],
+    "test.shop.relationships_customer_id__id__ref_inc_some_.7affc22061": [
+     "pass",
+     0
+    ],
+    "test.shop.few_regions": [
+     "warn",
+     1
+    ],
+    "test.shop.not_null_totals_region.df336470a9": [
+     "pass",
+     0
+    ],
+    "test.shop.totals_reconcile": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_totals_region.1bee778a0b": [
+     "pass",
+     0
+    ],
+    "snapshot.shop.customer_by_time": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_names": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_by_values": [
+     "success",
+     null
+    ]
+   },
+   "tables": {
+    "raw_customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "totals": {
+     "columns": [
+      "region",
+      "total",
+      "n"
+     ],
+     "rows": [
+      [
+       "n",
+       "31.50",
+       "2"
+      ],
+      [
+       "s",
+       "31.00",
+       "3"
+      ],
+      [
+       "w",
+       "50.00",
+       "1"
+      ]
+     ]
+    },
+    "inc_append": {
+     "columns": [
+      "id",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "nobody",
+       "1"
+      ],
+      [
+       null,
+       "nobody",
+       "2"
+      ],
+      [
+       "1",
+       "Ann",
+       "1"
+      ],
+      [
+       "1",
+       "Ann",
+       "2"
+      ],
+      [
+       "2",
+       "Bob",
+       "1"
+      ],
+      [
+       "2",
+       "Bob",
+       "2"
+      ],
+      [
+       "3",
+       null,
+       "1"
+      ],
+      [
+       "3",
+       "Cyd",
+       "2"
+      ],
+      [
+       "4",
+       "Dan",
+       "1"
+      ],
+      [
+       "4",
+       "Dan",
+       "2"
+      ],
+      [
+       "5",
+       "Eve",
+       "2"
+      ]
+     ]
+    },
+    "inc_merge": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "1"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2"
+      ]
+     ]
+    },
+    "inc_some": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2"
+      ]
+     ]
+    },
+    "inc_except": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2"
+      ]
+     ]
+    },
+    "inc_delete_insert": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "2"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "2"
+      ]
+     ]
+    },
+    "customer_by_time": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "be8e7c97cf7ddece17316f369a25988e",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:08.453000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "b2ac00d60fb95f4dd100b804c845ca64",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 10:20:30.500000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "a56b06f5c35bfc835b24b7f03a512831",
+       "2024-02-01 10:20:30.500000",
+       "2024-02-01 10:20:30.500000",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "a4210dfa2a2029422728991fe6f93ab3",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "33ff5e77286c1439f7b77806bdc8562c",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "e5d628c519fa0f14adbbb180cb1367cc",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "ac8d1cd9991bbe0d15540bbd149e5758",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "a304e5a88bb0a690805f60fb02d31d79",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       null
+      ]
+     ]
+    },
+    "customer_by_values": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "302c881ef36755e0ecda911484e4ca6f",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "9f95be741463e2bc59b209a01a0dd8d4",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "e6e9801fe91fafa9efca3caef505143d",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "e3cc738fb370e335be3f3ca0cb92a582",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "1f048835dca02768c39f304bc150f1a7",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "ff190c67a256cb6bc0d1ea8d76332b17",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "02d93af2ed6cbc5b09cd24f4e9646d95",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "2b436797b074598d721396a0ae762fea",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "2838a0f69273797530c1e60467d5a5d7",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ]
+     ]
+    },
+    "customer_names": {
+     "columns": [
+      "id",
+      "name",
+      "region",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       "1",
+       "Ann",
+       "n",
+       "b4e86b67836155e1c24f36114b68934d",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "2",
+       "Bob",
+       "n",
+       "3a9e23bc440390790594588ae8e64259",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "3",
+       null,
+       "s",
+       "7df8ecdc7afe749b6e39e509b467af44",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:08.605000 UTC"
+      ],
+      [
+       "3",
+       "Cyd",
+       "s",
+       "914c4b29ac3632fffcb1109558139e94",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ],
+      [
+       "4",
+       "Dan",
+       "s",
+       "fc063ddae3d87d71a8fefd6280b9b649",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "5",
+       "Eve",
+       "w",
+       "bbcfa1df30141cefbedfce85db4369d8",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "results": {
+    "test.shop.source_not_null_run_src_codes_code.a2b15131de": [
+     "pass",
+     0
+    ],
+    "test.shop.source_accepted_values_run_src_codes_code__n__s__w__x_y.b49b2bf333": [
+     "pass",
+     0
+    ],
+    "model.shop.raw_customer": [
+     "success",
+     null
+    ],
+    "model.shop.customer": [
+     "success",
+     null
+    ],
+    "model.shop.inc_append": [
+     "success",
+     null
+    ],
+    "model.shop.inc_except": [
+     "success",
+     null
+    ],
+    "test.shop.accepted_values_customer__region___n__s.343bcffd08": [
+     "warn",
+     1
+    ],
+    "test.shop.accepted_values_customer_id__False__1__2__3__4__5.3e80c12a45": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_delete_insert": [
+     "success",
+     null
+    ],
+    "test.shop.ekos_unique_combination_customer_region___id_.f62b0adca5": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_merge": [
+     "success",
+     null
+    ],
+    "test.shop.not_null_customer_id.adb2edb66e": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_customer_id.d22032a29c": [
+     "pass",
+     0
+    ],
+    "test.shop.relationships_customer__region___code__source_run_src_codes_.2b133f1de0": [
+     "warn",
+     1
+    ],
+    "model.shop.inc_some": [
+     "success",
+     null
+    ],
+    "model.shop.totals": [
+     "success",
+     null
+    ],
+    "test.shop.relationships_customer_id__id__ref_inc_some_.7affc22061": [
+     "pass",
+     0
+    ],
+    "test.shop.few_regions": [
+     "warn",
+     1
+    ],
+    "test.shop.not_null_totals_region.df336470a9": [
+     "pass",
+     0
+    ],
+    "test.shop.totals_reconcile": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_totals_region.1bee778a0b": [
+     "pass",
+     0
+    ],
+    "snapshot.shop.customer_by_time": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_names": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_by_values": [
+     "success",
+     null
+    ]
+   },
+   "tables": {
+    "raw_customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-01-15 00:00:00.000000"
+      ]
+     ]
+    },
+    "customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-01-15 00:00:00.000000"
+      ]
+     ]
+    },
+    "totals": {
+     "columns": [
+      "region",
+      "total",
+      "n"
+     ],
+     "rows": [
+      [
+       "n",
+       "31.50",
+       "2"
+      ],
+      [
+       "s",
+       "30.00",
+       "1"
+      ],
+      [
+       "w",
+       "55.00",
+       "1"
+      ]
+     ]
+    },
+    "inc_append": {
+     "columns": [
+      "id",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "nobody",
+       "1"
+      ],
+      [
+       null,
+       "nobody",
+       "2"
+      ],
+      [
+       "1",
+       null,
+       "3"
+      ],
+      [
+       "1",
+       "Ann",
+       "1"
+      ],
+      [
+       "1",
+       "Ann",
+       "2"
+      ],
+      [
+       "2",
+       "Bob",
+       "1"
+      ],
+      [
+       "2",
+       "Bob",
+       "2"
+      ],
+      [
+       "3",
+       null,
+       "1"
+      ],
+      [
+       "3",
+       "Cyd",
+       "2"
+      ],
+      [
+       "3",
+       "Cyd",
+       "3"
+      ],
+      [
+       "4",
+       "Dan",
+       "1"
+      ],
+      [
+       "4",
+       "Dan",
+       "2"
+      ],
+      [
+       "5",
+       "Eve",
+       "2"
+      ]
+     ]
+    },
+    "inc_merge": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "1"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2"
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "3"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "3"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "3"
+      ]
+     ]
+    },
+    "inc_some": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "3"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "3"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "3"
+      ]
+     ]
+    },
+    "inc_except": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "3"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "3"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "3"
+      ]
+     ]
+    },
+    "inc_delete_insert": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       null,
+       "3"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "3"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "3"
+      ]
+     ]
+    },
+    "customer_by_time": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "be8e7c97cf7ddece17316f369a25988e",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:08.453000"
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000",
+       "4bc37708c28a89b895074b419adc7382",
+       "2024-03-01 00:00:00.000000",
+       "2024-03-01 00:00:00.000000",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "b2ac00d60fb95f4dd100b804c845ca64",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 10:20:30.500000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "a56b06f5c35bfc835b24b7f03a512831",
+       "2024-02-01 10:20:30.500000",
+       "2024-02-01 10:20:30.500000",
+       "2024-03-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "a4210dfa2a2029422728991fe6f93ab3",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "33ff5e77286c1439f7b77806bdc8562c",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "e5d628c519fa0f14adbbb180cb1367cc",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "ac8d1cd9991bbe0d15540bbd149e5758",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:16.625000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "a304e5a88bb0a690805f60fb02d31d79",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       null
+      ]
+     ]
+    },
+    "customer_by_values": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "302c881ef36755e0ecda911484e4ca6f",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "9f95be741463e2bc59b209a01a0dd8d4",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000",
+       "7ca851e5190f8c2901aece9cf273338d",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "e6e9801fe91fafa9efca3caef505143d",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "e3cc738fb370e335be3f3ca0cb92a582",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "1f048835dca02768c39f304bc150f1a7",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "ff190c67a256cb6bc0d1ea8d76332b17",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "02d93af2ed6cbc5b09cd24f4e9646d95",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "2b436797b074598d721396a0ae762fea",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "2838a0f69273797530c1e60467d5a5d7",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-01-15 00:00:00.000000",
+       "c1c39cd1d30f6e1c8d2c600210e94074",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       null
+      ]
+     ]
+    },
+    "customer_names": {
+     "columns": [
+      "id",
+      "name",
+      "region",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       "1",
+       null,
+       "n",
+       "1201d121375813418f71962b3f7c7e87",
+       "2026-12-20 06:53:16.717000 UTC",
+       "2026-12-20 06:53:16.717000 UTC",
+       null
+      ],
+      [
+       "1",
+       "Ann",
+       "n",
+       "b4e86b67836155e1c24f36114b68934d",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:16.717000 UTC"
+      ],
+      [
+       "2",
+       "Bob",
+       "n",
+       "3a9e23bc440390790594588ae8e64259",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "3",
+       null,
+       "s",
+       "7df8ecdc7afe749b6e39e509b467af44",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:08.605000 UTC"
+      ],
+      [
+       "3",
+       "Cyd",
+       "s",
+       "914c4b29ac3632fffcb1109558139e94",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ],
+      [
+       "4",
+       "Dan",
+       "s",
+       "fc063ddae3d87d71a8fefd6280b9b649",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "5",
+       "Eve",
+       "w",
+       "bbcfa1df30141cefbedfce85db4369d8",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "results": {
+    "test.shop.source_not_null_run_src_codes_code.a2b15131de": [
+     "pass",
+     0
+    ],
+    "test.shop.source_accepted_values_run_src_codes_code__n__s__w__x_y.b49b2bf333": [
+     "pass",
+     0
+    ],
+    "model.shop.raw_customer": [
+     "success",
+     null
+    ],
+    "model.shop.customer": [
+     "success",
+     null
+    ],
+    "model.shop.inc_append": [
+     "success",
+     null
+    ],
+    "model.shop.inc_except": [
+     "success",
+     null
+    ],
+    "test.shop.accepted_values_customer__region___n__s.343bcffd08": [
+     "warn",
+     1
+    ],
+    "test.shop.accepted_values_customer_id__False__1__2__3__4__5.3e80c12a45": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_delete_insert": [
+     "success",
+     null
+    ],
+    "model.shop.inc_merge": [
+     "success",
+     null
+    ],
+    "test.shop.ekos_unique_combination_customer_region___id_.f62b0adca5": [
+     "pass",
+     0
+    ],
+    "test.shop.not_null_customer_id.adb2edb66e": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_customer_id.d22032a29c": [
+     "pass",
+     0
+    ],
+    "model.shop.inc_some": [
+     "success",
+     null
+    ],
+    "test.shop.relationships_customer__region___code__source_run_src_codes_.2b133f1de0": [
+     "warn",
+     1
+    ],
+    "model.shop.totals": [
+     "success",
+     null
+    ],
+    "test.shop.relationships_customer_id__id__ref_inc_some_.7affc22061": [
+     "pass",
+     0
+    ],
+    "test.shop.few_regions": [
+     "warn",
+     1
+    ],
+    "test.shop.not_null_totals_region.df336470a9": [
+     "pass",
+     0
+    ],
+    "test.shop.totals_reconcile": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_totals_region.1bee778a0b": [
+     "pass",
+     0
+    ],
+    "snapshot.shop.customer_by_time": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_names": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_by_values": [
+     "success",
+     null
+    ]
+   },
+   "tables": {
+    "raw_customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "totals": {
+     "columns": [
+      "region",
+      "total",
+      "n"
+     ],
+     "rows": [
+      [
+       "n",
+       "32.00",
+       "2"
+      ],
+      [
+       "s",
+       null,
+       "1"
+      ],
+      [
+       "w",
+       "55.00",
+       "1"
+      ]
+     ]
+    },
+    "inc_append": {
+     "columns": [
+      "id",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "nobody",
+       "1"
+      ],
+      [
+       null,
+       "nobody",
+       "2"
+      ],
+      [
+       "1",
+       null,
+       "3"
+      ],
+      [
+       "1",
+       "Ann",
+       "1"
+      ],
+      [
+       "1",
+       "Ann",
+       "2"
+      ],
+      [
+       "1",
+       "Ann",
+       "4"
+      ],
+      [
+       "2",
+       "Bob",
+       "1"
+      ],
+      [
+       "2",
+       "Bob",
+       "2"
+      ],
+      [
+       "2",
+       "Rob",
+       "4"
+      ],
+      [
+       "3",
+       null,
+       "1"
+      ],
+      [
+       "3",
+       "Cyd",
+       "2"
+      ],
+      [
+       "3",
+       "Cyd",
+       "3"
+      ],
+      [
+       "4",
+       "Dan",
+       "1"
+      ],
+      [
+       "4",
+       "Dan",
+       "2"
+      ],
+      [
+       "5",
+       "Eve",
+       "2"
+      ],
+      [
+       "5",
+       "Eve",
+       "4"
+      ]
+     ]
+    },
+    "inc_merge": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "1"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "4"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "4"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "4"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "4"
+      ]
+     ]
+    },
+    "inc_some": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "4"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "4"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "4"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "4"
+      ]
+     ]
+    },
+    "inc_except": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "4"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "4"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "4"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "4"
+      ]
+     ]
+    },
+    "inc_delete_insert": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "4"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "4"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "4"
+      ]
+     ]
+    },
+    "customer_by_time": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "be8e7c97cf7ddece17316f369a25988e",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:08.453000"
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000",
+       "4bc37708c28a89b895074b419adc7382",
+       "2024-03-01 00:00:00.000000",
+       "2024-03-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "b2ac00d60fb95f4dd100b804c845ca64",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 10:20:30.500000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "a56b06f5c35bfc835b24b7f03a512831",
+       "2024-02-01 10:20:30.500000",
+       "2024-02-01 10:20:30.500000",
+       "2024-03-01 00:00:00.000000"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000",
+       "63956d027ea4833f6737af106de1ccb4",
+       "2024-04-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "a4210dfa2a2029422728991fe6f93ab3",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000",
+       "dac6f90972551c28781b8eab903a1d9f",
+       "2024-04-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "33ff5e77286c1439f7b77806bdc8562c",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "e5d628c519fa0f14adbbb180cb1367cc",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       "2026-12-20 06:53:24.645000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "ac8d1cd9991bbe0d15540bbd149e5758",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:16.625000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "a304e5a88bb0a690805f60fb02d31d79",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000",
+       "170dffbc289cde8577a294c9bc890e8a",
+       "2024-04-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null
+      ]
+     ]
+    },
+    "customer_by_values": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "302c881ef36755e0ecda911484e4ca6f",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "9f95be741463e2bc59b209a01a0dd8d4",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000",
+       "7ca851e5190f8c2901aece9cf273338d",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:24.822000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "e6e9801fe91fafa9efca3caef505143d",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "e3cc738fb370e335be3f3ca0cb92a582",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000",
+       "e308ced4cd0a1a8f59045295f5b91158",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "1f048835dca02768c39f304bc150f1a7",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:24.822000 UTC"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000",
+       "49cec14ecc474f0e364ac7ea429e8f14",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "ff190c67a256cb6bc0d1ea8d76332b17",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "02d93af2ed6cbc5b09cd24f4e9646d95",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:24.822000 UTC"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "2b436797b074598d721396a0ae762fea",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "aaf9fd16b3de01d3447872e44b4c3cf6",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "2838a0f69273797530c1e60467d5a5d7",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-01-15 00:00:00.000000",
+       "c1c39cd1d30f6e1c8d2c600210e94074",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:24.822000 UTC"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000",
+       "d678ac1e791f1e6ac8acd662b34c4bc0",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ]
+     ]
+    },
+    "customer_names": {
+     "columns": [
+      "id",
+      "name",
+      "region",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       "1",
+       null,
+       "n",
+       "1201d121375813418f71962b3f7c7e87",
+       "2026-12-20 06:53:16.717000 UTC",
+       "2026-12-20 06:53:16.717000 UTC",
+       "2026-12-20 06:53:24.834000 UTC"
+      ],
+      [
+       "1",
+       "Ann",
+       "n",
+       "399b6b3f2a90b93d0075a632cce8c6d3",
+       "2026-12-20 06:53:24.834000 UTC",
+       "2026-12-20 06:53:24.834000 UTC",
+       null
+      ],
+      [
+       "1",
+       "Ann",
+       "n",
+       "b4e86b67836155e1c24f36114b68934d",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:16.717000 UTC"
+      ],
+      [
+       "2",
+       "Bob",
+       "n",
+       "3a9e23bc440390790594588ae8e64259",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:24.834000 UTC"
+      ],
+      [
+       "2",
+       "Rob",
+       "n",
+       "b688b549d7b586b9b1d47cbd8264f0f2",
+       "2026-12-20 06:53:24.834000 UTC",
+       "2026-12-20 06:53:24.834000 UTC",
+       null
+      ],
+      [
+       "3",
+       null,
+       "s",
+       "7df8ecdc7afe749b6e39e509b467af44",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:08.605000 UTC"
+      ],
+      [
+       "3",
+       "Cyd",
+       "s",
+       "914c4b29ac3632fffcb1109558139e94",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ],
+      [
+       "4",
+       "Dan",
+       "s",
+       "fc063ddae3d87d71a8fefd6280b9b649",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "5",
+       "Eve",
+       "w",
+       "bbcfa1df30141cefbedfce85db4369d8",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "results": {
+    "test.shop.source_not_null_run_src_codes_code.a2b15131de": [
+     "pass",
+     0
+    ],
+    "test.shop.source_accepted_values_run_src_codes_code__n__s__w__x_y.b49b2bf333": [
+     "pass",
+     0
+    ],
+    "model.shop.raw_customer": [
+     "success",
+     null
+    ],
+    "model.shop.customer": [
+     "success",
+     null
+    ],
+    "model.shop.inc_append": [
+     "success",
+     null
+    ],
+    "model.shop.inc_except": [
+     "success",
+     null
+    ],
+    "test.shop.accepted_values_customer__region___n__s.343bcffd08": [
+     "warn",
+     1
+    ],
+    "test.shop.accepted_values_customer_id__False__1__2__3__4__5.3e80c12a45": [
+     "warn",
+     1
+    ],
+    "model.shop.inc_delete_insert": [
+     "success",
+     null
+    ],
+    "model.shop.inc_merge": [
+     "success",
+     null
+    ],
+    "test.shop.ekos_unique_combination_customer_region___id_.f62b0adca5": [
+     "pass",
+     0
+    ],
+    "test.shop.not_null_customer_id.adb2edb66e": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_customer_id.d22032a29c": [
+     "pass",
+     0
+    ],
+    "test.shop.relationships_customer__region___code__source_run_src_codes_.2b133f1de0": [
+     "warn",
+     2
+    ],
+    "model.shop.inc_some": [
+     "success",
+     null
+    ],
+    "model.shop.totals": [
+     "success",
+     null
+    ],
+    "test.shop.relationships_customer_id__id__ref_inc_some_.7affc22061": [
+     "pass",
+     0
+    ],
+    "test.shop.few_regions": [
+     "warn",
+     1
+    ],
+    "test.shop.not_null_totals_region.df336470a9": [
+     "pass",
+     0
+    ],
+    "test.shop.totals_reconcile": [
+     "pass",
+     0
+    ],
+    "test.shop.unique_totals_region.1bee778a0b": [
+     "pass",
+     0
+    ],
+    "snapshot.shop.customer_by_time": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_names": [
+     "success",
+     null
+    ],
+    "snapshot.shop.customer_by_values": [
+     "success",
+     null
+    ]
+   },
+   "tables": {
+    "raw_customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000"
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "2024-05-01 00:00:00.000000"
+      ]
+     ]
+    },
+    "customer": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "zone"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000",
+       "N"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000",
+       "N"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "S"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000",
+       "W"
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "2024-05-01 00:00:00.000000",
+       "W"
+      ]
+     ]
+    },
+    "totals": {
+     "columns": [
+      "region",
+      "total",
+      "n"
+     ],
+     "rows": [
+      [
+       "n",
+       "32.00",
+       "2"
+      ],
+      [
+       "s",
+       null,
+       "1"
+      ],
+      [
+       "w",
+       "115.00",
+       "2"
+      ]
+     ]
+    },
+    "inc_append": {
+     "columns": [
+      "id",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "nobody",
+       "1"
+      ],
+      [
+       null,
+       "nobody",
+       "2"
+      ],
+      [
+       "1",
+       null,
+       "3"
+      ],
+      [
+       "1",
+       "Ann",
+       "1"
+      ],
+      [
+       "1",
+       "Ann",
+       "2"
+      ],
+      [
+       "1",
+       "Ann",
+       "4"
+      ],
+      [
+       "1",
+       "Ann",
+       "5"
+      ],
+      [
+       "2",
+       "Bob",
+       "1"
+      ],
+      [
+       "2",
+       "Bob",
+       "2"
+      ],
+      [
+       "2",
+       "Rob",
+       "4"
+      ],
+      [
+       "2",
+       "Rob",
+       "5"
+      ],
+      [
+       "3",
+       null,
+       "1"
+      ],
+      [
+       "3",
+       "Cyd",
+       "2"
+      ],
+      [
+       "3",
+       "Cyd",
+       "3"
+      ],
+      [
+       "4",
+       "Dan",
+       "1"
+      ],
+      [
+       "4",
+       "Dan",
+       "2"
+      ],
+      [
+       "5",
+       "Eve",
+       "2"
+      ],
+      [
+       "5",
+       "Eve",
+       "4"
+      ],
+      [
+       "5",
+       "Eve",
+       "5"
+      ],
+      [
+       "6",
+       "Flo",
+       "5"
+      ]
+     ]
+    },
+    "inc_merge": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "1"
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2"
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "5"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "5"
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "5"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "5"
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "5"
+      ]
+     ]
+    },
+    "inc_some": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "5"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "5"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "5"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "5"
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "5"
+      ]
+     ]
+    },
+    "inc_except": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "5"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "5"
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "3"
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "5"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "5"
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "5"
+      ]
+     ]
+    },
+    "inc_delete_insert": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "step"
+     ],
+     "rows": [
+      [
+       "1",
+       "n",
+       "Ann",
+       "5"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "5"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "5"
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "5"
+      ]
+     ]
+    },
+    "customer_by_time": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to",
+      "zone"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "be8e7c97cf7ddece17316f369a25988e",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:08.453000",
+       null
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000",
+       "4bc37708c28a89b895074b419adc7382",
+       "2024-03-01 00:00:00.000000",
+       "2024-03-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "b2ac00d60fb95f4dd100b804c845ca64",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 10:20:30.500000",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "a56b06f5c35bfc835b24b7f03a512831",
+       "2024-02-01 10:20:30.500000",
+       "2024-02-01 10:20:30.500000",
+       "2024-03-01 00:00:00.000000",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000",
+       "63956d027ea4833f6737af106de1ccb4",
+       "2024-04-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null,
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "a4210dfa2a2029422728991fe6f93ab3",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000",
+       "dac6f90972551c28781b8eab903a1d9f",
+       "2024-04-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null,
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "33ff5e77286c1439f7b77806bdc8562c",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       null
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "e5d628c519fa0f14adbbb180cb1367cc",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       "2026-12-20 06:53:24.645000",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "ac8d1cd9991bbe0d15540bbd149e5758",
+       "2024-01-01 00:00:00.000000",
+       "2024-01-01 00:00:00.000000",
+       "2026-12-20 06:53:16.625000",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "a304e5a88bb0a690805f60fb02d31d79",
+       "2024-02-01 00:00:00.000000",
+       "2024-02-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000",
+       "170dffbc289cde8577a294c9bc890e8a",
+       "2024-04-01 00:00:00.000000",
+       "2024-04-01 00:00:00.000000",
+       null,
+       null
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "2024-05-01 00:00:00.000000",
+       "1cd40a3a5c2e72f554539068a081f085",
+       "2024-05-01 00:00:00.000000",
+       "2024-05-01 00:00:00.000000",
+       null,
+       "W"
+      ]
+     ]
+    },
+    "customer_by_values": {
+     "columns": [
+      "id",
+      "region",
+      "name",
+      "amount",
+      "updated_at",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to",
+      "zone"
+     ],
+     "rows": [
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "302c881ef36755e0ecda911484e4ca6f",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       null,
+       "s",
+       "nobody",
+       "1.00",
+       "2024-01-01 00:00:00.000000",
+       "9f95be741463e2bc59b209a01a0dd8d4",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       null,
+       "11.50",
+       "2024-03-01 00:00:00.000000",
+       "7ca851e5190f8c2901aece9cf273338d",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "10.50",
+       "2024-01-01 00:00:00.000000",
+       "e6e9801fe91fafa9efca3caef505143d",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "11.50",
+       "2024-02-01 10:20:30.500000",
+       "e3cc738fb370e335be3f3ca0cb92a582",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000",
+       "e308ced4cd0a1a8f59045295f5b91158",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null
+      ],
+      [
+       "1",
+       "n",
+       "Ann",
+       "12.00",
+       "2024-04-01 00:00:00.000000",
+       "f8f2dedb72fa9e67d0ef081d5f146a85",
+       "2026-12-20 06:53:32.656000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null,
+       "N"
+      ],
+      [
+       "2",
+       "n",
+       "Bob",
+       "20.00",
+       "2024-01-01 00:00:00.000000",
+       "1f048835dca02768c39f304bc150f1a7",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000",
+       "25b37bfd77a063ab71965ebda62043c2",
+       "2026-12-20 06:53:32.656000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null,
+       "N"
+      ],
+      [
+       "2",
+       "n",
+       "Rob",
+       "20.00",
+       "2024-04-01 00:00:00.000000",
+       "49cec14ecc474f0e364ac7ea429e8f14",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null
+      ],
+      [
+       "3",
+       "s",
+       null,
+       "30.00",
+       "2024-01-01 00:00:00.000000",
+       "ff190c67a256cb6bc0d1ea8d76332b17",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       null
+      ],
+      [
+       "3",
+       "s",
+       "Cyd",
+       "30.00",
+       "2024-02-01 00:00:00.000000",
+       "02d93af2ed6cbc5b09cd24f4e9646d95",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "2b436797b074598d721396a0ae762fea",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:01.629000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "aaf9fd16b3de01d3447872e44b4c3cf6",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null
+      ],
+      [
+       "4",
+       "s",
+       "Dan",
+       null,
+       "2024-01-01 00:00:00.000000",
+       "ee9b99c8dfc701495ce2265d6fbef48b",
+       "2026-12-20 06:53:32.656000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null,
+       "S"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "50.00",
+       "2024-02-01 00:00:00.000000",
+       "2838a0f69273797530c1e60467d5a5d7",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:08.587000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-01-15 00:00:00.000000",
+       "c1c39cd1d30f6e1c8d2c600210e94074",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:16.760000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       null
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000",
+       "1241c22c7e8968d442768fc49c16a2ca",
+       "2026-12-20 06:53:32.656000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null,
+       "W"
+      ],
+      [
+       "5",
+       "w",
+       "Eve",
+       "55.00",
+       "2024-04-01 00:00:00.000000",
+       "d678ac1e791f1e6ac8acd662b34c4bc0",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:24.822000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null
+      ],
+      [
+       "6",
+       "w",
+       "Flo",
+       "60.00",
+       "2024-05-01 00:00:00.000000",
+       "4fcde877aa226a88eac28f5d2fcc8c3e",
+       "2026-12-20 06:53:32.656000 UTC",
+       "2026-12-20 06:53:32.656000 UTC",
+       null,
+       "W"
+      ]
+     ]
+    },
+    "customer_names": {
+     "columns": [
+      "id",
+      "name",
+      "region",
+      "dbt_scd_id",
+      "dbt_updated_at",
+      "dbt_valid_from",
+      "dbt_valid_to"
+     ],
+     "rows": [
+      [
+       "1",
+       null,
+       "n",
+       "1201d121375813418f71962b3f7c7e87",
+       "2026-12-20 06:53:16.717000 UTC",
+       "2026-12-20 06:53:16.717000 UTC",
+       "2026-12-20 06:53:24.834000 UTC"
+      ],
+      [
+       "1",
+       "Ann",
+       "n",
+       "399b6b3f2a90b93d0075a632cce8c6d3",
+       "2026-12-20 06:53:24.834000 UTC",
+       "2026-12-20 06:53:24.834000 UTC",
+       null
+      ],
+      [
+       "1",
+       "Ann",
+       "n",
+       "b4e86b67836155e1c24f36114b68934d",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:16.717000 UTC"
+      ],
+      [
+       "2",
+       "Bob",
+       "n",
+       "3a9e23bc440390790594588ae8e64259",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:24.834000 UTC"
+      ],
+      [
+       "2",
+       "Rob",
+       "n",
+       "b688b549d7b586b9b1d47cbd8264f0f2",
+       "2026-12-20 06:53:24.834000 UTC",
+       "2026-12-20 06:53:24.834000 UTC",
+       null
+      ],
+      [
+       "3",
+       null,
+       "s",
+       "7df8ecdc7afe749b6e39e509b467af44",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:08.605000 UTC"
+      ],
+      [
+       "3",
+       "Cyd",
+       "s",
+       "914c4b29ac3632fffcb1109558139e94",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ],
+      [
+       "4",
+       "Dan",
+       "s",
+       "fc063ddae3d87d71a8fefd6280b9b649",
+       "2026-12-20 06:53:01.628000 UTC",
+       "2026-12-20 06:53:01.628000 UTC",
+       null
+      ],
+      [
+       "5",
+       "Eve",
+       "w",
+       "bbcfa1df30141cefbedfce85db4369d8",
+       "2026-12-20 06:53:08.605000 UTC",
+       "2026-12-20 06:53:08.605000 UTC",
+       null
+      ],
+      [
+       "6",
+       "Flo",
+       "w",
+       "dacce5835721b9d07b8ef806f6d73a09",
+       "2026-12-20 06:53:32.675000 UTC",
+       "2026-12-20 06:53:32.675000 UTC",
+       null
+      ]
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -28,6 +28,7 @@ fn settings(base: &Path, bin: &str) -> Settings {
         ]),
         native: NativeSettings {
             enabled: true,
+            silver: false,
             program: Some(bin.into()),
             config: None,
             base: base.to_path_buf(),

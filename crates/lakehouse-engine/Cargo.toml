@@ -18,6 +18,8 @@ iceberg.workspace = true
 iceberg-catalog-rest.workspace = true
 iceberg-datafusion.workspace = true
 iceberg-storage-opendal.workspace = true
+# What iceberg-storage-opendal uses; its `FileIO` cannot list.
+opendal = { version = "0.58", default-features = false, features = ["services-s3"] }
 reqwest.workspace = true
 rusqlite = { version = "0.41", features = ["bundled"] }
 serde.workspace = true

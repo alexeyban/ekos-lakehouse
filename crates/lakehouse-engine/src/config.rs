@@ -23,6 +23,8 @@ pub struct LakeConfig {
 pub struct EndpointConfig {
     #[serde(default = "loopback")]
     pub listen: std::net::SocketAddr,
+    /// Arrow Flight SQL beside it, for the same users, when it has an address.
+    pub flight_listen: Option<std::net::SocketAddr>,
     /// PEM files. Needed to listen on anything but the loopback address.
     pub tls_cert: Option<PathBuf>,
     pub tls_key: Option<PathBuf>,

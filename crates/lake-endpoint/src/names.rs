@@ -302,6 +302,7 @@ impl VisitorMut for Names {
 }
 
 pub fn give(s: &mut Statement) {
+    ekos_lakehouse_engine::parse::as_written(s);
     let _ = s.visit(&mut Names);
 }
 

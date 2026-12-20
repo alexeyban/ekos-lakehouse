@@ -18,6 +18,7 @@ struct Endpoint {
     dir: tempfile::TempDir,
     child: Child,
     address: SocketAddr,
+    flight: Option<SocketAddr>,
 }
 
 impl Drop for Endpoint {
@@ -117,10 +118,12 @@ fn start(endpoint: &str) -> Endpoint {
     let said: serde_json::Value = serde_json::from_str(&line).expect("it listens");
     assert_eq!(said["tables"], 3);
     let address = said["listening"].as_str().unwrap().parse().unwrap();
+    let flight = said["flight"].as_str().map(|f| f.parse().unwrap());
     Endpoint {
         dir,
         child,
         address,
+        flight,
     }
 }
 
@@ -543,6 +546,11 @@ fn it_does_not_start_open() {
     assert!(refused("[endpoint]\n").contains("no user"));
     let open = USERS.replace("127.0.0.1:0", "0.0.0.0:0");
     assert!(refused(&open).contains("tls-cert"));
+    let flight = USERS.replace(
+        "refresh-secs = 1",
+        "refresh-secs = 1\nflight-listen = \"0.0.0.0:0\"",
+    );
+    assert!(refused(&flight).contains("tls-cert"));
     let half = USERS.replace(
         "refresh-secs = 1",
         "refresh-secs = 1\ntls-cert = \"/nothing\"",
@@ -590,4 +598,296 @@ fn from_another_machine_only_encrypted() {
     c.hostaddr(ip.into());
     c.ssl_mode(postgres::config::SslMode::Disable);
     assert_eq!(code(c.connect(NoTls)), "28000");
+}
+
+mod flight {
+    use super::*;
+    use arrow_flight::sql::client::FlightSqlServiceClient;
+    use arrow_flight::sql::{CommandGetDbSchemas, CommandGetTables, SqlInfo};
+    use arrow_flight::{FlightInfo, Ticket};
+    use datafusion::arrow::array::{AsArray, RecordBatch};
+    use datafusion::arrow::datatypes::{Decimal128Type, Int64Type};
+    use futures::TryStreamExt;
+
+    use tonic::transport::{Certificate, Channel, ClientTlsConfig, Endpoint as To};
+
+    type C = FlightSqlServiceClient<Channel>;
+
+    fn users() -> String {
+        USERS.replace(
+            "refresh-secs = 1",
+            "refresh-secs = 1\nflight-listen = \"127.0.0.1:0\"",
+        )
+    }
+
+    async fn at(s: &Endpoint) -> C {
+        let a = format!("http://{}", s.flight.unwrap());
+        FlightSqlServiceClient::new(To::from_shared(a).unwrap().connect().await.unwrap())
+    }
+
+    async fn signed_in(s: &Endpoint, user: &str) -> C {
+        let mut c = at(s).await;
+        c.handshake(user, PASSWORD).await.unwrap();
+        c
+    }
+
+    async fn get(c: &mut C, i: FlightInfo) -> Result<Vec<RecordBatch>, String> {
+        let t: Ticket = i.endpoint[0].ticket.clone().unwrap();
+        let s = c.do_get(t).await.map_err(|e| e.to_string())?;
+        s.try_collect().await.map_err(|e| e.to_string())
+    }
+
+    async fn ask(c: &mut C, sql: &str) -> Result<Vec<RecordBatch>, String> {
+        let i = c
+            .execute(sql.into(), None)
+            .await
+            .map_err(|e| e.to_string())?;
+        get(c, i).await
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn it_has_the_same_rows_roles_and_refusals() {
+        let s = tokio::task::spawn_blocking(|| start(&users()))
+            .await
+            .unwrap();
+        let mut c = signed_in(&s, "superset").await;
+        let b = ask(
+            &mut c,
+            "SELECT id, amount, kind FROM silver_x.orders WHERE id <= 2 ORDER BY id",
+        )
+        .await
+        .unwrap();
+        let b = &b[0];
+        assert_eq!(b.column(0).as_primitive::<Int64Type>().values(), &[1, 2]);
+        assert_eq!(b.column(1).as_primitive::<Decimal128Type>().value(1), 200);
+        assert!(b.column(2).is_null(0));
+        let n: usize = ask(&mut c, "SELECT * FROM silver_x.orders")
+            .await
+            .unwrap()
+            .iter()
+            .map(|b| b.num_rows())
+            .sum();
+        assert_eq!(n, 1000);
+
+        for (sql, why) in [
+            ("SELECT * FROM bronze_x.people", "42P01"),
+            ("DROP TABLE silver_x.orders", "25006"),
+            ("COPY (SELECT 1) TO '/tmp/x'", "25006"),
+            ("SELECT 1 AS x INTO silver_x.t", "25006"),
+            ("SELECT 9223372036854775807 + 1", "22000"),
+            ("SET search_path = silver_x", "0A000"),
+            ("SELECT 1; SELECT 2", "42601"),
+        ] {
+            let e = ask(&mut c, sql).await.expect_err(sql);
+            assert!(e.contains(why), "{sql}: {e}");
+        }
+        // No way round the statement: an update, or a ticket written by the client.
+        assert!(
+            c.execute_update("DELETE FROM silver_x.orders".into(), None)
+                .await
+                .is_err()
+        );
+
+        let list = async |c: &mut C| {
+            let i = c
+                .get_tables(CommandGetTables {
+                    include_schema: true,
+                    ..Default::default()
+                })
+                .await
+                .unwrap();
+            let b = get(c, i).await.unwrap();
+            b.iter()
+                .flat_map(|b| {
+                    b.column(2)
+                        .as_string::<i32>()
+                        .iter()
+                        .flatten()
+                        .map(String::from)
+                        .collect::<Vec<_>>()
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(list(&mut c).await, ["ids", "orders"]);
+        let mut owner = signed_in(&s, "owner").await;
+        assert_eq!(list(&mut owner).await, ["people", "ids", "orders"]);
+        let i = c
+            .get_db_schemas(CommandGetDbSchemas::default())
+            .await
+            .unwrap();
+        assert_eq!(get(&mut c, i).await.unwrap()[0].num_rows(), 1);
+        let i = c
+            .get_sql_info(vec![SqlInfo::FlightSqlServerName])
+            .await
+            .unwrap();
+        assert_eq!(get(&mut c, i).await.unwrap()[0].num_rows(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_parameter_is_a_value_and_one_missing_is_an_error() {
+        let s = tokio::task::spawn_blocking(|| start(&users()))
+            .await
+            .unwrap();
+        let mut c = signed_in(&s, "superset").await;
+        let sql = "SELECT count(*) AS n FROM silver_x.orders WHERE id > $1 AND kind = $2";
+        let mut p = c.prepare(sql.into(), None).await.unwrap();
+        assert!(p.execute().await.is_ok());
+        let i = p.execute().await.unwrap();
+        assert!(get(&mut c, i).await.unwrap_err().contains("2 parameter"));
+        let b = RecordBatch::try_from_iter([
+            (
+                "$1",
+                std::sync::Arc::new(datafusion::arrow::array::Int64Array::from(vec![990])) as _,
+            ),
+            (
+                "$2",
+                std::sync::Arc::new(datafusion::arrow::array::StringArray::from(vec![
+                    "even' OR 'a'='a",
+                ])) as _,
+            ),
+        ])
+        .unwrap();
+        p.set_parameters(b.clone()).unwrap();
+        let i = p.execute().await.unwrap();
+        assert_eq!(
+            get(&mut c, i).await.unwrap()[0]
+                .column(0)
+                .as_primitive::<Int64Type>()
+                .value(0),
+            0
+        );
+        let even = std::sync::Arc::new(datafusion::arrow::array::StringArray::from(vec!["even"]));
+        p.set_parameters(
+            RecordBatch::try_new(b.schema(), vec![b.column(0).clone(), even]).unwrap(),
+        )
+        .unwrap();
+        let i = p.execute().await.unwrap();
+        assert_eq!(
+            get(&mut c, i).await.unwrap()[0]
+                .column(0)
+                .as_primitive::<Int64Type>()
+                .value(0),
+            5
+        );
+        p.close().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn nobody_comes_in_without_the_password_or_a_token_of_this_server() {
+        let s = tokio::task::spawn_blocking(|| start(&users()))
+            .await
+            .unwrap();
+        let mut c = at(&s).await;
+        for (u, p) in [
+            ("superset", "wrong"),
+            ("superset", ""),
+            ("nobody", PASSWORD),
+        ] {
+            assert!(c.handshake(u, p).await.is_err(), "{u} {p}");
+        }
+        assert!(
+            ask(&mut c, "SELECT 1")
+                .await
+                .unwrap_err()
+                .contains("not signed in")
+        );
+        let ours = {
+            let mut c = at(&s).await;
+            String::from_utf8(c.handshake("superset", PASSWORD).await.unwrap().to_vec()).unwrap()
+        };
+        c.set_token(ours.clone());
+        assert!(ask(&mut c, "SELECT 1").await.is_ok());
+        // The same token for somebody else, and one whose signature is another server's.
+        let (of, sign) = ours.split_once('.').unwrap();
+        let other = tokio::task::spawn_blocking(|| start(&users()))
+            .await
+            .unwrap();
+        let mut o = at(&other).await;
+        o.set_token(ours.clone());
+        assert!(ask(&mut o, "SELECT 1").await.is_err());
+        let mut forged: Vec<u8> = of.bytes().collect();
+        forged[3] ^= 1;
+        for t in [
+            format!("{}.{sign}", String::from_utf8(forged).unwrap()),
+            of.to_string(),
+            format!("{of}."),
+            String::new(),
+        ] {
+            c.set_token(t);
+            let e = c
+                .execute("SELECT 1".into(), None)
+                .await
+                .unwrap_err()
+                .to_string();
+            assert!(e.contains("token") || e.contains("signed in"), "{e}");
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_roles_limits_hold() {
+        let s = tokio::task::spawn_blocking(|| start(&users()))
+            .await
+            .unwrap();
+        let mut c = signed_in(&s, "superset").await;
+        let slow = "SELECT count(*) FROM generate_series(1, 4000000) a, generate_series(1, 100000) b \
+                    WHERE (a.value * b.value) % 7 = 1";
+        let t = Instant::now();
+        let e = ask(&mut c, slow).await.unwrap_err();
+        assert!(e.contains("57014"), "{e}");
+        assert!(t.elapsed().as_secs_f64() < 6.0);
+        // One at a time in this role, with the PostgreSQL side counted too.
+        let mut c2 = signed_in(&s, "superset").await;
+        let first = tokio::spawn(async move { ask(&mut c, slow).await });
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let cfg = s.config("superset", PASSWORD);
+        let pg = tokio::task::spawn_blocking(move || {
+            let mut p = cfg.connect(NoTls).unwrap();
+            p.simple_query("SET statement_timeout = '500ms'").unwrap();
+            code(p.simple_query("SELECT 1"))
+        });
+        assert_eq!(pg.await.unwrap(), "53300");
+        assert!(first.await.unwrap().is_err());
+        assert!(ask(&mut c2, "SELECT 1").await.is_ok());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn it_is_encrypted_when_it_has_a_certificate() {
+        let dir = tempfile::tempdir().unwrap();
+        let made = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let (cert, key) = (dir.path().join("c.pem"), dir.path().join("k.pem"));
+        std::fs::write(&cert, made.cert.pem()).unwrap();
+        std::fs::write(&key, made.signing_key.serialize_pem()).unwrap();
+        let tls = format!(
+            "refresh-secs = 1\ntls-cert = \"{}\"\ntls-key = \"{}\"",
+            cert.display(),
+            key.display()
+        );
+        let users = users().replace("refresh-secs = 1", &tls);
+        let s = tokio::task::spawn_blocking(move || start(&users))
+            .await
+            .unwrap();
+        let a = s.flight.unwrap();
+        let plain = To::from_shared(format!("http://{a}"))
+            .unwrap()
+            .connect()
+            .await;
+        if let Ok(p) = plain {
+            assert!(
+                FlightSqlServiceClient::new(p)
+                    .handshake("superset", PASSWORD)
+                    .await
+                    .is_err()
+            );
+        }
+        let t = ClientTlsConfig::new()
+            .ca_certificate(Certificate::from_pem(made.cert.pem()))
+            .domain_name("localhost");
+        let to = To::from_shared(format!("https://{a}"))
+            .unwrap()
+            .tls_config(t)
+            .unwrap();
+        let mut c = FlightSqlServiceClient::new(to.connect().await.unwrap());
+        c.handshake("superset", PASSWORD).await.unwrap();
+        assert!(ask(&mut c, "SELECT 1").await.is_ok());
+    }
 }

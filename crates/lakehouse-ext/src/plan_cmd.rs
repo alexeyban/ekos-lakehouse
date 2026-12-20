@@ -214,17 +214,48 @@ pub fn files(
     p: &Plan,
     silver: &ekos_lakehouse_silver::SilverSettings,
     gold: &ekos_lakehouse_gold::duckdb::DuckDbGold,
-) -> (
+) -> anyhow::Result<(
     std::collections::BTreeMap<String, String>,
     ekos_lakehouse_silver::SilverReport,
-) {
+)> {
     let mut files = render::files(p);
-    let (silver_files, report) = ekos_lakehouse_silver::files(p, silver);
+    let (mut silver_files, report) = ekos_lakehouse_silver::files(p, silver);
+    if !p.settings.silver_engine.is_trino() {
+        // Gold on Trino would put Trino's SQL in the same project, and it would run.
+        anyhow::ensure!(
+            !p.settings.gold_engine.is_trino(),
+            "`[extensions.lakehouse.native] silver = true` needs gold on DuckDB: \
+             `[extensions.lakehouse.gold] engine = \"duckdb\"` (EKOS RFC 0310 §1)"
+        );
+        silver_files = native_silver(&silver_files)?;
+    }
     files.extend(silver_files);
     if p.settings.gold_engine == ekos_lakehouse_bronze::GoldEngine::Duckdb {
         files.extend(ekos_lakehouse_gold::duckdb::project_files(p, gold));
     }
-    (files, report)
+    Ok((files, report))
+}
+
+/// The generated silver project with its SQL in the native dialect. All of it has rules, or nothing is
+/// written.
+fn native_silver(
+    files: &std::collections::BTreeMap<String, String>,
+) -> anyhow::Result<std::collections::BTreeMap<String, String>> {
+    let dbt = files
+        .iter()
+        .filter_map(|(p, t)| Some((p.strip_prefix("dbt/")?.to_string(), t.clone())))
+        .collect();
+    let (new, left) = ekos_lakehouse_lake_sql::project::files(&dbt);
+    if let Some((path, why)) = left.first() {
+        anyhow::bail!(
+            "{} silver file(s) have no native form; dbt/{path}: {why}",
+            left.len()
+        );
+    }
+    Ok(new
+        .into_iter()
+        .map(|(p, t)| (format!("dbt/{p}"), t))
+        .collect())
 }
 
 /// Write the plan's files under `out`. A file edited by hand since the last `generate` is kept
@@ -235,7 +266,7 @@ pub fn write(
     gold: &ekos_lakehouse_gold::duckdb::DuckDbGold,
     out: &Path,
 ) -> anyhow::Result<Written> {
-    let (files, report) = files(p, silver, gold);
+    let (files, report) = files(p, silver, gold)?;
     let mut manifest = read_manifest(out);
     let mut kept = Vec::new();
     let mut foreign = Vec::new();
