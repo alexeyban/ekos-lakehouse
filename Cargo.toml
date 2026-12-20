@@ -23,6 +23,7 @@ members = [
     "crates/lakehouse-ext",
     "crates/ekos-lakehouse",
     "crates/lake-client",
+    "crates/lake-endpoint",
     "crates/lake-sql",
     "crates/lake-load",
     "crates/lakehouse-engine",
@@ -80,6 +81,7 @@ ekos-lakehouse-talend-dbt  = { path = "crates/talend-dbt" }
 ekos-lakehouse-lake-load   = { path = "crates/lake-load" }
 ekos-lakehouse-lake-sql    = { path = "crates/lake-sql" }
 ekos-lakehouse-lake-client = { path = "crates/lake-client" }
+ekos-lakehouse-lake-endpoint = { path = "crates/lake-endpoint" }
 ekos-lakehouse-engine      = { path = "crates/lakehouse-engine" }
 
 # ── ekos-cdc's source readers (EKOS RFC 0308 §6), pinned by revision: they move when their live

@@ -17,6 +17,7 @@ clap = { workspace = true, features = ["derive"] }
 cdc-core.workspace = true
 ekos-lakehouse-bronze.workspace = true
 ekos-lakehouse-engine.workspace = true
+ekos-lakehouse-lake-endpoint.workspace = true
 ekos-lakehouse-lake-client.workspace = true
 ekos-lakehouse-lake-load.workspace = true
 serde_json.workspace = true
@@ -29,3 +30,6 @@ ekos-lakehouse-trino.workspace = true
 ekos-migrate-validate.workspace = true
 iceberg.workspace = true
 tempfile = "3"
+postgres = "0.19"
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+toml.workspace = true

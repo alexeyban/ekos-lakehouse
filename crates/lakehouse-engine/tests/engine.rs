@@ -382,3 +382,40 @@ async fn a_staged_change_names_files_that_are_there() {
     let e = stage(&t, ch).await.unwrap_err().to_string();
     assert!(e.contains("not in the table's current snapshot"), "{e}");
 }
+
+/// iceberg-datafusion takes a cast off a column, and half of an `AND` out of a `NOT`, before it gives the
+/// condition to the scan; the rows lost there are lost for good.
+#[tokio::test]
+async fn a_condition_the_scan_would_misread_is_not_given_to_it() {
+    let l = lake().await;
+    let sql = "SELECT * FROM (VALUES (1, CAST('3.40' AS DECIMAL(5,2)), CAST('2024-01-31 10:00:00' AS TIMESTAMP)), \
+               (2, CAST('3.00' AS DECIMAL(5,2)), CAST('2024-01-31 00:00:00' AS TIMESTAMP)), \
+               (3, CAST('7.00' AS DECIMAL(5,2)), CAST('2024-02-01 00:00:00' AS TIMESTAMP))) AS t(id, amount, at)";
+    l.table("casts", sql, None).await;
+    for (condition, rows) in [
+        ("CAST(amount AS INTEGER) = 3", "2"),
+        ("CAST(amount AS DOUBLE) = 3.4", "1"),
+        ("CAST(at AS VARCHAR) LIKE '2024-01%'", "2"),
+        ("CAST(at AS DATE) = DATE '2024-01-31'", "2"),
+        ("NOT (id < 3 AND amount * 2 > 6.5)", "2"),
+        ("id = 2 OR CAST(amount AS INTEGER) = 3", "2"),
+        ("id IN (1, 3) AND amount > 3.10", "2"),
+        ("CAST(amount AS DECIMAL(5, 1)) = 3.4", "1"),
+        ("CAST(amount AS INTEGER) IN (3, 9)", "2"),
+        (
+            "CAST(at AS TIMESTAMP(0)) = TIMESTAMP '2024-01-31 10:00:00'",
+            "1",
+        ),
+    ] {
+        let sql = format!("SELECT count(*) FROM iceberg.s.casts WHERE {condition}");
+        let got = l
+            .rows(&sql)
+            .await
+            .map(|r| r[0][0].clone().unwrap_or_default());
+        assert_eq!(
+            got.map_err(|e| format!("{e:#}")),
+            Ok(rows.into()),
+            "{condition}"
+        );
+    }
+}

@@ -6,14 +6,19 @@ use crate::functions;
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use datafusion::arrow::array::RecordBatch;
+use datafusion::arrow::datatypes::{DataType, Field, Schema, SchemaRef};
 use datafusion::catalog::{
     CatalogProvider, MemTable, MemoryCatalogProvider, MemorySchemaProvider, SchemaProvider,
-    TableProvider,
+    Session, TableProvider,
 };
+use datafusion::common::Column;
+use datafusion::datasource::{TableType, ViewTable, provider_as_source};
 use datafusion::error::{DataFusionError, Result as DFResult};
 use datafusion::execution::disk_manager::{DiskManagerBuilder, DiskManagerMode};
-use datafusion::execution::runtime_env::RuntimeEnvBuilder;
-use datafusion::prelude::{DataFrame, SQLOptions, SessionConfig, SessionContext};
+use datafusion::execution::runtime_env::{RuntimeEnv, RuntimeEnvBuilder};
+use datafusion::logical_expr::{LogicalPlanBuilder, Operator, TableProviderFilterPushDown};
+use datafusion::physical_plan::ExecutionPlan;
+use datafusion::prelude::{DataFrame, Expr, SQLOptions, SessionConfig, SessionContext};
 use iceberg::table::Table;
 use iceberg::{NamespaceIdent, TableIdent};
 use iceberg_datafusion::IcebergStaticTableProvider;
@@ -39,22 +44,15 @@ impl Engine {
             .set_str("datafusion.execution.time_zone", "+00:00")
             // The dialect nests a call per operator of a chain, up to 100.
             .set_usize("datafusion.sql_parser.recursion_limit", 150)
-            // As Trino and PostgreSQL: DataFusion puts nulls first in a descending order.
+            // As Trino. DataFusion's own default is PostgreSQL's: nulls first in a descending order.
             .set_str("datafusion.sql_parser.default_null_ordering", "nulls_last")
             .set_bool("datafusion.sql_parser.map_string_types_to_utf8view", false);
-        let mut rt =
-            RuntimeEnvBuilder::new().with_memory_limit(c.engine.memory_limit_mb << 20, 1.0);
-        if let Some(d) = &c.engine.spill_dir {
-            std::fs::create_dir_all(d).with_context(|| format!("{}", d.display()))?;
-            rt = rt.with_disk_manager_builder(
-                DiskManagerBuilder::default()
-                    .with_mode(DiskManagerMode::Directories(vec![d.clone()])),
-            );
-        }
-        let ctx = SessionContext::new_with_config_rt(cfg, rt.build_arc()?);
+        let rt = runtime(c, c.engine.memory_limit_mb)?;
+        let ctx = SessionContext::new_with_config_rt(cfg, rt);
         ctx.register_catalog(CATALOG, Arc::new(Root(catalog.clone())));
         functions::register(&ctx);
         crate::trino::register(&ctx);
+        crate::casts::register(&ctx, vec![]);
         Ok(Engine { catalog, ctx })
     }
 
@@ -78,7 +76,20 @@ impl Engine {
     }
 }
 
-fn queries_only() -> SQLOptions {
+/// Memory and spilling for one set of queries.
+pub fn runtime(c: &LakeConfig, memory_limit_mb: usize) -> Result<Arc<RuntimeEnv>> {
+    let mut rt = RuntimeEnvBuilder::new().with_memory_limit(memory_limit_mb << 20, 1.0);
+    if let Some(d) = &c.engine.spill_dir {
+        std::fs::create_dir_all(d).with_context(|| format!("{}", d.display()))?;
+        rt = rt.with_disk_manager_builder(
+            DiskManagerBuilder::default().with_mode(DiskManagerMode::Directories(vec![d.clone()])),
+        );
+    }
+    Ok(rt.build_arc()?)
+}
+
+/// What a plan may hold: no DDL, no DML, no `COPY`, no statement.
+pub fn queries_only() -> SQLOptions {
     SQLOptions::new()
         .with_allow_ddl(false)
         .with_allow_dml(false)
@@ -87,7 +98,7 @@ fn queries_only() -> SQLOptions {
 
 /// The columns a query gives, as it will give them. A `DataFrame`'s own schema is the one before types are
 /// coerced: it says `integer` for `CASE WHEN … THEN 1 ELSE 2.5 END`, whose values are decimals.
-pub async fn columns(df: &DataFrame) -> Result<datafusion::arrow::datatypes::SchemaRef> {
+pub async fn columns(df: &DataFrame) -> Result<SchemaRef> {
     Ok(df.clone().create_physical_plan().await?.schema())
 }
 
@@ -118,6 +129,81 @@ pub fn with_current_schema(t: &Table) -> Result<Table> {
         .build()?)
 }
 
+/// A namespace's tables, each read from the catalog when a statement names it, for clients of the SQL
+/// endpoint: an Iceberg `uuid` is its text. As sixteen bytes it would never equal the text a person
+/// compares it with, and DataFusion would not say so.
+#[derive(Debug)]
+pub struct ClientNamespace(pub Arc<dyn LakeCatalog>, pub String);
+
+#[async_trait]
+impl SchemaProvider for ClientNamespace {
+    fn table_names(&self) -> Vec<String> {
+        vec![]
+    }
+    fn table_exist(&self, _: &str) -> bool {
+        true
+    }
+    async fn table(&self, name: &str) -> DFResult<Option<Arc<dyn TableProvider>>> {
+        let Some(t) = open_table(&self.0, &self.1, name).await? else {
+            return Ok(None);
+        };
+        let uuids: Vec<String> = uuid_columns(&t);
+        let p = provider(t).await?;
+        if uuids.is_empty() {
+            return Ok(Some(p));
+        }
+        let text = crate::trino::text_of();
+        let columns: Vec<Expr> = p
+            .schema()
+            .fields()
+            .iter()
+            .map(|f| {
+                let c = Expr::Column(Column::from_name(f.name()));
+                if uuids.contains(f.name()) {
+                    text.call(vec![c]).alias(f.name())
+                } else {
+                    c
+                }
+            })
+            .collect();
+        let plan = LogicalPlanBuilder::scan(name, provider_as_source(p), None)?
+            .project(columns)?
+            .build()?;
+        Ok(Some(Arc::new(ViewTable::new(plan, None))))
+    }
+}
+
+/// The top-level columns that are Iceberg `uuid`s.
+fn uuid_columns(t: &Table) -> Vec<String> {
+    use iceberg::spec::{PrimitiveType, Type};
+    let s = t.metadata().current_schema();
+    s.as_struct()
+        .fields()
+        .iter()
+        .filter(|f| matches!(*f.field_type, Type::Primitive(PrimitiveType::Uuid)))
+        .map(|f| f.name.clone())
+        .collect()
+}
+
+/// A table's columns as [`ClientNamespace`] gives them.
+pub fn client_schema(t: &Table) -> Result<SchemaRef> {
+    let uuids = uuid_columns(t);
+    let s = iceberg::arrow::schema_to_arrow_schema(t.metadata().current_schema())?;
+    let fields: Vec<Field> = s
+        .fields()
+        .iter()
+        .map(|f| {
+            let f = f.as_ref().clone();
+            if uuids.contains(f.name()) {
+                f.with_data_type(DataType::Utf8)
+            } else {
+                f
+            }
+        })
+        .collect();
+    Ok(Arc::new(Schema::new(fields)))
+}
+
 #[derive(Debug)]
 struct Root(Arc<dyn LakeCatalog>);
 
@@ -143,20 +229,79 @@ impl SchemaProvider for Namespace {
         true
     }
     async fn table(&self, name: &str) -> DFResult<Option<Arc<dyn TableProvider>>> {
-        let ext = |e: anyhow::Error| DataFusionError::External(e.into());
-        let ns = NamespaceIdent::from_strs(self.1.split('.')).map_err(|e| ext(e.into()))?;
-        let Some(t) = self
-            .0
-            .find(&TableIdent::new(ns, name.into()))
-            .await
-            .map_err(ext)?
-        else {
-            return Ok(None);
-        };
-        let t = with_current_schema(&t).map_err(ext)?;
-        let p = IcebergStaticTableProvider::try_new_from_table(t)
-            .await
-            .map_err(|e| ext(e.into()))?;
-        Ok(Some(Arc::new(p)))
+        match open_table(&self.0, &self.1, name).await? {
+            Some(t) => Ok(Some(provider(t).await?)),
+            None => Ok(None),
+        }
+    }
+}
+
+fn ext(e: anyhow::Error) -> DataFusionError {
+    DataFusionError::External(e.into())
+}
+
+async fn open_table(c: &Arc<dyn LakeCatalog>, ns: &str, name: &str) -> DFResult<Option<Table>> {
+    let ns = NamespaceIdent::from_strs(ns.split('.')).map_err(|e| ext(e.into()))?;
+    let found = c.find(&TableIdent::new(ns, name.into())).await;
+    let found = found.map_err(ext)?;
+    found
+        .map(|t| with_current_schema(&t).map_err(ext))
+        .transpose()
+}
+
+async fn provider(t: Table) -> DFResult<Arc<dyn TableProvider>> {
+    let p = IcebergStaticTableProvider::try_new_from_table(t).await;
+    Ok(Arc::new(Scanned(p.map_err(|e| ext(e.into()))?)))
+}
+
+/// An Iceberg table whose scan is given only the conditions it reads rightly. iceberg-datafusion 0.11
+/// takes `CAST(c AS t) = v` for `c = v`, and `NOT (a AND f(b))` for `NOT a`: the scan then leaves out rows
+/// that match, and filtering again after it does not bring them back.
+#[derive(Debug)]
+struct Scanned(IcebergStaticTableProvider);
+
+#[async_trait]
+impl TableProvider for Scanned {
+    fn schema(&self) -> SchemaRef {
+        self.0.schema()
+    }
+    fn table_type(&self) -> TableType {
+        self.0.table_type()
+    }
+    async fn scan(
+        &self,
+        state: &dyn Session,
+        projection: Option<&Vec<usize>>,
+        filters: &[Expr],
+        limit: Option<usize>,
+    ) -> DFResult<Arc<dyn ExecutionPlan>> {
+        let sound: Vec<Expr> = filters
+            .iter()
+            .filter(|f| read_rightly(f))
+            .cloned()
+            .collect();
+        self.0.scan(state, projection, &sound, limit).await
+    }
+    fn supports_filters_pushdown(
+        &self,
+        filters: &[&Expr],
+    ) -> DFResult<Vec<TableProviderFilterPushDown>> {
+        Ok(vec![TableProviderFilterPushDown::Inexact; filters.len()])
+    }
+}
+
+/// Columns compared with literals, joined by `AND` and `OR`; nothing else is sure.
+fn read_rightly(e: &Expr) -> bool {
+    let plain = |e: &Expr| matches!(e, Expr::Column(_) | Expr::Literal(..));
+    match e {
+        Expr::BinaryExpr(b) if matches!(b.op, Operator::And | Operator::Or) => {
+            read_rightly(&b.left) && read_rightly(&b.right)
+        }
+        Expr::BinaryExpr(b) => plain(&b.left) && plain(&b.right),
+        Expr::Not(e) | Expr::IsNull(e) | Expr::IsNotNull(e) => matches!(**e, Expr::Column(_)),
+        Expr::InList(l) => plain(&l.expr) && l.list.iter().all(plain),
+        Expr::Like(l) => plain(&l.expr) && plain(&l.pattern),
+        Expr::Column(_) => true,
+        _ => false,
     }
 }

@@ -13,6 +13,69 @@ pub struct LakeConfig {
     pub storage: StorageConfig,
     #[serde(default)]
     pub engine: EngineConfig,
+    /// The SQL endpoint (`ekos-lake serve`); the other commands do not read it.
+    pub endpoint: Option<EndpointConfig>,
+}
+
+/// Who may read what over the PostgreSQL wire protocol (EKOS RFC 0311).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct EndpointConfig {
+    #[serde(default = "loopback")]
+    pub listen: std::net::SocketAddr,
+    /// PEM files. Needed to listen on anything but the loopback address.
+    pub tls_cert: Option<PathBuf>,
+    pub tls_key: Option<PathBuf>,
+    /// How often the list of tables and columns is read again.
+    #[serde(default = "five_minutes")]
+    pub refresh_secs: u64,
+    #[serde(default = "connections")]
+    pub max_connections: usize,
+    #[serde(default)]
+    pub roles: BTreeMap<String, RoleConfig>,
+    #[serde(default)]
+    pub users: Vec<UserConfig>,
+}
+
+fn loopback() -> std::net::SocketAddr {
+    std::net::SocketAddr::from(([127, 0, 0, 1], 5433))
+}
+fn five_minutes() -> u64 {
+    300
+}
+fn connections() -> usize {
+    64
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct RoleConfig {
+    /// Schemas by name, or by their beginning: `silver_*`. `*` is every schema, bronze included.
+    pub schemas: Vec<String>,
+    /// Shared by the role's running queries.
+    #[serde(default = "role_memory")]
+    pub memory_limit_mb: usize,
+    #[serde(default = "five_minutes")]
+    pub query_timeout_secs: u64,
+    /// Queries at the same time; the next one waits within its own time limit.
+    #[serde(default = "role_queries")]
+    pub max_queries: usize,
+}
+
+fn role_memory() -> usize {
+    1024
+}
+fn role_queries() -> usize {
+    4
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct UserConfig {
+    pub name: String,
+    pub role: String,
+    /// The environment variable that holds the password.
+    pub password_env: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -69,7 +132,7 @@ impl Default for EngineConfig {
 }
 
 /// A secret by the name of its variable. The name is in the error, the value never is.
-pub(crate) fn secret(var: &str) -> Result<String> {
+pub fn secret(var: &str) -> Result<String> {
     match std::env::var(var) {
         Ok(v) if !v.is_empty() => Ok(v),
         _ => bail!("the environment variable {var} is not set"),

@@ -71,6 +71,9 @@ enum Command {
         #[arg(long)]
         run_id: String,
     },
+    /// The tables, read-only, over the PostgreSQL wire protocol, as `[endpoint]` in `lake.toml` says:
+    /// its users, their roles, and the schemas a role may read. Prints one JSON line when it listens.
+    Serve,
     /// Answer queries read from standard input, one JSON object a line (used by ekos-lakehouse).
     Session,
 }
@@ -261,8 +264,18 @@ fn main() -> Result<()> {
 async fn run() -> Result<()> {
     let cli = Cli::parse();
     let config = LakeConfig::read(&cli.config)?;
+    if matches!(cli.command, Command::Serve) {
+        return ekos_lakehouse_lake_endpoint::serve(&config, |address, tables| {
+            println!(
+                "{}",
+                serde_json::json!({"listening": address.to_string(), "tables": tables})
+            );
+        })
+        .await;
+    }
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
+        Command::Serve => Ok(()),
         Command::Session => session(&engine).await,
         Command::Tombstone {
             plan,

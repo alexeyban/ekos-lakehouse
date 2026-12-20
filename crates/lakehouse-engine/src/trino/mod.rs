@@ -101,3 +101,11 @@ pub fn register(ctx: &SessionContext) {
         ctx.register_udaf(f);
     }
 }
+
+/// `ekos_text`: a value as the text every engine writes for it.
+pub fn text_of() -> ScalarUDF {
+    let f = convert::functions();
+    f.into_iter()
+        .find(|f| f.name() == "ekos_text")
+        .expect("ekos_text is one of the conversions")
+}
