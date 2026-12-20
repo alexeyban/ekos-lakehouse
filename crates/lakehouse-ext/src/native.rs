@@ -121,6 +121,63 @@ pub fn silver_name(t: &TablePlan) -> String {
     format!("{schema}.{}", iceberg_name(&t.table)).to_lowercase()
 }
 
+/// What DuckDB reads a table from.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Readable {
+    pub table: String,
+    /// The Iceberg metadata file, or a Parquet file with the rows.
+    pub file: String,
+    pub parquet: bool,
+    /// Columns that the Parquet file has as bytes.
+    pub uuids: Vec<String>,
+}
+
+/// Each table's metadata file, by the table's name in the lake; or its rows, written under `dir`, when its
+/// files are where DuckDB as we ship it cannot sign in (`gs://`, `abfss://`).
+pub fn for_duckdb(s: &Settings, tables: &[String], dir: &Path) -> Result<Vec<Readable>> {
+    let known =
+        |at: &str| !at.contains("://") || at.starts_with("s3://") || at.starts_with("file://");
+    let at = metadata(s, tables)?;
+    let (mut out, mut rest) = (vec![], vec![]);
+    for (table, file) in at {
+        if known(&file) {
+            out.push(Readable {
+                table,
+                file,
+                parquet: false,
+                uuids: vec![],
+            });
+        } else {
+            rest.push(table);
+        }
+    }
+    if rest.is_empty() {
+        return Ok(out);
+    }
+    let mut args = vec![
+        "export".to_string(),
+        "--to".into(),
+        dir.display().to_string(),
+    ];
+    args.extend(rest.iter().map(|t| format!("--table={t}")));
+    let (ok, said) = Lake::start(s, &args, None)?.lines(|v| {
+        let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
+        let uuids = v["uuids"].as_array().into_iter().flatten();
+        out.push(Readable {
+            table: text("table"),
+            file: text("file"),
+            parquet: true,
+            uuids: uuids
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect(),
+        });
+        Ok(())
+    })?;
+    ensure!(ok, "ekos-lake does not give silver's rows: {said}");
+    Ok(out)
+}
+
 /// The metadata file of each table, by its name in the lake. One that is not there is an error.
 pub fn metadata(s: &Settings, tables: &[String]) -> Result<Vec<(String, String)>> {
     if tables.is_empty() {

@@ -1,0 +1,93 @@
+# A native project: one Dagster, which starts `ekos-lake` for each step, and the SQL endpoint beside it.
+# One replica of Dagster, always: the pipeline repository, the ledger and Dagster's own records are on one
+# volume, and the Deployment replaces its pod rather than run two over it.
+
+image:
+  repository: ghcr.io/alexeyban/ekos-lakehouse-native
+  tag: ""                       # the chart's appVersion when empty
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+project:
+  # The project's two files, written again at every start: change them here. They name secrets by their
+  # variables and hold none.
+  ekosToml: |
+    [observe]
+    paths = ["pipeline"]
+    [extensions.lakehouse]
+    engine = "native"
+    source = "postgres.example:5432"
+    source-database = "shop"
+    source-user = "reader"
+    source-password-env = "SOURCE_PASSWORD"
+    dagster-url = "http://127.0.0.1:3000"
+  lakeToml: |
+    [catalog]
+    kind = "rest"
+    name = "lakekeeper"
+    uri = "http://lakekeeper.example:8181/catalog"
+    warehouse = "lakehouse"
+    [storage]
+    region = "eu-central-1"
+  # A pipeline repository to clone when the volume has none. Empty: it is generated from the source.
+  pipelineRepo: ""
+  persistence:
+    existingClaim: ""
+    storageClass: ""
+    size: 20Gi
+
+# Existing Secrets whose keys become variables: the source's password, the storage's keys, the masking key
+# (EKOS_LH_PII_KEY), the endpoint's passwords.
+secretEnvFrom: []
+env: {}
+
+# A cloud's secret store mounted as files, one for each variable: mount it here and set
+# `env.EKOS_SECRETS_DIR` to its path. Oracle's Instant Client goes to /opt/oracle the same way.
+extraVolumes: []
+extraVolumeMounts: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}               # a role for the storage: eks.amazonaws.com/role-arn, azure.workload.identity/client-id, …
+  automountToken: false
+podLabels: {}                   # azure.workload.identity/use: "true"
+podAnnotations: {}
+
+dagster:
+  # Its page has no sign-in: reach it with `kubectl port-forward`, or put one in front of it.
+  service:
+    type: ClusterIP
+    port: 80
+  # Where the steps run: what lake.toml's memory-limit-mb says (2048), and 1 GB more.
+  resources:
+    requests: {cpu: "1", memory: 2Gi}
+    limits: {memory: 4Gi}
+  webResources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {memory: 1Gi}
+
+endpoint:
+  # `ekos-lake serve`: lake.toml needs [endpoint] with `listen = "0.0.0.0:5433"`, its roles and users, and
+  # tls-cert = "/tls/tls.crt", tls-key = "/tls/tls.key", without which it listens on loopback alone.
+  # The catalog must be one that another pod reaches, not a file.
+  enabled: false
+  replicas: 1
+  tlsSecret: ""
+  service:
+    type: ClusterIP
+    port: 5432
+    annotations: {}
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 3Gi}
+
+# RustFS, Lakekeeper and its database in this release, to try the chart. Weak keys and no sign-in; nothing
+# here is for data that matters.
+sandbox:
+  enabled: false
+  storage: 5Gi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

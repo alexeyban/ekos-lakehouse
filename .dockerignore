@@ -1,0 +1,11 @@
+# What deploy/image/Dockerfile needs, and no more: the build directory alone is tens of gigabytes.
+*
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!crates
+!deploy
+!tools
+tools/**/node_modules
+tools/**/__pycache__
+crates/**/target

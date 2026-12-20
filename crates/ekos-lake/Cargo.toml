@@ -29,6 +29,10 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tokio.workspace = true
 
+# musl's own allocator made a load with four readers three times as slow.
+[target.'cfg(target_env = "musl")'.dependencies]
+mimalloc = { version = "0.1", default-features = false }
+
 [dev-dependencies]
 datafusion.workspace = true
 ekos-lakehouse-trino.workspace = true

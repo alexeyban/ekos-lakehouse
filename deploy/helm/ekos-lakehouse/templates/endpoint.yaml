@@ -1,0 +1,88 @@
+{{- if .Values.endpoint.enabled }}
+{{- $name := printf "%s-sql" (include "lh.name" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+  {{- with .Values.endpoint.service.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.endpoint.service.type }}
+  selector:
+    {{- include "lh.selector" . | nindent 4 }}
+    app.kubernetes.io/component: sql
+  ports:
+    - {name: postgresql, port: {{ .Values.endpoint.service.port }}, targetPort: sql}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.endpoint.replicas }}
+  selector:
+    matchLabels:
+      {{- include "lh.selector" . | nindent 6 }}
+      app.kubernetes.io/component: sql
+  template:
+    metadata:
+      labels:
+        {{- include "lh.selector" . | nindent 8 }}
+        app.kubernetes.io/component: sql
+        {{- with .Values.podLabels }}{{ toYaml . | nindent 8 }}{{ end }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      serviceAccountName: {{ include "lh.serviceAccount" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      securityContext: {{- include "lh.podSecurity" . | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: sql
+          image: {{ include "lh.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [ekos-lake, --config, /config/lake.toml, serve]
+          securityContext:
+            {{- include "lh.containerSecurity" . | nindent 12 }}
+            readOnlyRootFilesystem: true
+          {{- include "lh.env" . | nindent 10 }}
+            # It has no project of its own here, and makes none.
+            - {name: DAGSTER_HOME, value: ""}
+          ports: [{name: sql, containerPort: 5433}]
+          readinessProbe:
+            tcpSocket: {port: sql}
+            periodSeconds: 5
+          resources: {{- toYaml .Values.endpoint.resources | nindent 12 }}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.endpoint.tlsSecret }}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}{{ toYaml . | nindent 12 }}{{ end }}
+      volumes:
+        - name: config
+          configMap: {name: {{ include "lh.name" . }}}
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.endpoint.tlsSecret }}
+        - name: tls
+          secret: {secretName: {{ .Values.endpoint.tlsSecret | quote }}, defaultMode: 0440}
+        {{- end }}
+        {{- with .Values.extraVolumes }}{{ toYaml . | nindent 8 }}{{ end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

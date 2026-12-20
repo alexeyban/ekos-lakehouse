@@ -2,7 +2,7 @@
 # Accepts Lakekeeper's terms for this sandbox (once) and makes the warehouse `lakehouse` on RustFS.
 # Lakekeeper checks the storage by writing a file there, so a wrong key fails here and not later.
 set -eu
-L=http://ln-lakekeeper:8181
+L=${LAKEKEEPER:-http://ln-lakekeeper:8181}
 json() { curl -s -o /tmp/answer -w '%{http_code}' -H 'Content-Type: application/json' "$@"; }
 
 code=$(json "$L/management/v1/bootstrap" -d '{"accept-terms-of-use": true}')
@@ -16,7 +16,7 @@ code=$(json "$L/management/v1/warehouse" -d @- <<JSON
   "warehouse-name": "lakehouse",
   "storage-profile": {
     "type": "s3", "flavor": "s3-compat", "bucket": "lakehouse", "key-prefix": "warehouse",
-    "endpoint": "http://ln-rustfs:9000", "region": "us-east-1", "path-style-access": true,
+    "endpoint": "${S3_ENDPOINT:-http://ln-rustfs:9000}", "region": "us-east-1", "path-style-access": true,
     "sts-enabled": false
   },
   "storage-credential": {

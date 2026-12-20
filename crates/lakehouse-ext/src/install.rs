@@ -21,6 +21,16 @@ const STACK: &[(&str, &str, bool)] = &[
         false,
     ),
     (
+        "docker-compose.native.yml",
+        include_str!("../../../deploy/docker-compose.native.yml"),
+        false,
+    ),
+    (
+        "lakekeeper/create-warehouse.sh",
+        include_str!("../../../deploy/lakekeeper/create-warehouse.sh"),
+        true,
+    ),
+    (
         "docker-compose.home.yml",
         include_str!("../../../deploy/docker-compose.home.yml"),
         false,
@@ -67,6 +77,14 @@ const PORTS: &[(u16, &str)] = &[
     (53000, "Dagster"),
 ];
 
+/// The same for a native stack.
+const NATIVE_PORTS: &[(u16, &str)] = &[
+    (55433, "sample PostgreSQL"),
+    (58334, "storage (S3)"),
+    (58191, "Lakekeeper"),
+    (53000, "Dagster"),
+];
+
 /// The sandbox source's role and password (local only, like every credential of the stack).
 const SAMPLE_USER: &str = "ekos";
 const SAMPLE_PASSWORD: &str = "ekos-local-only";
@@ -75,6 +93,8 @@ const SAMPLE_DB: &str = "shop";
 #[derive(Debug, Clone, Default)]
 pub struct Options {
     pub home: PathBuf,
+    /// The native stack and engine (EKOS RFC 0308) in place of Trino's.
+    pub native: bool,
     /// `host:port/database` of the user's PostgreSQL; `None` installs the sample `shop`.
     pub source: Option<String>,
     pub source_user: String,
@@ -185,6 +205,36 @@ pub fn project_settings(
     t
 }
 
+/// The same for the native engine: the stack of docker-compose.native.yml, and no Trino.
+pub fn native_settings(
+    src: &Source,
+    catalog: &str,
+    user: &str,
+    password_file: &str,
+    schemas: &[String],
+) -> String {
+    let all = project_settings(src, catalog, user, password_file, schemas);
+    all.lines()
+        .filter(|l| {
+            !["trino-url", "polaris-health-url", "source-catalog"]
+                .iter()
+                .any(|k| l.starts_with(k))
+        })
+        .map(|l| match l {
+            "[extensions.lakehouse]" => "[extensions.lakehouse]\nengine = \"native\"\n".into(),
+            l if l.starts_with("s3-url") => "s3-url = \"http://127.0.0.1:58334\"\n".into(),
+            l => format!("{l}\n"),
+        })
+        .collect::<String>()
+}
+
+/// Where the native stack keeps the tables (docs/native-engine.md). Dagster's container has the two variables;
+/// at a shell, they are in docker-compose.native.yml.
+const LAKE_TOML: &str = "# Written by `ekos-lakehouse lakehouse install`: the stack of docker-compose.native.yml.\n\
+[catalog]\nkind = \"rest\"\nname = \"lakekeeper\"\nuri = \"http://127.0.0.1:58191/catalog\"\nwarehouse = \"lakehouse\"\n\n\
+[storage]\nendpoint = \"http://127.0.0.1:58334\"\nregion = \"us-east-1\"\npath-style = true\n\
+access-key-env = \"AWS_ACCESS_KEY_ID\"\nsecret-key-env = \"AWS_SECRET_ACCESS_KEY\"\n";
+
 fn say(msg: &str) {
     println!("==> {msg}");
 }
@@ -258,13 +308,27 @@ pub fn write_stack(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn compose(dir: &Path, home_mode: bool) -> Command {
+/// The stack's Compose project, which its containers and volumes are named after. Another one by
+/// `EKOS_LH_COMPOSE_PROJECT`, for a second EKOS home on the machine (one at a time: the ports are the same).
+fn compose_project() -> String {
+    std::env::var("EKOS_LH_COMPOSE_PROJECT")
+        .ok()
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "ekos-lakehouse".into())
+}
+
+/// `docker compose` over the stack's files. The native ones are added only where they are meant: `up`
+/// without a name starts every service it sees. One project name for both.
+fn compose(dir: &Path, home_mode: bool, native: bool) -> Command {
     let mut c = Command::new("docker");
-    c.arg("compose")
+    c.args(["compose", "-p", &compose_project()])
         .arg("--project-directory")
         .arg(dir)
         .arg("-f")
         .arg(dir.join("docker-compose.lakehouse.yml"));
+    if native {
+        c.arg("-f").arg(dir.join("docker-compose.native.yml"));
+    }
     if home_mode {
         c.arg("-f").arg(dir.join("docker-compose.home.yml"));
     }
@@ -285,19 +349,20 @@ pub fn check_docker() -> Result<()> {
 }
 
 /// The stack's ports that something other than this stack holds.
-pub fn busy_ports() -> Vec<(u16, &'static str)> {
+pub fn busy_ports(native: bool) -> Vec<(u16, &'static str)> {
+    let ports = if native { NATIVE_PORTS } else { PORTS };
     let ours = Command::new("docker")
         .args([
             "ps",
             "--filter",
-            "label=com.docker.compose.project=ekos-lakehouse",
+            &format!("label=com.docker.compose.project={}", compose_project()),
             "--format",
             "{{.Names}} {{.Ports}}",
         ])
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
-    PORTS
+    ports
         .iter()
         .filter(|(p, _)| {
             // Dagster runs on the host network, so Docker lists no port for it.
@@ -335,7 +400,10 @@ pub fn stack_up(dir: &Path) -> Result<()> {
     say("starting the stack (the first time downloads about 3 GB of images)");
     // No `--wait`: the bucket and catalog setup containers exit when done, which `--wait`
     // reports as a failure; readiness is checked below instead.
-    run(compose(dir, false).args(["up", "-d"]), "docker compose up")?;
+    run(
+        compose(dir, false, false).args(["up", "-d"]),
+        "docker compose up",
+    )?;
     wait_for(
         "Trino",
         "http://127.0.0.1:58080/v1/info",
@@ -351,9 +419,27 @@ pub fn stack_up(dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Start the native stack, with the sample's PostgreSQL when it is needed, and wait for the catalog.
+pub fn native_stack_up(dir: &Path, sample: bool) -> Result<()> {
+    say("starting the stack (the first time downloads about 1 GB of images)");
+    let mut c = compose(dir, false, true);
+    c.args(["up", "-d", "ln-warehouse"]);
+    if sample {
+        c.arg("lh-postgres");
+    }
+    run(&mut c, "docker compose up")?;
+    // The warehouse is made by a container that ends; the catalog knows it then.
+    wait_for(
+        "Lakekeeper",
+        "http://127.0.0.1:58191/catalog/v1/config?warehouse=lakehouse",
+        |b| b.contains("prefix"),
+        Duration::from_secs(180),
+    )
+}
+
 fn restart_trino(dir: &Path) -> Result<()> {
     run(
-        compose(dir, false).args(["up", "-d", "--force-recreate", "--no-deps", "lh-trino"]),
+        compose(dir, false, false).args(["up", "-d", "--force-recreate", "--no-deps", "lh-trino"]),
         "restarting Trino",
     )?;
     wait_for(
@@ -390,7 +476,7 @@ fn create_sample(dir: &Path) -> Result<()> {
 }
 
 fn psql(dir: &Path, db: &str, sql: &str) -> Result<()> {
-    let mut c = compose(dir, false);
+    let mut c = compose(dir, false, false);
     c.args([
         "exec",
         "-T",
@@ -443,6 +529,18 @@ fn me() -> Result<PathBuf> {
     std::env::current_exe().context("cannot locate this binary")
 }
 
+/// `ekos-lake` beside this binary, as the release package has it.
+fn lake_binary() -> Result<PathBuf> {
+    let at = me()?.with_file_name("ekos-lake");
+    if !at.is_file() {
+        bail!(
+            "the native engine is not part of this build: {} is missing",
+            at.display()
+        );
+    }
+    Ok(at)
+}
+
 fn ekos(home: &Path, args: &[&str], what: &str) -> Result<String> {
     run(Command::new(me()?).env("EKOS_HOME", home).args(args), what)
 }
@@ -490,7 +588,12 @@ fn create_project(
         let mut text = std::fs::read_to_string(&config)?;
         // The pipeline repository is the project's only input; the lock file and the generated
         // code are what `build` observes.
-        text.push_str(&project_settings(
+        let settings = if o.native {
+            native_settings
+        } else {
+            project_settings
+        };
+        text.push_str(&settings(
             src,
             catalog,
             if o.source.is_some() {
@@ -509,6 +612,9 @@ fn create_project(
             );
         }
         std::fs::write(&config, text)?;
+        if o.native {
+            std::fs::write(dir.join("lake.toml"), LAKE_TOML)?;
+        }
     } else {
         say(&format!("project {name} exists; keeping its settings"));
     }
@@ -530,7 +636,10 @@ fn create_project(
 }
 
 fn orchestrator(o: &Options) -> Command {
-    let mut c = compose(&stack_dir(&o.home), true);
+    let mut c = compose(&stack_dir(&o.home), true, o.native);
+    if o.native {
+        c.env("EKOS_LAKE_BIN", lake_binary().unwrap_or_default());
+    }
     // Every project's pipeline is under the projects directory, and the home is mounted too.
     c.env("EKOS_HOME", &o.home)
         .env("EKOS_LH_PROJECT", projects_dir(&o.home))
@@ -734,7 +843,7 @@ fn start_console(o: &Options) -> Result<bool> {
 /// The whole install.
 pub fn install(o: &Options) -> Result<()> {
     check_docker()?;
-    let busy = busy_ports();
+    let busy = busy_ports(o.native);
     if !busy.is_empty() {
         let list: Vec<String> = busy.iter().map(|(p, w)| format!("{p} ({w})")).collect();
         bail!(
@@ -745,7 +854,12 @@ pub fn install(o: &Options) -> Result<()> {
     let dir = stack_dir(&o.home);
     say(&format!("writing the stack to {}", dir.display()));
     write_stack(&dir)?;
-    stack_up(&dir)?;
+    if o.native {
+        lake_binary()?;
+        native_stack_up(&dir, o.source.is_none())?;
+    } else {
+        stack_up(&dir)?;
+    }
 
     let (src, name, catalog, password) = match &o.source {
         None => {
@@ -771,19 +885,21 @@ pub fn install(o: &Options) -> Result<()> {
                 )
             })?;
             let catalog = name_for(&src.database);
-            let var = format!("LH_SRC_{}_PASSWORD", catalog.to_ascii_uppercase());
-            set_secret(&dir, &var, &password)?;
-            std::fs::write(
-                dir.join("trino/catalog")
-                    .join(format!("{catalog}.properties")),
-                catalog_properties(&src, &o.source_user, &var),
-            )?;
-            restart_trino(&dir)?;
+            if !o.native {
+                let var = format!("LH_SRC_{}_PASSWORD", catalog.to_ascii_uppercase());
+                set_secret(&dir, &var, &password)?;
+                std::fs::write(
+                    dir.join("trino/catalog")
+                        .join(format!("{catalog}.properties")),
+                    catalog_properties(&src, &o.source_user, &var),
+                )?;
+                restart_trino(&dir)?;
+            }
             let name = o.project.clone().unwrap_or_else(|| catalog.clone());
             (src, name, catalog, password)
         }
     };
-    if o.source.is_none() {
+    if o.source.is_none() && !o.native {
         restart_trino(&dir)?;
     }
     let project_dir = create_project(o, &name, &src, &catalog, &password)?;
@@ -794,7 +910,11 @@ pub fn install(o: &Options) -> Result<()> {
     println!("\nEKOS Lakehouse is installed.");
     println!("  project      {name}  (ekos-lakehouse --project {name} lakehouse status)");
     println!("  pipeline     {}", project_dir.join("pipeline").display());
-    println!("  Trino        http://127.0.0.1:58080");
+    if o.native {
+        println!("  catalog      http://127.0.0.1:58191 (Lakekeeper), storage at 58334");
+    } else {
+        println!("  Trino        http://127.0.0.1:58080");
+    }
     println!("  Dagster      http://127.0.0.1:53000");
     if console {
         println!("  console      the Lakehouse tab of project {name}");
@@ -811,7 +931,8 @@ pub fn uninstall(home: &Path, purge: bool) -> Result<()> {
     if !dir.join("docker-compose.lakehouse.yml").is_file() {
         bail!("no stack installed under {}", dir.display());
     }
-    let mut c = compose(&dir, false);
+    let native = dir.join("docker-compose.native.yml").is_file();
+    let mut c = compose(&dir, false, native);
     c.args([
         "--profile",
         "orchestrator",
@@ -836,6 +957,28 @@ pub fn uninstall(home: &Path, purge: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Helm reads no file outside its chart, so the chart has a copy.
+    #[test]
+    fn the_chart_makes_the_warehouse_as_the_compose_file_does() {
+        assert_eq!(
+            include_str!("../../../deploy/lakekeeper/create-warehouse.sh"),
+            include_str!("../../../deploy/helm/ekos-lakehouse/create-warehouse.sh")
+        );
+    }
+
+    #[test]
+    fn a_native_project_names_no_trino() {
+        let src = Source::parse("db:5433/shop").unwrap();
+        let t = native_settings(&src, "shop", "reader", "pw", &["a".into()]);
+        let c: ekos_compiler_core::EkosConfig = toml::from_str(&t).unwrap();
+        let s = crate::settings::load(&c).unwrap();
+        assert_eq!(s.runs_on(), crate::settings::Engine::Native);
+        assert_eq!((s.trino_url, s.source.as_deref()), (None, Some("db:5433")));
+        assert_eq!(s.schemas, Some(vec!["a".to_string()]));
+        let lake: toml::Value = toml::from_str(LAKE_TOML).unwrap();
+        assert_eq!(lake["catalog"]["name"].as_str(), Some("lakekeeper"));
+    }
 
     #[test]
     fn the_dagster_workspace_lists_every_installed_project() {

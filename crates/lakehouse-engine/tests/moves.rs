@@ -159,7 +159,7 @@ async fn another_table_of_the_name_is_not_replaced_and_a_failure_gives_the_table
     let c = config(d.path(), "c", Some("c"));
     let m = Mover::open(&a, &c, true).await.unwrap();
     let e = m.table("s.t", true).await.unwrap_err().to_string();
-    assert!(e.contains("only s3://"), "{e}");
+    assert!(e.contains("only those at a storage service"), "{e}");
     add(&a, 2).await.unwrap();
     assert_eq!(sum(&a).await, 3);
     assert_eq!(m.table("s.nothing", true).await.unwrap(), None);

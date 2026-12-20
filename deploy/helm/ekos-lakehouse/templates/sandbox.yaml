@@ -1,0 +1,186 @@
+{{- if .Values.sandbox.enabled }}
+{{- $n := printf "%s-sandbox" (include "lh.name" .) }}
+{{- $labels := include "lh.labels" . }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $n }}
+  labels: {{- $labels | nindent 4 }}
+stringData:
+  AWS_ACCESS_KEY_ID: lakehouse
+  AWS_SECRET_ACCESS_KEY: lakehouse-sandbox-only
+---
+{{- range $svc, $port := dict "rustfs" 9000 "catalog-db" 5432 "lakekeeper" 8181 }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $n }}-{{ $svc }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: sandbox-{{ $svc }}}
+  ports: [{name: main, port: {{ $port }}}]
+---
+{{- end }}
+{{- range $vol := list "rustfs" "catalog-db" }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $n }}-{{ $vol }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: {{ $.Values.sandbox.storage }}}}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $n }}-rustfs
+  labels: {{- $labels | nindent 4 }}
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: sandbox-rustfs}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: sandbox-rustfs}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: rustfs
+          image: rustfs/rustfs:1.1.0
+          env:
+            - {name: RUSTFS_ACCESS_KEY, valueFrom: {secretKeyRef: {name: {{ $n }}, key: AWS_ACCESS_KEY_ID}}}
+            - {name: RUSTFS_SECRET_KEY, valueFrom: {secretKeyRef: {name: {{ $n }}, key: AWS_SECRET_ACCESS_KEY}}}
+            - {name: RUSTFS_CONSOLE_ENABLE, value: "false"}
+          readinessProbe: {tcpSocket: {port: 9000}, periodSeconds: 5}
+          resources: {limits: {memory: 1Gi}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: {{ $n }}-rustfs}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $n }}-catalog-db
+  labels: {{- $labels | nindent 4 }}
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: sandbox-catalog-db}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: sandbox-catalog-db}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - {name: POSTGRES_USER, value: lakekeeper}
+            - {name: POSTGRES_PASSWORD, value: lakekeeper-sandbox-only}
+            - {name: POSTGRES_INITDB_ARGS, value: --encoding=UTF8}
+            - {name: PGDATA, value: /data/pg}
+          readinessProbe: {exec: {command: [pg_isready, -U, lakekeeper]}, periodSeconds: 5}
+          resources: {limits: {memory: 256Mi}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: {{ $n }}-catalog-db}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $n }}-lakekeeper
+  labels: {{- $labels | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: sandbox-lakekeeper}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: sandbox-lakekeeper}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: migrate
+          image: quay.io/lakekeeper/catalog:v0.15.3
+          args: [migrate]
+          env: &lk
+            {{- range $k := list "READ" "WRITE" }}
+            - {name: LAKEKEEPER__PG_DATABASE_URL_{{ $k }}, value: "postgres://lakekeeper:lakekeeper-sandbox-only@{{ $n }}-catalog-db:5432/lakekeeper"}
+            {{- end }}
+            - {name: LAKEKEEPER__PG_ENCRYPTION_KEY, value: sandbox-only-encryption-key}
+            - {name: RUST_LOG, value: warn}
+      containers:
+        - name: lakekeeper
+          image: quay.io/lakekeeper/catalog:v0.15.3
+          args: [serve]
+          env: *lk
+          readinessProbe: {httpGet: {path: /health, port: 8181}, periodSeconds: 5}
+          resources: {limits: {memory: 512Mi}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $n }}
+  labels: {{- $labels | nindent 4 }}
+data:
+  bucket.py: |
+    # The bucket, by a signed request of its own: the image has no S3 client.
+    import datetime, hashlib, hmac, os, time, urllib.error, urllib.request
+    host, key, secret = os.environ["S3"], os.environ["AWS_ACCESS_KEY_ID"], os.environ["AWS_SECRET_ACCESS_KEY"]
+    def put():
+        now = datetime.datetime.now(datetime.timezone.utc)
+        at, day, empty = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d"), hashlib.sha256(b"").hexdigest()
+        heads = {"host": host, "x-amz-content-sha256": empty, "x-amz-date": at}
+        names = ";".join(heads)
+        ask = "\n".join(["PUT", "/lakehouse", "", *(f"{k}:{v}" for k, v in heads.items()), "", names, empty])
+        scope = f"{day}/us-east-1/s3/aws4_request"
+        text = "\n".join(["AWS4-HMAC-SHA256", at, scope, hashlib.sha256(ask.encode()).hexdigest()])
+        k = ("AWS4" + secret).encode()
+        for part in (day, "us-east-1", "s3", "aws4_request", text):
+            k = hmac.new(k, part.encode(), hashlib.sha256).digest()
+        sign = f"AWS4-HMAC-SHA256 Credential={key}/{scope}, SignedHeaders={names}, Signature={k.hex()}"
+        r = urllib.request.Request(f"http://{host}/lakehouse", method="PUT", headers={**heads, "Authorization": sign})
+        try:
+            urllib.request.urlopen(r, timeout=10)
+        except urllib.error.HTTPError as e:
+            if e.code != 409:  # 409: it is there
+                raise
+    for _ in range(60):
+        try:
+            put(); print("bucket lakehouse"); break
+        except Exception as e:
+            print(e); time.sleep(3)
+    else:
+        raise SystemExit(1)
+  create-warehouse.sh: |
+    {{- .Files.Get "create-warehouse.sh" | nindent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $n }}-{{ .Release.Revision }}
+  labels: {{- $labels | nindent 4 }}
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      initContainers:
+        - name: bucket
+          image: {{ include "lh.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, /scripts/bucket.py]
+          envFrom: [{secretRef: {name: {{ $n }}}}]
+          env: [{name: S3, value: "{{ $n }}-rustfs:9000"}]
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      containers:
+        - name: warehouse
+          image: alpine/curl:8.22.0
+          command: [sh, /scripts/create-warehouse.sh]
+          envFrom: [{secretRef: {name: {{ $n }}}}]
+          env:
+            - {name: LAKEKEEPER, value: "http://{{ $n }}-lakekeeper:8181"}
+            - {name: S3_ENDPOINT, value: "http://{{ $n }}-rustfs:9000"}
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: {{ $n }}}}]
+{{- end }}

@@ -17,6 +17,10 @@ use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
+#[cfg(target_env = "musl")]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 #[derive(Parser)]
 #[command(name = "ekos-lake", version, about = "The native lakehouse engine")]
 struct Cli {
@@ -148,6 +152,15 @@ enum Command {
         /// `namespace.table`, or a namespace's beginning: `silver_*`. May be given again. All when absent.
         #[arg(long = "table")]
         tables: Vec<String>,
+    },
+    /// Write tables into a directory, one Parquet file each: one JSON line for each. For the marts, where
+    /// DuckDB does not know the storage.
+    Export {
+        /// `namespace.table`; may be given again.
+        #[arg(long = "table", required = true)]
+        tables: Vec<String>,
+        #[arg(long)]
+        to: PathBuf,
     },
     /// Give the tables to another catalog, by name alone: no data is rewritten. Without `--apply` it says
     /// which would go. Stop every writer first, Trino and ekos-cdc among them.
@@ -674,6 +687,19 @@ async fn run() -> Result<()> {
     }
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
+        Command::Export { tables, to } => {
+            for (i, t) in tables.iter().enumerate() {
+                let file = to.join(format!("{i}.parquet"));
+                let (rows, uuids) = ekos_lakehouse_engine::export::export(&engine, t, &file)
+                    .await
+                    .with_context(|| t.clone())?;
+                println!(
+                    "{}",
+                    serde_json::json!({"table": t, "file": file, "rows": rows, "uuids": uuids})
+                );
+            }
+            Ok(())
+        }
         Command::Tables { tables } => list_tables(&engine, &tables).await,
         Command::Serve
         | Command::Translate { .. }

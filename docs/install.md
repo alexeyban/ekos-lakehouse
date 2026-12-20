@@ -41,6 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/alexeyban/ekos-lakehouse/main/insta
 | `--source HOST:PORT/DATABASE` | your PostgreSQL (14 or later) |
 | `--source-user ROLE` | a role that can read it; a read-only role is the guarantee that nothing writes |
 | `--source-password-env VAR` | the variable holding its password during the install (default `EKOS_LH_SOURCE_PASSWORD`) |
+| `--engine native` | `ekos-lake`, Lakekeeper and RustFS in place of Trino, Polaris and SeaweedFS: about 1.5 GB of memory, ports 58191 and 58334 ([native-engine.md](native-engine.md)). A source on this machine needs no more than its own port |
 | `--name NAME` | the project's name (default: the database's) |
 | `--schemas a,b` | only these schemas |
 | `--no-console` | no web console |
@@ -64,7 +65,7 @@ Everything is in the EKOS home, `~/.ekos` (or `$EKOS_HOME`):
 
 | Path | What |
 |---|---|
-| `bin/ekos-lakehouse`, `console/` | the program and the console (replaced on upgrade) |
+| `bin/ekos-lakehouse`, `bin/ekos-lake`, `console/` | the programs and the console (replaced on upgrade) |
 | `lakehouse/stack/` | the Compose files, Trino catalogs, `secrets.env` (source passwords, mode 600) |
 | `lakehouse/projects/<name>/` | the pipeline repository (git), `.lakehouse/source-password` (mode 600), Dagster's state |
 | `data/default/<name>/` | the project's `ekos.toml` and its ledger |

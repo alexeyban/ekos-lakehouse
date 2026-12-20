@@ -102,7 +102,8 @@ pub struct Storage(std::collections::HashMap<String, String>);
 impl Storage {
     pub fn new(c: &LakeConfig) -> Result<Storage> {
         // An embedded catalog over a directory has no storage to sign in to.
-        let local = matches!(&c.catalog, CatalogConfig::Embedded { warehouse, .. } if !warehouse.starts_with("s3"));
+        let local = matches!(&c.catalog, CatalogConfig::Embedded { warehouse, .. }
+            if !warehouse.contains("://") || warehouse.starts_with("file://"));
         Ok(Storage(if local {
             Default::default()
         } else {
@@ -112,8 +113,8 @@ impl Storage {
 
     pub(crate) async fn list(&self, location: &str) -> Result<Vec<Found>> {
         let at = plain(location.trim_end_matches('/'));
-        if let Some(rest) = at.strip_prefix("s3://") {
-            return self.list_s3(rest).await;
+        if at.contains("://") {
+            return self.list_remote(&at).await;
         }
         ensure!(at.starts_with('/'), "{location} cannot be listed");
         let dir = PathBuf::from(at);
@@ -125,29 +126,78 @@ impl Storage {
         .await?
     }
 
-    /// A bucket of the storage.
-    pub(crate) fn bucket(&self, bucket: &str) -> Result<opendal::Operator> {
+    /// The bucket or container that a location is in, and what its files' paths begin with.
+    pub(crate) fn place(&self, location: &str) -> Result<(opendal::Operator, String)> {
+        let (scheme, rest) = location
+            .split_once("://")
+            .with_context(|| format!("{location} is not at a storage service"))?;
+        let host = rest.split('/').next().unwrap_or_default();
         let get = |k: &str| self.0.get(k).map(String::as_str);
-        let mut s = opendal::services::S3::default()
-            .bucket(bucket)
-            .region(get("s3.region").unwrap_or("us-east-1"));
-        if let Some(e) = get("s3.endpoint") {
-            s = s.endpoint(e);
-        }
-        if let (Some(k), Some(v)) = (get("s3.access-key-id"), get("s3.secret-access-key")) {
-            s = s.access_key_id(k).secret_access_key(v);
-        }
-        if get("s3.path-style-access") != Some("true") {
-            s = s.enable_virtual_host_style();
-        }
-        Ok(opendal::Operator::new(s)?)
+        let op = match scheme {
+            "s3" => {
+                let mut s = opendal::services::S3::default()
+                    .bucket(host)
+                    .region(get("s3.region").unwrap_or("us-east-1"));
+                if let Some(e) = get("s3.endpoint") {
+                    s = s.endpoint(e);
+                }
+                if let (Some(k), Some(v)) = (get("s3.access-key-id"), get("s3.secret-access-key")) {
+                    s = s.access_key_id(k).secret_access_key(v);
+                }
+                if get("s3.path-style-access") != Some("true") {
+                    s = s.enable_virtual_host_style();
+                }
+                opendal::Operator::new(s)?
+            }
+            "gs" => {
+                let mut s = opendal::services::Gcs::default().bucket(host);
+                if let Some(e) = get("gcs.service.host") {
+                    s = s.endpoint(e);
+                }
+                if let Some(c) = get("gcs.credentials-json") {
+                    s = s.credential(c);
+                }
+                if get("gcs.no-auth").is_some() {
+                    s = s
+                        .skip_signature()
+                        .disable_vm_metadata()
+                        .disable_config_load();
+                }
+                opendal::Operator::new(s)?
+            }
+            "abfss" => {
+                let (container, at) = host.split_once('@').with_context(|| {
+                    format!("{location} is not abfss://container@account.dfs.core.windows.net/…")
+                })?;
+                let account = at.split('.').next().unwrap_or_default();
+                let mut s = opendal::services::Azdls::default()
+                    .filesystem(container)
+                    .endpoint(&format!("https://{at}"))
+                    .account_name(account);
+                if let Some(k) = get("adls.account-key") {
+                    s = s.account_key(k);
+                }
+                if let Some(k) = get("adls.sas-token") {
+                    s = s.sas_token(k);
+                }
+                if let (Some(t), Some(c), Some(k)) = (
+                    get("adls.tenant-id"),
+                    get("adls.client-id"),
+                    get("adls.client-secret"),
+                ) {
+                    s = s.tenant_id(t).client_id(c).client_secret(k);
+                }
+                opendal::Operator::new(s)?
+            }
+            _ => bail!("{location} cannot be listed"),
+        };
+        Ok((op, format!("{scheme}://{host}/")))
     }
 
-    async fn list_s3(&self, rest: &str) -> Result<Vec<Found>> {
-        let (bucket, prefix) = rest
-            .split_once('/')
-            .context("a table at the bucket's root")?;
-        let op = self.bucket(bucket)?;
+    async fn list_remote(&self, at: &str) -> Result<Vec<Found>> {
+        let (op, root) = self.place(at)?;
+        let prefix = at.strip_prefix(&root).unwrap_or_default();
+        ensure!(!prefix.is_empty(), "a table at the bucket's root");
         let mut all = op
             .lister_with(&format!("{prefix}/"))
             .recursive(true)
@@ -162,7 +212,7 @@ impl Storage {
                 .last_modified()
                 .with_context(|| format!("{} has no time", e.path()))?;
             out.push(Found {
-                path: format!("s3://{bucket}/{}", e.path()),
+                path: format!("{root}{}", e.path()),
                 bytes: m.content_length(),
                 modified: SystemTime::from(t),
             });

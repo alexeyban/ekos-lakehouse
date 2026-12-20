@@ -247,13 +247,11 @@ async fn copy(t: &Table, from: &Storage, to: &Storage) -> Result<(usize, u64)> {
             f.file_path()
         );
     }
-    let rest = home.strip_prefix("s3://").with_context(|| {
-        format!("files at {home} keep their paths, so only s3:// can go to another storage")
-    })?;
-    let (bucket, _) = rest
-        .split_once('/')
-        .context("a table at the bucket's root")?;
-    let (a, b) = (from.bucket(bucket)?, to.bucket(bucket)?);
+    ensure!(
+        home.contains("://") && !home.starts_with("file://"),
+        "files at {home} keep their paths, so only those at a storage service can go to another one"
+    );
+    let ((a, root), (b, _)) = (from.place(&home)?, to.place(&home)?);
     let there: BTreeMap<String, u64> = match to.list(&home).await {
         Ok(l) => l.into_iter().map(|f| (f.path, f.bytes)).collect(),
         Err(_) => BTreeMap::new(),
@@ -265,7 +263,6 @@ async fn copy(t: &Table, from: &Storage, to: &Storage) -> Result<(usize, u64)> {
         .filter(|f| there.get(&f.path) != Some(&f.bytes))
         .collect();
     let bytes = todo.iter().map(|f| f.bytes).sum();
-    let root = format!("s3://{bucket}/");
     let n = todo.len();
     futures::stream::iter(todo)
         .map(|f| {

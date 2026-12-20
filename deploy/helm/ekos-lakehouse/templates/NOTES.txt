@@ -1,0 +1,11 @@
+Dagster:  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "lh.name" . }} 3000:{{ .Values.dagster.service.port }}   then http://127.0.0.1:3000
+Health:   kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "lh.name" . }} -c steps -- ekos-lakehouse lakehouse status
+{{- if .Values.endpoint.enabled }}
+SQL:      host {{ include "lh.name" . }}-sql.{{ .Release.Namespace }}, port {{ .Values.endpoint.service.port }}, database iceberg (PostgreSQL protocol, TLS)
+{{- end }}
+{{- if .Values.sandbox.enabled }}
+
+The sandbox's storage and catalog have weak keys and no sign-in: for trying the chart only.
+{{- end }}
+
+The project's volume stays when the release is uninstalled.

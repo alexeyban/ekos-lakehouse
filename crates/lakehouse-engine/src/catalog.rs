@@ -12,7 +12,7 @@ use iceberg::{
     Catalog, CatalogBuilder, ErrorKind, MetadataLocation, NamespaceIdent, TableCreation, TableIdent,
 };
 use iceberg_catalog_rest::RestCatalogBuilder;
-use iceberg_storage_opendal::OpenDalStorageFactory;
+use iceberg_storage_opendal::OpenDalResolvingStorageFactory;
 use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
@@ -360,7 +360,7 @@ async fn rest_client(c: &RestConfig) -> Result<Arc<dyn Catalog>> {
         p.insert(format!("header.{k}"), v.clone());
     }
     let cat = RestCatalogBuilder::default()
-        .with_storage_factory(s3_factory())
+        .with_storage_factory(any_storage())
         .load("lakehouse", p)
         .await?;
     Ok(Arc::new(cat))
@@ -603,10 +603,9 @@ impl std::fmt::Debug for Embedded {
 
 const NAME: &str = "lakehouse";
 
-fn s3_factory() -> Arc<dyn StorageFactory> {
-    Arc::new(OpenDalStorageFactory::S3 {
-        customized_credential_load: None,
-    })
+/// Storage by the scheme of each path: a catalog may hold tables in more than one.
+fn any_storage() -> Arc<dyn StorageFactory> {
+    Arc::new(OpenDalResolvingStorageFactory::new())
 }
 
 impl Embedded {
@@ -622,10 +621,13 @@ impl Embedded {
     async fn open(db: Db, warehouse: &str, props: HashMap<String, String>) -> Result<Embedded> {
         let warehouse = warehouse.trim_end_matches('/');
         let (warehouse, factory): (String, Arc<dyn StorageFactory>) =
-            if warehouse.starts_with("s3://") {
-                (warehouse.into(), s3_factory())
+            if ["s3://", "gs://", "abfss://"]
+                .iter()
+                .any(|s| warehouse.starts_with(s))
+            {
+                (warehouse.into(), any_storage())
             } else if warehouse.contains("://") && !warehouse.starts_with("file://") {
-                bail!("a warehouse is a directory or an s3:// prefix, not {warehouse}")
+                bail!("a warehouse is a directory, or at s3://, gs:// or abfss://, not {warehouse}")
             } else {
                 let dir = Path::new(warehouse.trim_start_matches("file://"));
                 std::fs::create_dir_all(dir).with_context(|| format!("{}", dir.display()))?;

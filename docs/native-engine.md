@@ -60,7 +60,37 @@ Polaris-Realm = "POLARIS"
 ```
 
 A secret whose variable is not set is read from the file of that name in `EKOS_SECRETS_DIR`, where Kubernetes and the
-clouds' secret stores mount them. Azure Blob and GCS are not supported yet.
+clouds' secret stores mount them.
+
+Tables can also be in Azure Data Lake Storage or Google Cloud Storage. The scheme is in their paths, so the warehouse, or the
+catalog's, says which:
+
+```toml
+[storage]                       # abfss://container@account.dfs.core.windows.net/…
+azure-account = "account"       # its container has a hierarchical namespace
+azure-key-env = "AZURE_KEY"     # or azure-sas-env; or azure-tenant, azure-client and azure-client-secret-env
+```
+
+```toml
+[storage]                       # gs://bucket/…
+gcs-credentials-env = "GCS_KEY" # a variable with the service account's JSON key
+```
+
+Without these it is the machine's own identity, as for S3: a managed or a workload identity. The marts then read silver from
+Parquet files that `ekos-lake` writes for the run, because DuckDB as we ship it does not sign in there. **Azure is built and not
+yet tried against a real account; Google's was run on an emulator.**
+
+## Install, image, Kubernetes
+
+| | |
+|---|---|
+| One command | `lakehouse install --engine native` ([install.md](install.md)): the stack, a project, Dagster; about 750 MB of memory at rest |
+| Static programs | `ekos-lakehouse-<version>-x86_64-unknown-linux-musl.tar.gz` of a release: `ekos-lake` and `ekos-lakehouse`, for any Linux. Not for an Oracle source, whose client library a static program cannot load |
+| Image | `docker build -f deploy/image/Dockerfile -t ekos-lakehouse-native .`: both programs, Dagster and dbt-duckdb. The project is mounted at `/project`; Dagster is the default command, `ekos-lake serve` the SQL endpoint. Oracle's Instant Client goes to `/opt/oracle` |
+| Kubernetes | the chart `deploy/helm/ekos-lakehouse`: Dagster with one volume for the project, and the endpoint. `sandbox.enabled=true` brings a storage and a catalog to try it. `deploy/e2e/native-k8s.sh <image>` runs all of it on a k3s of its own |
+
+Dagster's page has no sign-in: the chart gives it no ingress. The chart writes `ekos.toml` and `lake.toml` from its values at
+every start, so `lakehouse switch` and `catalog move` are for a checkout, with the result put into the values.
 
 ## Another catalog for tables that are there
 

@@ -1000,6 +1000,13 @@ impl EkosExtension for LakehouseExtension {
                              home, in one command (RFC 0199). Without --source: a sample `shop` \
                              database in the stack's own PostgreSQL",
                         )
+                        .arg(
+                            clap::Arg::new("engine")
+                                .long("engine")
+                                .value_parser(["trino", "native"])
+                                .default_value("trino")
+                                .help("trino: Trino, Polaris and SeaweedFS; native: ekos-lake, Lakekeeper and RustFS"),
+                        )
                         .arg(clap::Arg::new("source").long("source").value_name("HOST:PORT/DATABASE")
                             .help("Your PostgreSQL. The password comes from --source-password-env"))
                         .arg(clap::Arg::new("source-user").long("source-user").default_value("ekos")
@@ -2570,6 +2577,7 @@ impl EkosExtension for LakehouseExtension {
                 }
                 let s = |k: &str| m.get_one::<String>(k).cloned();
                 let o = install::Options {
+                    native: m.get_one::<String>("engine").is_some_and(|e| e == "native"),
                     home,
                     source: s("source"),
                     source_user: s("source-user").unwrap_or_default(),

@@ -122,16 +122,30 @@ impl CatalogConfig {
     }
 }
 
-/// S3-compatible storage. Nothing is needed for a warehouse in a local directory.
+/// Where the files are, and how to sign in there: S3 and what speaks it (`s3://`), Azure Data Lake Storage
+/// (`abfss://container@account.dfs.core.windows.net/…`) or Google Cloud Storage (`gs://`). The scheme is in the
+/// tables' own paths. Without keys it is the machine's own identity: a role, a managed or a workload identity.
+/// Nothing is needed for a warehouse in a local directory.
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+#[serde(deny_unknown_fields, default, rename_all = "kebab-case")]
 pub struct StorageConfig {
     pub endpoint: Option<String>,
     pub region: Option<String>,
-    #[serde(default)]
     pub path_style: bool,
     pub access_key_env: Option<String>,
     pub secret_key_env: Option<String>,
+    /// The storage account; its container has a hierarchical namespace.
+    pub azure_account: Option<String>,
+    pub azure_key_env: Option<String>,
+    pub azure_sas_env: Option<String>,
+    /// A service principal, with `azure-client-secret-env`.
+    pub azure_tenant: Option<String>,
+    pub azure_client: Option<String>,
+    pub azure_client_secret_env: Option<String>,
+    /// The variable that holds a service account's JSON key.
+    pub gcs_credentials_env: Option<String>,
+    /// Another address for Google's storage: an emulator, asked without signing in.
+    pub gcs_emulator: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -214,6 +228,37 @@ impl StorageConfig {
             "s3.secret-access-key",
             self.secret_key_env.as_deref().map(secret).transpose()?,
         );
+        put("adls.account-name", self.azure_account.clone());
+        put(
+            "adls.account-key",
+            self.azure_key_env.as_deref().map(secret).transpose()?,
+        );
+        put(
+            "adls.sas-token",
+            self.azure_sas_env.as_deref().map(secret).transpose()?,
+        );
+        put("adls.tenant-id", self.azure_tenant.clone());
+        put("adls.client-id", self.azure_client.clone());
+        put(
+            "adls.client-secret",
+            self.azure_client_secret_env
+                .as_deref()
+                .map(secret)
+                .transpose()?,
+        );
+        let key = self.gcs_credentials_env.as_deref().map(secret);
+        // The storage layer takes the key in base64, whatever its property is called.
+        put(
+            "gcs.credentials-json",
+            key.transpose()?.map(|k| {
+                use base64::Engine;
+                base64::engine::general_purpose::STANDARD.encode(k)
+            }),
+        );
+        if let Some(at) = &self.gcs_emulator {
+            put("gcs.service.host", Some(at.clone()));
+            put("gcs.no-auth", Some("true".into()));
+        }
         Ok(p)
     }
 }

@@ -4,6 +4,7 @@
 pub mod casts;
 pub mod catalog;
 pub mod commit;
+pub mod export;
 pub mod moves;
 pub use ekos_lakehouse_lake_client::config;
 pub mod functions;

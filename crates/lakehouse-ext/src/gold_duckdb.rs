@@ -308,11 +308,17 @@ if e("ENDPOINT") or e("KEY_ID"):
     con.execute("CREATE SECRET ekos_lh_s3 (TYPE s3, KEY_ID " + lit(e("KEY_ID")) + ", SECRET " + lit(e("SECRET")) +
                 ", ENDPOINT " + lit(e("ENDPOINT")) + ", URL_STYLE " + lit(e("URL_STYLE")) +
                 ", USE_SSL " + e("USE_SSL") + ", REGION " + lit(e("REGION")) + ")")
-for name, at in json.load(sys.stdin):
+for t in json.load(sys.stdin):
+    name, at = t["table"], t["file"]
     schema, table = name.split(".", 1)
+    if t["parquet"]:
+        uuids = ", ".join("CAST(hex(" + ident(c) + ") AS UUID) AS " + ident(c) for c in t["uuids"])
+        what = "*" + (" REPLACE (" + uuids + ")" if uuids else "") + " FROM read_parquet("
+    else:
+        what = "* FROM iceberg_scan("
     con.execute("CREATE SCHEMA IF NOT EXISTS " + ident(schema))
     try:
-        con.execute("CREATE VIEW " + ident(schema) + "." + ident(table) + " AS SELECT * FROM iceberg_scan(" + lit(at) + ")")
+        con.execute("CREATE VIEW " + ident(schema) + "." + ident(table) + " AS SELECT " + what + lit(at) + ")")
     except Exception as e:
         raise SystemExit(name + ": " + str(e).strip().splitlines()[0])
 con.close()
@@ -346,7 +352,7 @@ impl SilverFile {
         let mut env: Vec<(&'static str, String)> = SILVER_S3_ENV.into_iter().zip(values).collect();
         env.push((SILVER_FILE_ENV, path.display().to_string()));
 
-        let at = crate::native::metadata(settings, tables)?;
+        let at = crate::native::for_duckdb(settings, tables, dir.path())?;
         let python = settings.gold.python.as_deref().unwrap_or("python3");
         let extensions = std::env::var("EKOS_LH_DUCKDB_EXTENSIONS")
             .unwrap_or_else(|_| "~/.duckdb/extensions".into());

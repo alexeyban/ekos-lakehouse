@@ -96,7 +96,7 @@ cdc-read  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "eb7008bc268e
 iceberg                 = "=0.11.0"
 iceberg-catalog-rest    = "=0.11.0"
 iceberg-datafusion      = "=0.11.0"
-iceberg-storage-opendal = { version = "=0.11.0", features = ["opendal-s3"] }
+iceberg-storage-opendal = { version = "=0.11.0", features = ["opendal-s3", "opendal-gcs", "opendal-azdls"] }
 datafusion              = { version = "~54.2", default-features = false, features = ["sql", "parquet", "unicode_expressions", "datetime_expressions", "string_expressions", "encoding_expressions", "crypto_expressions", "regex_expressions", "nested_expressions"] }
 
 # ── Third party (versions match the EKOS workspace) ──

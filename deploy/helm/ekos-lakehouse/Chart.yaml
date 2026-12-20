@@ -1,0 +1,7 @@
+apiVersion: v2
+name: ekos-lakehouse
+description: A native EKOS Lakehouse project on Kubernetes - Dagster, ekos-lake and its SQL endpoint (EKOS RFC 0308)
+type: application
+version: 0.2.0
+appVersion: "0.2.0"
+home: https://github.com/alexeyban/ekos-lakehouse

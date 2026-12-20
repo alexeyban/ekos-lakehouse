@@ -20,6 +20,7 @@
 #
 #   sh install.sh                                   # the sample `shop` database
 #   EKOS_LH_SOURCE_PASSWORD=... sh install.sh --source db.internal:5432/sales --source-user reader
+#   sh install.sh --engine native                   # ekos-lake, Lakekeeper and RustFS in place of Trino
 #
 # Environment:
 #   EKOS_LH_VERSION    tag to install (default: the latest release)
@@ -117,9 +118,13 @@ tar -C "$tmp" -xzf "$tmp/$full.tar.gz"
 mkdir -p "$HOME_DIR/bin" "$HOME_DIR/data"
 # A running binary (an agent's MCP server, a pipeline run) cannot be overwritten, but it can be
 # replaced by a rename and keeps running from the old file.
-cp "$tmp/$full/bin/ekos-lakehouse" "$HOME_DIR/bin/ekos-lakehouse.new.$$"
-chmod 755 "$HOME_DIR/bin/ekos-lakehouse.new.$$"
-mv -f "$HOME_DIR/bin/ekos-lakehouse.new.$$" "$HOME_DIR/bin/ekos-lakehouse"
+# ekos-lake, the native engine's program, is in packages from 0.2.0 on.
+for program in ekos-lakehouse ekos-lake; do
+    [ -f "$tmp/$full/bin/$program" ] || continue
+    cp "$tmp/$full/bin/$program" "$HOME_DIR/bin/$program.new.$$"
+    chmod 755 "$HOME_DIR/bin/$program.new.$$"
+    mv -f "$HOME_DIR/bin/$program.new.$$" "$HOME_DIR/bin/$program"
+done
 rm -rf "$HOME_DIR/console.new.$$"
 cp -R "$tmp/$full/console" "$HOME_DIR/console.new.$$"
 rm -rf "$HOME_DIR/console"

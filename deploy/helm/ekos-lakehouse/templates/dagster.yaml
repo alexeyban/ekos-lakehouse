@@ -1,0 +1,133 @@
+{{- $name := include "lh.name" . }}
+{{- if not .Values.project.persistence.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+  # The ledger and the pipeline repository: `helm uninstall` leaves them.
+  annotations: {helm.sh/resource-policy: keep}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.project.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: {requests: {storage: {{ .Values.project.persistence.size }}}}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.dagster.service.type }}
+  selector:
+    {{- include "lh.selector" . | nindent 4 }}
+    app.kubernetes.io/component: dagster
+  ports:
+    - {name: http, port: {{ .Values.dagster.service.port }}, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "lh.selector" . | nindent 6 }}
+      app.kubernetes.io/component: dagster
+  template:
+    metadata:
+      labels:
+        {{- include "lh.selector" . | nindent 8 }}
+        app.kubernetes.io/component: dagster
+        {{- with .Values.podLabels }}{{ toYaml . | nindent 8 }}{{ end }}
+      annotations:
+        # A changed ekos.toml or lake.toml starts the pod again.
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      serviceAccountName: {{ include "lh.serviceAccount" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      securityContext: {{- include "lh.podSecurity" . | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # A running step is stopped with its process group; give it the time to say so.
+      terminationGracePeriodSeconds: 60
+      initContainers:
+        - name: prepare
+          image: {{ include "lh.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [/usr/local/bin/ekos-native-entrypoint, sh, /config/prepare.sh]
+          securityContext: {{- include "lh.containerSecurity" . | nindent 12 }}
+          {{- include "lh.env" . | nindent 10 }}
+            - {name: PIPELINE_REPO, value: {{ .Values.project.pipelineRepo | quote }}}
+          volumeMounts: &mounts
+            - {name: project, mountPath: /project}
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            {{- with .Values.extraVolumeMounts }}{{ toYaml . | nindent 12 }}{{ end }}
+      containers:
+        - name: steps
+          image: {{ include "lh.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [dagster, code-server, start, -h, 127.0.0.1, -p, "4000", -f, pipeline/dagster/definitions.py]
+          securityContext: {{- include "lh.containerSecurity" . | nindent 12 }}
+          {{- include "lh.env" . | nindent 10 }}
+          resources: {{- toYaml .Values.dagster.resources | nindent 12 }}
+          volumeMounts: *mounts
+        - name: daemon
+          image: {{ include "lh.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [dagster-daemon, run, -w, /project/.dagster/workspace.yaml]
+          securityContext: {{- include "lh.containerSecurity" . | nindent 12 }}
+          {{- include "lh.env" . | nindent 10 }}
+          resources: {{- toYaml .Values.dagster.webResources | nindent 12 }}
+          volumeMounts: *mounts
+        - name: web
+          image: {{ include "lh.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [dagster-webserver, -h, 0.0.0.0, -p, "3000", -w, /project/.dagster/workspace.yaml]
+          securityContext: {{- include "lh.containerSecurity" . | nindent 12 }}
+          {{- include "lh.env" . | nindent 10 }}
+          ports: [{name: http, containerPort: 3000}]
+          readinessProbe:
+            httpGet: {path: /server_info, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources: {{- toYaml .Values.dagster.webResources | nindent 12 }}
+          volumeMounts: *mounts
+      volumes:
+        - name: project
+          persistentVolumeClaim: {claimName: {{ .Values.project.persistence.existingClaim | default $name }}}
+        - name: config
+          configMap: {name: {{ $name }}}
+        - name: tmp
+          emptyDir: {}
+        {{- with .Values.extraVolumes }}{{ toYaml . | nindent 8 }}{{ end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.serviceAccount.create }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "lh.serviceAccount" . }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+  {{- with .Values.serviceAccount.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+{{- end }}

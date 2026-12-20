@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "lh.name" . }}
+  labels: {{- include "lh.labels" . | nindent 4 }}
+data:
+  ekos.toml: {{ .Values.project.ekosToml | toYaml | indent 2 | trim }}
+  lake.toml: {{ .Values.project.lakeToml | toYaml | indent 2 | trim }}
+  # The steps run in the code server's container: it has the memory.
+  workspace.yaml: |
+    load_from:
+      - grpc_server: {host: 127.0.0.1, port: 4000, location_name: pipeline}
+  dagster.yaml: |
+    telemetry: {enabled: false}
+  prepare.sh: |
+    set -eu
+    cp /config/ekos.toml /config/lake.toml /project/
+    mkdir -p "$DAGSTER_HOME"
+    cp /config/workspace.yaml /config/dagster.yaml "$DAGSTER_HOME/"
+    # Dagster's own database, made (or brought up to this version) here: its two servers start together, and
+    # both would make it.
+    python -c 'from dagster import DagsterInstance; DagsterInstance.get().get_runs(limit=1)'
+    dagster instance migrate
+    cd /project
+    [ -d .ekos ] || ekos-lakehouse init
+    if [ ! -f pipeline/lakehouse.lock.json ]; then
+      if [ -n "$PIPELINE_REPO" ]; then
+        git clone "$PIPELINE_REPO" pipeline
+      else
+        ekos-lakehouse lakehouse generate
+      fi
+    fi
+    ekos-lakehouse lakehouse doctor || true
