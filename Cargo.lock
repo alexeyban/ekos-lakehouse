@@ -3252,6 +3252,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "datafusion",
+ "ekos-lakehouse-lake-client",
  "ekos-lakehouse-lake-sql",
  "futures",
  "hmac 0.12.1",
@@ -3267,6 +3268,7 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "tokio",
+ "tokio-postgres 0.7.18 (registry+https://github.com/rust-lang/crates.io-index)",
  "toml",
  "tracing",
  "uuid",
@@ -3440,11 +3442,13 @@ dependencies = [
 name = "ekos-lakehouse-lake-client"
 version = "0.1.1"
 dependencies = [
+ "anyhow",
  "ekos-lakehouse-bronze",
  "ekos-migrate-validate",
  "serde",
  "serde_json",
  "thiserror",
+ "toml",
 ]
 
 [[package]]

@@ -89,9 +89,9 @@ fn plain(path: &str) -> String {
 // ─────────────────────────────── listing ───────────────────────────────
 
 #[derive(Debug, Clone)]
-struct Found {
-    path: String,
-    bytes: u64,
+pub(crate) struct Found {
+    pub(crate) path: String,
+    pub(crate) bytes: u64,
     modified: SystemTime,
 }
 
@@ -110,7 +110,7 @@ impl Storage {
         }))
     }
 
-    async fn list(&self, location: &str) -> Result<Vec<Found>> {
+    pub(crate) async fn list(&self, location: &str) -> Result<Vec<Found>> {
         let at = plain(location.trim_end_matches('/'));
         if let Some(rest) = at.strip_prefix("s3://") {
             return self.list_s3(rest).await;
@@ -125,10 +125,8 @@ impl Storage {
         .await?
     }
 
-    async fn list_s3(&self, rest: &str) -> Result<Vec<Found>> {
-        let (bucket, prefix) = rest
-            .split_once('/')
-            .context("a table at the bucket's root")?;
+    /// A bucket of the storage.
+    pub(crate) fn bucket(&self, bucket: &str) -> Result<opendal::Operator> {
         let get = |k: &str| self.0.get(k).map(String::as_str);
         let mut s = opendal::services::S3::default()
             .bucket(bucket)
@@ -142,7 +140,14 @@ impl Storage {
         if get("s3.path-style-access") != Some("true") {
             s = s.enable_virtual_host_style();
         }
-        let op = opendal::Operator::new(s)?;
+        Ok(opendal::Operator::new(s)?)
+    }
+
+    async fn list_s3(&self, rest: &str) -> Result<Vec<Found>> {
+        let (bucket, prefix) = rest
+            .split_once('/')
+            .context("a table at the bucket's root")?;
+        let op = self.bucket(bucket)?;
         let mut all = op
             .lister_with(&format!("{prefix}/"))
             .recursive(true)

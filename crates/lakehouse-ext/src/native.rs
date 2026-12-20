@@ -115,6 +115,31 @@ pub fn lake_name(t: &TablePlan) -> String {
     format!("{}.{}", t.namespace, iceberg_name(&t.table)).to_lowercase()
 }
 
+/// The silver table of a source table, likewise.
+pub fn silver_name(t: &TablePlan) -> String {
+    let schema = ekos_lakehouse_silver::silver_schema(t);
+    format!("{schema}.{}", iceberg_name(&t.table)).to_lowercase()
+}
+
+/// The metadata file of each table, by its name in the lake. One that is not there is an error.
+pub fn metadata(s: &Settings, tables: &[String]) -> Result<Vec<(String, String)>> {
+    if tables.is_empty() {
+        return Ok(vec![]);
+    }
+    let mut args = vec!["tables".to_string()];
+    args.extend(tables.iter().map(|t| format!("--table={t}")));
+    let mut out = vec![];
+    let (ok, said) = Lake::start(s, &args, None)?.lines(|v| {
+        let name = v["table"].as_str().unwrap_or_default().to_string();
+        let at = v["metadata"].as_str();
+        let at = at.with_context(|| format!("{name} is not built yet"))?;
+        out.push((name, at.to_string()));
+        Ok(())
+    })?;
+    ensure!(ok, "ekos-lake does not say where silver is: {said}");
+    Ok(out)
+}
+
 /// Held by every step of one pipeline repository; maintenance holds it alone, since a table compacted
 /// while it is replaced fails one of the two.
 pub(crate) fn turn(repo: &Path, alone: bool) -> Result<std::fs::File> {
@@ -784,6 +809,65 @@ pub fn maintain(
     Ok(Lake::start(s, &args, None)?.lines(each)?.0)
 }
 
+/// A catalog move as `lakehouse catalog move` was asked for it.
+pub struct Move {
+    /// The new `lake.toml`.
+    pub to: PathBuf,
+    pub copy_files: bool,
+    pub forget: bool,
+    pub apply: bool,
+    pub jobs: usize,
+}
+
+/// Gives this project's tables to another catalog, with nothing else of it running; then the project's
+/// `lake.toml` is the new one, and the old one is kept beside it. Returns where, when it was applied.
+pub fn move_catalog(
+    s: &Settings,
+    plan: &Plan,
+    repo: &Path,
+    m: &Move,
+    each: impl FnMut(Value) -> Result<()>,
+) -> Result<Option<PathBuf>> {
+    require(s)?;
+    let now = s.native.config();
+    let text = std::fs::read_to_string(&m.to).with_context(|| m.to.display().to_string())?;
+    ensure!(
+        std::fs::canonicalize(&m.to)? != std::fs::canonicalize(&now)?,
+        "{} is the project's configuration of now: write the new catalog's into a file of its own",
+        now.display()
+    );
+    let tables = tables(s, plan, repo)?;
+    let _turn = turn(repo, true)?;
+    let mut args = vec![
+        "move".to_string(),
+        "--to".into(),
+        m.to.display().to_string(),
+        format!("--jobs={}", m.jobs),
+    ];
+    for (flag, on) in [
+        ("--copy-files", m.copy_files),
+        ("--forget", m.forget),
+        ("--apply", m.apply),
+    ] {
+        if on {
+            args.push(flag.into());
+        }
+    }
+    args.extend(tables.iter().map(|t| format!("--table={t}")));
+    let (ok, said) = Lake::start(s, &args, None)?.lines(each)?;
+    ensure!(
+        ok,
+        "not every table can be moved; run it again when the cause is gone, and those that went stay: {said}"
+    );
+    if !m.apply {
+        return Ok(None);
+    }
+    let kept = now.with_extension("toml.before-move");
+    std::fs::rename(&now, &kept).with_context(|| now.display().to_string())?;
+    std::fs::write(&now, text).with_context(|| now.display().to_string())?;
+    Ok(Some(kept))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -909,6 +993,11 @@ mod tests {
         let f = std::fs::File::open(d.path().join(".lakehouse/native.lock")).unwrap();
         assert!(f.try_lock().is_err());
         drop((a, _b));
-        assert!(f.try_lock().is_ok());
+        // A process that another test starts just now has the file too, until it is running.
+        let free = (0..100).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            f.try_lock().is_ok()
+        });
+        assert!(free);
     }
 }

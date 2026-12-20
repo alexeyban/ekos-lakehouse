@@ -278,6 +278,9 @@ struct Flaky {
 
 #[async_trait::async_trait]
 impl LakeCatalog for Flaky {
+    async fn forget(&self, id: &TableIdent) -> Result<()> {
+        self.inner.forget(id).await
+    }
     async fn find(&self, id: &TableIdent) -> Result<Option<Table>> {
         self.inner.find(id).await
     }
@@ -319,7 +322,9 @@ async fn a_lost_answer_never_appends_twice_or_not_at_all() {
         let t = l.table("t", ROWS, None).await;
         let wh = format!("{}/wh", l.dir.path().display());
         let flaky = Flaky {
-            inner: Embedded::open(&l.dir.path().join("c.db"), &wh, Default::default()).unwrap(),
+            inner: Embedded::sqlite(&l.dir.path().join("c.db"), &wh, Default::default())
+                .await
+                .unwrap(),
             calls: AtomicU32::new(0),
             committed_first,
         };

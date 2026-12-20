@@ -15,7 +15,41 @@ engine = "native"               # ekos-lake for bronze and silver, DuckDB for th
 ```toml
 # lake.toml: where the tables are. A secret is named by its variable.
 [catalog]
-kind = "rest"                   # Polaris, Lakekeeper; or kind = "embedded", path = "c.db", warehouse = "/data/wh"
+kind = "rest"                   # Lakekeeper, Polaris, or another Iceberg REST catalog
+name = "lakekeeper"             # what a moved table is marked with; see below
+uri = "http://127.0.0.1:58191/catalog"
+warehouse = "lakehouse"
+[storage]
+endpoint = "http://127.0.0.1:58334"
+region = "us-east-1"
+path-style = true
+access-key-env = "AWS_ACCESS_KEY_ID"        # without the two keys: the machine's own identity
+secret-key-env = "AWS_SECRET_ACCESS_KEY"
+[engine]
+memory-limit-mb = 2048          # what needs more goes to disk
+```
+
+`docker compose -f deploy/docker-compose.native.yml up -d` starts what this names: RustFS for the files, Lakekeeper for the
+catalog. Both are on loopback with sandbox keys, and Lakekeeper asks for no sign-in: anywhere else give it an OpenID provider.
+
+`lakehouse generate` then writes the pipeline repository for it. `lakehouse doctor` opens the lake and the source.
+`[extensions.lakehouse.native] enabled = true` without `engine` takes bronze alone to `ekos-lake`; silver stays with Trino.
+
+## Other places for the tables
+
+```toml
+[catalog]                       # no service at all: names in one file, tables in a directory
+kind = "embedded"
+path = "/data/lake/catalog.db"
+warehouse = "/data/lake/tables" # or s3://bucket/prefix, with [storage]
+```
+
+With `url-env = "LAKE_DB"` in place of `path` the names are in a PostgreSQL database, whose URL that variable holds, and several
+machines can write. The connection has no TLS: keep it on a private network.
+
+```toml
+[catalog]                       # the Polaris of deploy/docker-compose.lakehouse.yml
+kind = "rest"
 uri = "http://127.0.0.1:58181/api/catalog"
 warehouse = "lakehouse"
 client-id-env = "EKOS_LH_POLARIS_CLIENT_ID"
@@ -23,18 +57,26 @@ client-secret-env = "EKOS_LH_POLARIS_CLIENT_SECRET"
 scope = "PRINCIPAL_ROLE:ALL"
 [catalog.headers]
 Polaris-Realm = "POLARIS"
-[storage]
-endpoint = "http://127.0.0.1:58333"
-region = "us-east-1"
-path-style = true
-access-key-env = "AWS_ACCESS_KEY_ID"
-secret-key-env = "AWS_SECRET_ACCESS_KEY"
-[engine]
-memory-limit-mb = 2048          # what needs more goes to disk
 ```
 
-`lakehouse generate` then writes the pipeline repository for it. `lakehouse doctor` opens the lake and the source.
-`[extensions.lakehouse.native] enabled = true` without `engine` takes bronze alone to `ekos-lake`; silver stays with Trino.
+A secret whose variable is not set is read from the file of that name in `EKOS_SECRETS_DIR`, where Kubernetes and the
+clouds' secret stores mount them. Azure Blob and GCS are not supported yet.
+
+## Another catalog for tables that are there
+
+```sh
+# new.toml is a lake.toml of the new catalog, with a `name` in its [catalog]
+ekos-lakehouse lakehouse catalog move --to new.toml                       # which tables would go; changes nothing
+ekos-lakehouse lakehouse catalog move --to new.toml --apply               # the same storage: names only
+ekos-lakehouse lakehouse catalog move --to new.toml --copy-files --apply  # another storage: the files too, to the same paths
+```
+
+No data is rewritten, and history stays. The project's `lake.toml` is then the new one, the old one beside it. Each table carries
+the name of its catalog (`ekos.catalog`), and `ekos-lake` refuses to write it through any other: two catalogs that write one
+table lose each other's rows. **Trino, Spark and ekos-cdc do not look at that name:** stop them first, and point them at the new
+catalog after. `--forget` takes the names out of the old one, so that nobody reads the tables as they were; the files stay. A
+table that cannot go stays with the old catalog, and the command can be run again. Moving back is the same command; the old
+catalog needs a `name` for it.
 
 ## A project that runs on Trino
 

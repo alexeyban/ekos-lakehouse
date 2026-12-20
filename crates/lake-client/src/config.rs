@@ -90,6 +90,8 @@ pub struct UserConfig {
 pub enum CatalogConfig {
     /// Any Iceberg REST catalog: Lakekeeper, Polaris.
     Rest {
+        /// This catalog's name, which a table that was moved to it carries (`lakehouse catalog move`).
+        name: Option<String>,
         uri: String,
         warehouse: String,
         /// OAuth2 client credentials; without them the catalog is asked with no sign-in.
@@ -99,8 +101,25 @@ pub enum CatalogConfig {
         #[serde(default)]
         headers: BTreeMap<String, String>,
     },
-    /// One SQLite file, for a single binary. `warehouse` is a directory or an `s3://` prefix.
-    Embedded { path: PathBuf, warehouse: String },
+    /// No service: a table of names in one SQLite file (`path`), or in a PostgreSQL database that several
+    /// machines reach (`url-env`). `warehouse` is a directory or an `s3://` prefix.
+    Embedded {
+        name: Option<String>,
+        path: Option<PathBuf>,
+        /// The environment variable that holds `postgres://user:password@host/database`.
+        url_env: Option<String>,
+        warehouse: String,
+    },
+}
+
+impl CatalogConfig {
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            CatalogConfig::Rest { name, .. } | CatalogConfig::Embedded { name, .. } => {
+                name.as_deref()
+            }
+        }
+    }
 }
 
 /// S3-compatible storage. Nothing is needed for a warehouse in a local directory.
@@ -133,11 +152,34 @@ impl Default for EngineConfig {
     }
 }
 
-/// A secret by the name of its variable. The name is in the error, the value never is.
+/// Where a platform mounts secrets as files, one for each variable (EKOS RFC 0232).
+const SECRETS_DIR: &str = "EKOS_SECRETS_DIR";
+
+/// A secret by the name of its variable: the environment's, or the file of that name in
+/// `EKOS_SECRETS_DIR`. The name is in the error, the value never is.
 pub fn secret(var: &str) -> Result<String> {
-    match std::env::var(var) {
-        Ok(v) if !v.is_empty() => Ok(v),
-        _ => bail!("the environment variable {var} is not set"),
+    if let Ok(v) = std::env::var(var)
+        && !v.is_empty()
+    {
+        return Ok(v);
+    }
+    if let Some(dir) = std::env::var_os(SECRETS_DIR)
+        && let Some(v) = from_dir(Path::new(&dir), var)?
+    {
+        return Ok(v);
+    }
+    bail!("the environment variable {var} is not set")
+}
+
+fn from_dir(dir: &Path, var: &str) -> Result<Option<String>> {
+    // A name, and not a way to another file.
+    if !var.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        return Ok(None);
+    }
+    match std::fs::read_to_string(dir.join(var)) {
+        Ok(v) => Ok(Some(v.trim_end_matches(['\n', '\r']).to_string())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("{SECRETS_DIR}/{var}")),
     }
 }
 
@@ -151,7 +193,7 @@ impl LakeConfig {
 
 impl StorageConfig {
     /// iceberg-rust's property names.
-    pub(crate) fn props(&self) -> Result<HashMap<String, String>> {
+    pub fn props(&self) -> Result<HashMap<String, String>> {
         let mut p = HashMap::new();
         let mut put = |k: &str, v: Option<String>| {
             if let Some(v) = v {
@@ -195,6 +237,17 @@ mod tests {
         )
         .unwrap();
         assert!(matches!(c.catalog, CatalogConfig::Embedded { .. }));
+    }
+
+    #[test]
+    fn a_secret_may_be_a_file() {
+        let d = std::env::temp_dir().join(format!("ekos-secrets-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("KEY"), "a b\n").unwrap();
+        assert_eq!(from_dir(&d, "KEY").unwrap().as_deref(), Some("a b"));
+        assert_eq!(from_dir(&d, "OTHER").unwrap(), None);
+        assert_eq!(from_dir(&d.join("x"), "../KEY").unwrap(), None);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

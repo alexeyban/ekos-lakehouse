@@ -467,6 +467,47 @@ impl EkosExtension for LakehouseExtension {
                         .arg(json_lines_arg("One JSON line for each model and test")),
                 )
                 .subcommand(
+                    clap::Command::new("catalog")
+                        .about("The Iceberg catalog of this project's tables (native engine)")
+                        .subcommand_required(true)
+                        .subcommand(
+                            clap::Command::new("move")
+                                .about(
+                                    "Give the tables to another catalog by name alone, no data rewritten: \
+                                        says which would go, and does it with --apply",
+                                )
+                                .arg(
+                                    clap::Arg::new("to")
+                                        .long("to")
+                                        .required(true)
+                                        .value_parser(clap::value_parser!(std::path::PathBuf))
+                                        .help("A lake.toml of the new catalog, with a `name` in [catalog]"),
+                                )
+                                .arg(
+                                    clap::Arg::new("copy-files")
+                                        .long("copy-files")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Copy the files too, to the new configuration's storage"),
+                                )
+                                .arg(
+                                    clap::Arg::new("forget")
+                                        .long("forget")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help(
+                                            "Then take the names out of the old catalog, so that nobody \
+                                                reads the tables as they were; the files stay",
+                                        ),
+                                )
+                                .arg(
+                                    clap::Arg::new("apply")
+                                        .long("apply")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Do it, and make the new lake.toml the project's"),
+                                )
+                                .arg(jobs_arg("Tables at the same time")),
+                        ),
+                )
+                .subcommand(
                     clap::Command::new("maintain")
                         .about(
                             "Compact this project's bronze and silver tables, expire old snapshots, \
@@ -1710,6 +1751,8 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse switch", Class::Admin, false),
             ("lakehouse build", Class::External, false),
             ("lakehouse maintain", Class::External, false),
+            // Changes whose the tables are, and the project's lake.toml.
+            ("lakehouse catalog move", Class::Admin, false),
             ("lakehouse status", Class::Read, false),
             ("lakehouse runs", Class::Read, false),
             // EKOS RFC 0287: an answer and a sign-off are a person's; the pack is written from
@@ -1936,6 +1979,10 @@ impl EkosExtension for LakehouseExtension {
             Some(("load", m)) => native_load(ctx, m, engines),
             Some(("build", m)) => native_build(ctx, m, engines),
             Some(("maintain", m)) => native_maintain(ctx, m, engines),
+            Some(("catalog", m)) => match m.subcommand() {
+                Some(("move", m)) => catalog_move(ctx, m, engines),
+                other => anyhow::bail!("unknown catalog command {other:?}"),
+            },
             Some(("deletes", m)) => deletes_cmd(ctx, m, engines),
             Some(("extraction", m)) => extraction_cmd(ctx, m, engines),
             Some(("docs", m)) => docs::cmd(ctx, m, engines),
@@ -3043,15 +3090,15 @@ fn mart_edit_cmd(
         };
         let eg = mart_edit::engine_gates(&spec2, &resolved2, c, mart_edit::catalog(p), &run_sql(c));
         // X8: the measures' totals over the mart as it is now, on the same engine.
+        let (_, before_c) = gold::edits::static_gates(&before_spec, p, &notes.instructions, &e);
         let before_totals = {
-            let (_, before_c) = gold::edits::static_gates(&before_spec, p, &notes.instructions, &e);
             let (_, before_resolved, _) = gold::resolve_with(&before_spec, p, &notes.instructions);
             before_c
-                .map(|bc| mart_edit::totals_sql(&before_resolved, &run_sql(&bc)))
+                .as_ref()
+                .map(|bc| mart_edit::totals_sql(&before_resolved, &run_sql(bc)))
                 .unwrap_or_default()
         };
         let engine = if duck { "DuckDB" } else { "Trino" };
-        let conn = settings.trino_connection()?;
         let reconcile = eg.reconcile.clone();
         let mut on_engine: Vec<String> = vec![eg.plans.clone()];
         on_engine.extend(eg.grain.clone());
@@ -3064,13 +3111,26 @@ fn mart_edit_cmd(
                 .clone()
                 .unwrap_or_else(|| "python3".into()),
             gold: settings.duckdb_gold(),
+            silver: None,
         });
+        // In a native project DuckDB reads silver from a file of views, of the tables either version reads.
+        let mut tables = c.tables.clone();
+        tables.extend(before_c.iter().flat_map(|b| b.tables.clone()));
+        let tables = gold::duckdb::silver_tables(p, &tables);
+        let on = settings.clone();
         let (answers, recon) = off_runtime(move || {
-            let r = ekos_lakehouse_trino::TrinoReader::new(conn.clone())?;
+            let r = on.bronze_reader()?;
+            let read = |sql: &str| -> anyhow::Result<Vec<Vec<String>>> {
+                Ok(r.query(&reconcile::in_dialect(sql, r.dialect())?)?)
+            };
+            let mut duckdb = duckdb;
+            if let Some(d) = duckdb.as_mut().filter(|_| on.native.silver) {
+                d.silver = Some(gold_duckdb::SilverFile::write(&on, &tables)?);
+            }
             let answers: Vec<gold_duckdb::FirstRow> = match &duckdb {
                 Some(d) => d.first_rows(&on_engine)?,
                 None => {
-                    let client = ekos_lakehouse_trino::Client::new(conn)?;
+                    let client = ekos_lakehouse_trino::Client::new(on.trino_connection()?)?;
                     let mut out = vec![
                         client
                             .execute(&on_engine[0])
@@ -3083,7 +3143,7 @@ fn mart_edit_cmd(
                             continue;
                         }
                         out.push(
-                            r.read(q)
+                            read(q)
                                 .map(|rows| {
                                     rows.into_iter()
                                         .next()
@@ -3101,7 +3161,7 @@ fn mart_edit_cmd(
             let mut recon = vec![];
             if answers[0].is_ok() {
                 for (measure, sql) in &reconcile {
-                    let row = r.read(sql)?.into_iter().next().unwrap_or_default();
+                    let row = read(sql)?.into_iter().next().unwrap_or_default();
                     recon.push((
                         measure.clone(),
                         row.first().cloned().unwrap_or_default(),
@@ -3304,16 +3364,17 @@ fn mart_step_rows(
 ) -> anyhow::Result<std::collections::BTreeMap<u32, serde_json::Value>> {
     let tag = ekos_lakehouse_bronze::plan::layer_tag(&plan.settings.namespace_prefix);
     let p = mart_rows::plan(ir, &plan.settings.target_catalog, tag, plan);
-    let conn = settings.trino_connection()?;
+    let on = settings.clone();
     let queries = p.queries.clone();
     let counts = off_runtime(move || {
-        let r = ekos_lakehouse_trino::TrinoReader::new(conn)?;
+        let r = on.bronze_reader()?;
         let mut out: std::collections::BTreeMap<
             u32,
             std::collections::BTreeMap<&'static str, i64>,
         > = Default::default();
         for q in &queries {
-            let row = r.read(&q.sql)?.into_iter().next().unwrap_or_default();
+            let sql = reconcile::in_dialect(&q.sql, r.dialect())?;
+            let row = r.query(&sql)?.into_iter().next().unwrap_or_default();
             let n: i64 = row
                 .first()
                 .and_then(|x| x.parse().ok())
@@ -4273,6 +4334,53 @@ fn native_build(
         )
     })?;
     anyhow::ensure!(passed, "silver has failures (run {run})");
+    Ok(())
+}
+
+/// `lakehouse catalog move` (EKOS RFC 0309 §3).
+fn catalog_move(
+    ctx: &CommandContext<'_>,
+    m: &clap::ArgMatches,
+    engines: &engines::Engines,
+) -> anyhow::Result<()> {
+    let settings = settings_in(ctx, engines)?;
+    native::require(&settings)?;
+    let repo = pipeline_dir(&settings, ctx);
+    let plan = plan_cmd::read_lock_for(&repo, &settings)?;
+    let to = m.get_one::<std::path::PathBuf>("to").expect("required");
+    let mv = native::Move {
+        to: ctx.invoked_from.join(to),
+        copy_files: m.get_flag("copy-files"),
+        forget: m.get_flag("forget"),
+        apply: m.get_flag("apply"),
+        jobs: jobs_of(m),
+    };
+    let mut n: std::collections::BTreeMap<String, usize> = Default::default();
+    let mut bytes = 0;
+    let kept = off_runtime(|| {
+        native::move_catalog(&settings, &plan, &repo, &mv, |v| {
+            let state = v["state"].as_str().unwrap_or("failed").to_string();
+            if let Some(e) = v["error"].as_str() {
+                println!("failed   {}  {e}", v["table"].as_str().unwrap_or_default());
+            }
+            bytes += v["copied_bytes"].as_u64().unwrap_or(0);
+            *n.entry(state).or_default() += 1;
+            Ok(())
+        })
+    });
+    for (state, n) in &n {
+        println!("{n:>6}  {}", state.replace('_', " "));
+    }
+    if bytes > 0 {
+        println!("{bytes} bytes copied");
+    }
+    match kept? {
+        Some(kept) => println!(
+            "the project's lake.toml is the new catalog's; the old one is {}",
+            kept.display()
+        ),
+        None => eprintln!("nothing is changed: --apply does this"),
+    }
     Ok(())
 }
 

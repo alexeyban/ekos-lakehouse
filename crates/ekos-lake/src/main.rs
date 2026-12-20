@@ -143,6 +143,33 @@ enum Command {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Where tables are: one JSON line for each, with its metadata file. A name that is not there has none.
+    Tables {
+        /// `namespace.table`, or a namespace's beginning: `silver_*`. May be given again. All when absent.
+        #[arg(long = "table")]
+        tables: Vec<String>,
+    },
+    /// Give the tables to another catalog, by name alone: no data is rewritten. Without `--apply` it says
+    /// which would go. Stop every writer first, Trino and ekos-cdc among them.
+    Move {
+        /// The configuration of the new catalog, with a `name` in its `[catalog]`.
+        #[arg(long)]
+        to: PathBuf,
+        /// `namespace.table`, or a namespace's beginning: `bronze_*`. May be given again. All when absent.
+        #[arg(long = "table")]
+        tables: Vec<String>,
+        /// Copy the files as well, to the same paths in the new configuration's storage.
+        #[arg(long)]
+        copy_files: bool,
+        /// Take the names out of the old catalog, when every table is in the new one. The files stay.
+        #[arg(long)]
+        forget: bool,
+        #[arg(long)]
+        apply: bool,
+        /// Tables at the same time.
+        #[arg(long, default_value_t = 4, value_parser = clap::value_parser!(u16).range(1..=64))]
+        jobs: u16,
+    },
     /// The tables, read-only, over the PostgreSQL wire protocol, as `[endpoint]` in `lake.toml` says:
     /// its users, their roles, and the schemas a role may read. Prints one JSON line when it listens.
     Serve,
@@ -335,6 +362,99 @@ async fn build_project(
     Ok(())
 }
 
+/// Whether `name` is asked for: by itself, or by a beginning.
+fn wanted(tables: &[String], name: &str) -> bool {
+    let of = |t: &String| match t.strip_suffix('*') {
+        Some(stem) => name.starts_with(stem),
+        None => name == t,
+    };
+    tables.is_empty() || tables.iter().any(of)
+}
+
+async fn list_tables(engine: &Engine, asked: &[String]) -> Result<()> {
+    let say = |name: &str, t: Option<iceberg::table::Table>| {
+        let at = t.as_ref().and_then(|t| t.metadata_location());
+        println!("{}", serde_json::json!({"table": name, "metadata": at}));
+    };
+    let plain = !asked.is_empty() && asked.iter().all(|t| !t.ends_with('*'));
+    if plain {
+        for name in asked {
+            let (ns, t) = name
+                .rsplit_once('.')
+                .context("a table is namespace.table")?;
+            let ns = iceberg::NamespaceIdent::from_strs(ns.split('.'))?;
+            let id = iceberg::TableIdent::new(ns, t.into());
+            say(name, engine.catalog.find(&id).await?);
+        }
+        return Ok(());
+    }
+    for ns in engine.catalog.namespaces().await? {
+        for t in engine.catalog.tables(&ns).await? {
+            let name = format!("{ns}.{t}");
+            if wanted(asked, &name) {
+                let ns = iceberg::NamespaceIdent::from_strs(ns.split('.'))?;
+                let id = iceberg::TableIdent::new(ns, t);
+                say(&name, engine.catalog.find(&id).await?);
+            }
+        }
+    }
+    Ok(())
+}
+
+struct MoveArgs {
+    tables: Vec<String>,
+    forget: bool,
+    apply: bool,
+    jobs: usize,
+}
+
+async fn move_all(m: ekos_lakehouse_engine::moves::Mover, a: MoveArgs) -> Result<()> {
+    use futures::StreamExt;
+    let plain = !a.tables.is_empty() && a.tables.iter().all(|t| !t.ends_with('*'));
+    let mut names = if plain {
+        a.tables.clone()
+    } else {
+        m.all().await?
+    };
+    names.retain(|n| wanted(&a.tables, n));
+    let (mut done, mut failed) = (vec![], 0);
+    let mut all = futures::stream::iter(names)
+        .map(|n| {
+            let m = &m;
+            async move {
+                let r = m.table(&n, a.apply).await;
+                (n, r)
+            }
+        })
+        .buffer_unordered(a.jobs);
+    while let Some((name, r)) = all.next().await {
+        let line = match r {
+            Ok(Some(x)) => {
+                let mut v = serde_json::to_value(&x)?;
+                v["table"] = name.as_str().into();
+                done.push(name);
+                v
+            }
+            Ok(None) => serde_json::json!({"table": name, "state": "absent"}),
+            Err(e) => {
+                failed += 1;
+                serde_json::json!({"table": name, "error": format!("{e:#}")})
+            }
+        };
+        println!("{line}");
+    }
+    drop(all);
+    if failed > 0 {
+        bail!("{failed} table(s) were not moved, and belong to the old catalog");
+    }
+    if a.apply && a.forget {
+        for name in &done {
+            m.forget(name).await?;
+        }
+    }
+    Ok(())
+}
+
 async fn maintain_all(
     engine: Arc<Engine>,
     config: &LakeConfig,
@@ -343,19 +463,12 @@ async fn maintain_all(
     jobs: usize,
 ) -> Result<()> {
     use ekos_lakehouse_engine::maintain::{Maintained, Storage, maintain};
-    let wanted = |name: &str| {
-        let of = |t: &String| match t.strip_suffix('*') {
-            Some(stem) => name.starts_with(stem),
-            None => name == t,
-        };
-        tables.is_empty() || tables.iter().any(of)
-    };
     let storage = Storage::new(config)?;
     let (free, mut runs) = (Arc::new(Semaphore::new(jobs)), JoinSet::new());
     for ns in engine.catalog.namespaces().await? {
         for t in engine.catalog.tables(&ns).await? {
             let name = format!("{ns}.{t}");
-            if !wanted(&name) {
+            if !wanted(tables, &name) {
                 continue;
             }
             let (engine, storage) = (engine.clone(), storage.clone());
@@ -540,9 +653,32 @@ async fn run() -> Result<()> {
         })
         .await;
     }
+    if let Command::Move {
+        to,
+        tables,
+        copy_files,
+        forget,
+        apply,
+        jobs,
+    } = cli.command
+    {
+        let to = LakeConfig::read(&to)?;
+        let m = ekos_lakehouse_engine::moves::Mover::open(&config, &to, copy_files).await?;
+        let a = MoveArgs {
+            tables,
+            forget,
+            apply,
+            jobs: jobs.into(),
+        };
+        return move_all(m, a).await;
+    }
     let engine = Engine::open(&config).await.context("open the lake")?;
     match cli.command {
-        Command::Serve | Command::Translate { .. } | Command::Parse { .. } => Ok(()),
+        Command::Tables { tables } => list_tables(&engine, &tables).await,
+        Command::Serve
+        | Command::Translate { .. }
+        | Command::Parse { .. }
+        | Command::Move { .. } => Ok(()),
         Command::Maintain {
             tables,
             expire_days,

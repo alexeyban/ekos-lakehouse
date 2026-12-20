@@ -1,5 +1,5 @@
-//! The catalog behind one trait (EKOS RFC 0309): an Iceberg REST catalog, or one SQLite file in the
-//! `iceberg_tables` layout that iceberg-rust and PyIceberg use.
+//! The catalog behind one trait (EKOS RFC 0309): an Iceberg REST catalog, or one SQL table, in SQLite
+//! or PostgreSQL, in the `iceberg_tables` layout that iceberg-rust and PyIceberg use.
 
 use crate::commit::Staged;
 use crate::config::{CatalogConfig, LakeConfig, secret};
@@ -44,6 +44,8 @@ pub trait LakeCatalog: Send + Sync + std::fmt::Debug {
     async fn tables(&self, namespace: &str) -> Result<Vec<String>>;
     /// Give an existing table, by its metadata file, a name in this catalog.
     async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()>;
+    /// Take a table's name out of the catalog. Its files stay.
+    async fn forget(&self, id: &TableIdent) -> Result<()>;
     async fn commit(&self, base: &Table, change: &Staged) -> Result<Outcome>;
 
     async fn load(&self, id: &TableIdent) -> Result<Table> {
@@ -53,13 +55,97 @@ pub trait LakeCatalog: Send + Sync + std::fmt::Debug {
     }
 }
 
+/// The property of a table that was moved: the name of the catalog it belongs to. Two catalogs that commit to
+/// one table lose each other's snapshots.
+pub const OWNER: &str = "ekos.catalog";
+
+/// The catalog of the configuration. A change of a table that belongs to another one is refused.
 pub async fn open(c: &LakeConfig) -> Result<Arc<dyn LakeCatalog>> {
+    Ok(Arc::new(Owned {
+        name: c.catalog.name().map(str::to_string),
+        inner: open_any(c).await?,
+    }))
+}
+
+/// Why a catalog of this name may not write the table.
+fn not_ours(t: &Table, name: Option<&str>) -> Option<String> {
+    let owner = t.metadata().properties().get(OWNER)?;
+    (name != Some(owner)).then(|| {
+        format!(
+            "{} was moved to the catalog `{owner}` and is not written through {}: use that catalog's lake.toml, \
+             where `[catalog]` has `name = \"{owner}\"`",
+            t.identifier(),
+            name.map_or("one without a name".into(), |n| format!("`{n}`"))
+        )
+    })
+}
+
+#[derive(Debug)]
+struct Owned {
+    inner: Arc<dyn LakeCatalog>,
+    name: Option<String>,
+}
+
+#[async_trait]
+impl LakeCatalog for Owned {
+    async fn find(&self, id: &TableIdent) -> Result<Option<Table>> {
+        self.inner.find(id).await
+    }
+    async fn create(
+        &self,
+        id: &TableIdent,
+        schema: Schema,
+        partition: Option<UnboundPartitionSpec>,
+    ) -> Result<Table> {
+        self.inner.create(id, schema, partition).await
+    }
+    async fn drop_table(&self, id: &TableIdent) -> Result<()> {
+        if let Some(t) = self.inner.find(id).await?
+            && let Some(why) = not_ours(&t, self.name.as_deref())
+        {
+            bail!(why);
+        }
+        self.inner.drop_table(id).await
+    }
+    async fn namespaces(&self) -> Result<Vec<String>> {
+        self.inner.namespaces().await
+    }
+    async fn tables(&self, namespace: &str) -> Result<Vec<String>> {
+        self.inner.tables(namespace).await
+    }
+    async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()> {
+        self.inner.register(id, metadata_location).await
+    }
+    async fn forget(&self, id: &TableIdent) -> Result<()> {
+        self.inner.forget(id).await
+    }
+    async fn commit(&self, base: &Table, change: &Staged) -> Result<Outcome> {
+        if let Some(why) = not_ours(base, self.name.as_deref()) {
+            bail!(why);
+        }
+        self.inner.commit(base, change).await
+    }
+}
+
+/// [`open`] without the question whose a table is: for moving it.
+pub(crate) async fn open_any(c: &LakeConfig) -> Result<Arc<dyn LakeCatalog>> {
     let props = c.storage.props()?;
     Ok(match &c.catalog {
-        CatalogConfig::Embedded { path, warehouse } => {
-            Arc::new(Embedded::open(path, warehouse, props)?)
+        CatalogConfig::Embedded {
+            path,
+            url_env,
+            warehouse,
+            name: _,
+        } => {
+            let db = match (path, url_env) {
+                (Some(p), None) => Db::sqlite(p)?,
+                (None, Some(v)) => Db::postgres(&secret(v)?, v)?,
+                _ => bail!("[catalog] an embedded catalog has a `path` or a `url-env`"),
+            };
+            Arc::new(Embedded::open(db, warehouse, props).await?)
         }
         CatalogConfig::Rest {
+            name: _,
             uri,
             warehouse,
             client_id_env,
@@ -170,6 +256,25 @@ impl Rest {
             .clone()
     }
 
+    fn table_url(&self, id: &TableIdent) -> String {
+        format!(
+            "{}/namespaces/{}/tables/{}",
+            self.base,
+            segment(&id.namespace().join("\u{1f}")),
+            segment(id.name())
+        )
+    }
+
+    fn signed(&self, mut r: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        for (k, v) in &self.cfg.headers {
+            r = r.header(k, v);
+        }
+        match self.session().1 {
+            Some(t) => r.bearer_auth(t),
+            None => r,
+        }
+    }
+
     async fn renew(&self) -> Result<()> {
         let fresh = (
             rest_client(&self.cfg).await?,
@@ -194,6 +299,22 @@ macro_rules! call {
             r => r,
         }
     }};
+}
+
+impl Rest {
+    /// Makes the namespace when it is missing.
+    async fn namespace(&self, ns: &NamespaceIdent) -> Result<()> {
+        if !call!(self, c => c.namespace_exists(ns))? {
+            let made = call!(self, c => c.create_namespace(ns, HashMap::new()));
+            // Another process may have made it meanwhile.
+            if let Err(e) = made
+                && !call!(self, c => c.namespace_exists(ns))?
+            {
+                return Err(e.into());
+            }
+        }
+        Ok(())
+    }
 }
 
 async fn sign_in(http: &reqwest::Client, c: &RestConfig) -> Result<Option<String>> {
@@ -262,15 +383,7 @@ impl LakeCatalog for Rest {
         partition: Option<UnboundPartitionSpec>,
     ) -> Result<Table> {
         let ns = id.namespace();
-        if !call!(self, c => c.namespace_exists(ns))? {
-            let made = call!(self, c => c.create_namespace(ns, HashMap::new()));
-            // Another process may have made it meanwhile.
-            if let Err(e) = made
-                && !call!(self, c => c.namespace_exists(ns))?
-            {
-                return Err(e.into());
-            }
-        }
+        self.namespace(ns).await?;
         call!(self, c => c.create_table(ns, creation(id, schema.clone(), partition.clone(), None)))
             .with_context(|| format!("create {id}"))
     }
@@ -291,29 +404,36 @@ impl LakeCatalog for Rest {
     }
 
     async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()> {
+        self.namespace(id.namespace()).await?;
         call!(self, c => c.register_table(id, metadata_location.into()))?;
         Ok(())
     }
 
+    async fn forget(&self, id: &TableIdent) -> Result<()> {
+        // Said outright: what a catalog does with the files otherwise is its own choice.
+        let url = format!("{}?purgeRequested=false", self.table_url(id));
+        for attempt in 0..2 {
+            let r = self.signed(self.http.delete(&url)).send().await?;
+            match r.status().as_u16() {
+                200..=299 => return Ok(()),
+                401 if attempt == 0 => self.renew().await?,
+                s => bail!(
+                    "the catalog keeps {id}: HTTP {s}: {}",
+                    r.text().await.unwrap_or_default()
+                ),
+            }
+        }
+        bail!("the catalog keeps {id}: not signed in")
+    }
+
     async fn commit(&self, base: &Table, change: &Staged) -> Result<Outcome> {
         let id = base.identifier();
-        let url = format!(
-            "{}/namespaces/{}/tables/{}",
-            self.base,
-            segment(&id.namespace().join("\u{1f}")),
-            segment(id.name())
-        );
+        let url = self.table_url(id);
         let body = serde_json::json!({
             "identifier": id, "requirements": change.requirements, "updates": change.updates
         });
         for attempt in 0..2 {
-            let mut r = self.http.post(&url).json(&body);
-            for (k, v) in &self.cfg.headers {
-                r = r.header(k, v);
-            }
-            if let Some(t) = self.session().1 {
-                r = r.bearer_auth(t);
-            }
+            let r = self.signed(self.http.post(&url).json(&body));
             let r = match r.send().await {
                 Ok(r) => r,
                 Err(e) => return Ok(Outcome::Unknown(e.to_string())),
@@ -365,12 +485,114 @@ fn creation(
 
 // ───────────────────────────── embedded ─────────────────────────────
 
-/// The catalog in one SQLite file: a row per table, and a commit is a compare-and-swap on the name of
-/// the table's metadata file.
+/// The catalog in one SQL table: a row per table, and a commit is a compare-and-swap on the name of the
+/// table's metadata file.
 pub struct Embedded {
-    db: Mutex<rusqlite::Connection>,
+    db: Db,
     io: FileIO,
     warehouse: String,
+}
+
+/// Where that SQL table is. Statements are the same for both; parameters are `?1`, `?2`, ….
+enum Db {
+    Sqlite(Mutex<rusqlite::Connection>),
+    /// Connected at the first use, and again when the server closed the connection.
+    Postgres {
+        config: Box<tokio_postgres::Config>,
+        client: tokio::sync::Mutex<Option<Arc<tokio_postgres::Client>>>,
+    },
+}
+
+const TABLE: &str = "CREATE TABLE IF NOT EXISTS iceberg_tables (
+    catalog_name VARCHAR(255) NOT NULL, table_namespace VARCHAR(255) NOT NULL,
+    table_name VARCHAR(255) NOT NULL, metadata_location VARCHAR(1000),
+    previous_metadata_location VARCHAR(1000), iceberg_type VARCHAR(5),
+    PRIMARY KEY (catalog_name, table_namespace, table_name))";
+
+impl Db {
+    fn sqlite(path: &Path) -> Result<Db> {
+        let db = rusqlite::Connection::open(path).with_context(|| format!("{}", path.display()))?;
+        db.busy_timeout(std::time::Duration::from_secs(10))?;
+        Ok(Db::Sqlite(Mutex::new(db)))
+    }
+
+    fn postgres(url: &str, var: &str) -> Result<Db> {
+        // The parser's own error may quote the URL, and the password in it.
+        let config = tokio_postgres::Config::from_str(url)
+            .map_err(|_| anyhow!("{var} is not postgres://user:password@host/database"))?;
+        Ok(Db::Postgres {
+            config: Box::new(config),
+            client: Default::default(),
+        })
+    }
+
+    async fn client(
+        config: &tokio_postgres::Config,
+        kept: &tokio::sync::Mutex<Option<Arc<tokio_postgres::Client>>>,
+    ) -> Result<Arc<tokio_postgres::Client>> {
+        let mut kept = kept.lock().await;
+        if let Some(c) = kept.as_ref().filter(|c| !c.is_closed()) {
+            return Ok(c.clone());
+        }
+        let (c, connection) = config
+            .connect(tokio_postgres::NoTls)
+            .await
+            .context("connect to the catalog's database")?;
+        tokio::spawn(async move {
+            if let Err(e) = connection.await {
+                tracing::warn!("the catalog's database: {e}");
+            }
+        });
+        let c = Arc::new(c);
+        *kept = Some(c.clone());
+        Ok(c)
+    }
+
+    /// Runs a statement; returns how many rows it changed.
+    async fn run(&self, sql: &str, args: &[&str]) -> Result<u64> {
+        match self {
+            Db::Sqlite(db) => {
+                let db = db.lock().unwrap_or_else(PoisonError::into_inner);
+                Ok(db.execute(sql, rusqlite::params_from_iter(args))? as u64)
+            }
+            Db::Postgres { config, client } => {
+                let args: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> =
+                    args.iter().map(|a| a as _).collect();
+                let c = Self::client(config, client).await?;
+                Ok(c.execute(&sql.replace('?', "$"), &args).await?)
+            }
+        }
+    }
+
+    /// A query's first column.
+    async fn texts(&self, sql: &str, args: &[&str]) -> Result<Vec<String>> {
+        match self {
+            Db::Sqlite(db) => {
+                let db = db.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut q = db.prepare(sql)?;
+                let rows = q.query_map(rusqlite::params_from_iter(args), |r| r.get(0))?;
+                Ok(rows.collect::<Result<_, _>>()?)
+            }
+            Db::Postgres { config, client } => {
+                let args: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> =
+                    args.iter().map(|a| a as _).collect();
+                let c = Self::client(config, client).await?;
+                let rows = c.query(&sql.replace('?', "$"), &args).await?;
+                Ok(rows
+                    .iter()
+                    .map(|r| r.try_get(0))
+                    .collect::<Result<_, _>>()?)
+            }
+        }
+    }
+
+    async fn prepare(&self) -> Result<()> {
+        if let Err(e) = self.run(TABLE, &[]).await {
+            // Two processes made it at the same moment, which PostgreSQL answers with an error to one.
+            self.run(TABLE, &[]).await.map_err(|_| e)?;
+        }
+        Ok(())
+    }
 }
 
 impl std::fmt::Debug for Embedded {
@@ -388,7 +610,16 @@ fn s3_factory() -> Arc<dyn StorageFactory> {
 }
 
 impl Embedded {
-    pub fn open(path: &Path, warehouse: &str, props: HashMap<String, String>) -> Result<Embedded> {
+    /// In one SQLite file.
+    pub async fn sqlite(
+        path: &Path,
+        warehouse: &str,
+        props: HashMap<String, String>,
+    ) -> Result<Embedded> {
+        Embedded::open(Db::sqlite(path)?, warehouse, props).await
+    }
+
+    async fn open(db: Db, warehouse: &str, props: HashMap<String, String>) -> Result<Embedded> {
         let warehouse = warehouse.trim_end_matches('/');
         let (warehouse, factory): (String, Arc<dyn StorageFactory>) =
             if warehouse.starts_with("s3://") {
@@ -404,31 +635,12 @@ impl Embedded {
                     Arc::new(LocalFsStorageFactory),
                 )
             };
-        let db = rusqlite::Connection::open(path).with_context(|| format!("{}", path.display()))?;
-        db.busy_timeout(std::time::Duration::from_secs(10))?;
-        db.execute_batch(
-            "CREATE TABLE IF NOT EXISTS iceberg_tables (
-               catalog_name VARCHAR(255) NOT NULL, table_namespace VARCHAR(255) NOT NULL,
-               table_name VARCHAR(255) NOT NULL, metadata_location VARCHAR(1000),
-               previous_metadata_location VARCHAR(1000), iceberg_type VARCHAR(5),
-               PRIMARY KEY (catalog_name, table_namespace, table_name))",
-        )?;
+        db.prepare().await?;
         Ok(Embedded {
-            db: Mutex::new(db),
+            db,
             io: FileIOBuilder::new(factory).with_props(props).build(),
             warehouse,
         })
-    }
-
-    fn db(&self) -> std::sync::MutexGuard<'_, rusqlite::Connection> {
-        self.db.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    fn strings(&self, sql: &str, args: &[&str]) -> Result<Vec<String>> {
-        let db = self.db();
-        let mut q = db.prepare(sql)?;
-        let rows = q.query_map(rusqlite::params_from_iter(args), |r| r.get(0))?;
-        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     async fn at(&self, id: &TableIdent, location: &str) -> Result<Table> {
@@ -445,11 +657,14 @@ impl Embedded {
 #[async_trait]
 impl LakeCatalog for Embedded {
     async fn find(&self, id: &TableIdent) -> Result<Option<Table>> {
-        let l = self.strings(
-            "SELECT metadata_location FROM iceberg_tables
+        let l = self
+            .db
+            .texts(
+                "SELECT metadata_location FROM iceberg_tables
              WHERE catalog_name = ?1 AND table_namespace = ?2 AND table_name = ?3",
-            &[NAME, &id.namespace().join("."), id.name()],
-        )?;
+                &[NAME, &id.namespace().join("."), id.name()],
+            )
+            .await?;
         match l.first() {
             Some(l) => Ok(Some(self.at(id, l).await?)),
             None => Ok(None),
@@ -482,34 +697,50 @@ impl LakeCatalog for Embedded {
     }
 
     async fn drop_table(&self, id: &TableIdent) -> Result<()> {
-        self.db().execute(
-            "DELETE FROM iceberg_tables
-             WHERE catalog_name = ?1 AND table_namespace = ?2 AND table_name = ?3",
-            (NAME, id.namespace().join("."), id.name()),
-        )?;
+        let name = [NAME, &id.namespace().join("."), id.name()];
+        self.db
+            .run(
+                "DELETE FROM iceberg_tables
+                 WHERE catalog_name = ?1 AND table_namespace = ?2 AND table_name = ?3",
+                &name,
+            )
+            .await?;
         Ok(())
     }
 
+    async fn forget(&self, id: &TableIdent) -> Result<()> {
+        self.drop_table(id).await
+    }
+
     async fn namespaces(&self) -> Result<Vec<String>> {
-        self.strings(
+        self.db.texts(
             "SELECT DISTINCT table_namespace FROM iceberg_tables WHERE catalog_name = ?1 ORDER BY 1",
             &[NAME],
         )
+        .await
     }
 
     async fn tables(&self, namespace: &str) -> Result<Vec<String>> {
-        self.strings(
-            "SELECT table_name FROM iceberg_tables
+        self.db
+            .texts(
+                "SELECT table_name FROM iceberg_tables
              WHERE catalog_name = ?1 AND table_namespace = ?2 ORDER BY 1",
-            &[NAME, namespace],
-        )
+                &[NAME, namespace],
+            )
+            .await
     }
 
     async fn register(&self, id: &TableIdent, metadata_location: &str) -> Result<()> {
-        let n = self.db().execute(
+        let n = self.db.run(
             "INSERT INTO iceberg_tables VALUES (?1, ?2, ?3, ?4, NULL, 'TABLE') ON CONFLICT DO NOTHING",
-            (NAME, id.namespace().join("."), id.name(), metadata_location),
-        )?;
+            &[
+                NAME,
+                &id.namespace().join("."),
+                id.name(),
+                metadata_location,
+            ],
+        )
+        .await?;
         if n == 0 {
             bail!("table {id} already exists");
         }
@@ -533,18 +764,21 @@ impl LakeCatalog for Embedded {
             .try_with_new_metadata(&new)?;
         new.write_to(&self.io, &at).await?;
         let id = base.identifier();
-        let n = self.db().execute(
-            "UPDATE iceberg_tables SET metadata_location = ?1, previous_metadata_location = ?2
+        let n = self
+            .db
+            .run(
+                "UPDATE iceberg_tables SET metadata_location = ?1, previous_metadata_location = ?2
              WHERE catalog_name = ?3 AND table_namespace = ?4 AND table_name = ?5
                AND metadata_location = ?2",
-            (
-                at.to_string(),
-                &old,
-                NAME,
-                id.namespace().join("."),
-                id.name(),
-            ),
-        )?;
+                &[
+                    &at.to_string(),
+                    &old,
+                    NAME,
+                    &id.namespace().join("."),
+                    id.name(),
+                ],
+            )
+            .await?;
         if n == 1 {
             return Ok(Outcome::Committed);
         }

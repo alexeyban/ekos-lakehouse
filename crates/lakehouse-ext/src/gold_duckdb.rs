@@ -275,6 +275,157 @@ impl DuckDbRunner {
     }
 }
 
+/// Silver for DuckDB in a native project (EKOS RFC 0309): a file whose views read the tables at their
+/// snapshots of now, so that no catalog is asked while the marts are built. It lives as long as this does.
+pub struct SilverFile {
+    _dir: tempfile::TempDir,
+    pub path: PathBuf,
+    /// What reading the views needs: the file, and the storage's endpoint and keys.
+    pub env: Vec<(&'static str, String)>,
+}
+
+/// `CREATE VIEW` reads the table's metadata, so a table that cannot be read stops here, named.
+const SILVER_SCRIPT: &str = r#"
+import json, os, sys
+import duckdb
+cfg = json.loads(sys.argv[1])
+def lit(v):
+    return "'" + str(v).replace("'", "''") + "'"
+def ident(v):
+    return '"' + v.replace('"', '""') + '"'
+con = duckdb.connect(cfg["file"], config={
+    "autoinstall_known_extensions": "false",
+    "autoload_known_extensions": "false",
+    "extension_directory": os.path.expanduser(cfg["extension_directory"]),
+})
+for ext in ("httpfs", "iceberg"):
+    try:
+        con.execute("LOAD " + ext)
+    except Exception as e:
+        raise SystemExit("DuckDB's " + ext + " extension is not installed (" + str(e).splitlines()[0] + "): INSTALL " + ext + " once")
+e = lambda name: os.environ.get("EKOS_LH_SILVER_S3_" + name, "")
+if e("ENDPOINT") or e("KEY_ID"):
+    con.execute("CREATE SECRET ekos_lh_s3 (TYPE s3, KEY_ID " + lit(e("KEY_ID")) + ", SECRET " + lit(e("SECRET")) +
+                ", ENDPOINT " + lit(e("ENDPOINT")) + ", URL_STYLE " + lit(e("URL_STYLE")) +
+                ", USE_SSL " + e("USE_SSL") + ", REGION " + lit(e("REGION")) + ")")
+for name, at in json.load(sys.stdin):
+    schema, table = name.split(".", 1)
+    con.execute("CREATE SCHEMA IF NOT EXISTS " + ident(schema))
+    try:
+        con.execute("CREATE VIEW " + ident(schema) + "." + ident(table) + " AS SELECT * FROM iceberg_scan(" + lit(at) + ")")
+    except Exception as e:
+        raise SystemExit(name + ": " + str(e).strip().splitlines()[0])
+con.close()
+"#;
+
+impl SilverFile {
+    /// `tables` by their names in the lake.
+    pub fn write(
+        settings: &crate::settings::Settings,
+        tables: &[String],
+    ) -> anyhow::Result<SilverFile> {
+        use ekos_lakehouse_gold::duckdb::{SILVER_FILE_ENV, SILVER_S3_ENV};
+        use ekos_lakehouse_lake_client::config::{LakeConfig, secret};
+        let s3 = LakeConfig::read(&settings.native.config())?.storage;
+        let key = |v: &Option<String>| v.as_deref().map(secret).transpose();
+        let (endpoint, tls) = match &s3.endpoint {
+            Some(e) => ekos_lakehouse_gold::duckdb::s3_endpoint_of(e),
+            None => (String::new(), true),
+        };
+        let style = if s3.path_style { "path" } else { "vhost" };
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("silver.duckdb");
+        let values = [
+            key(&s3.access_key_env)?.unwrap_or_default(),
+            key(&s3.secret_key_env)?.unwrap_or_default(),
+            endpoint,
+            s3.region.clone().unwrap_or_else(|| "us-east-1".into()),
+            tls.to_string(),
+            style.into(),
+        ];
+        let mut env: Vec<(&'static str, String)> = SILVER_S3_ENV.into_iter().zip(values).collect();
+        env.push((SILVER_FILE_ENV, path.display().to_string()));
+
+        let at = crate::native::metadata(settings, tables)?;
+        let python = settings.gold.python.as_deref().unwrap_or("python3");
+        let extensions = std::env::var("EKOS_LH_DUCKDB_EXTENSIONS")
+            .unwrap_or_else(|_| "~/.duckdb/extensions".into());
+        let cfg = serde_json::json!({"file": path, "extension_directory": extensions});
+        let script = [SILVER_SCRIPT.to_string(), cfg.to_string()];
+        run_python(python, &script, &serde_json::to_string(&at)?, &env)
+            .map_err(|e| anyhow::anyhow!("silver for DuckDB: {e}"))?;
+        Ok(SilverFile {
+            _dir: dir,
+            path,
+            env,
+        })
+    }
+}
+
+/// Runs a script of ours with its argument, `input` on standard input; returns its standard output.
+fn run_python(
+    python: &str,
+    script: &[String],
+    input: &str,
+    env: &[(&'static str, String)],
+) -> anyhow::Result<Vec<u8>> {
+    use std::io::Write;
+    let mut child = std::process::Command::new(python)
+        .args(["-I", "-c"])
+        .args(script)
+        .envs(env.iter().map(|(k, v)| (k, v)))
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| anyhow::anyhow!("starting {python} for DuckDB: {e}"))?;
+    let mut to = child.stdin.take().expect("piped");
+    // A script that stopped early says why on standard error, below.
+    let _ = to.write_all(input.as_bytes());
+    drop(to);
+    let out = child.wait_with_output()?;
+    anyhow::ensure!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(out.stdout)
+}
+
+/// The silver tables that the queries of the dbt-duckdb project read, by their names in the lake.
+pub fn silver_used(repo: &Path, plan: &ekos_lakehouse_bronze::Plan) -> anyhow::Result<Vec<String>> {
+    let mut text = String::new();
+    let mut dirs = vec![
+        repo.join(PROJECT_DIR).join("models"),
+        repo.join(PROJECT_DIR).join("tests"),
+    ];
+    while let Some(d) = dirs.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten() {
+            let p = e?.path();
+            if p.is_dir() {
+                dirs.push(p);
+            } else if p.extension().is_some_and(|x| x == "sql") {
+                text.push_str(&std::fs::read_to_string(&p)?);
+            }
+        }
+    }
+    // However the call is spaced and quoted.
+    let text: String = text
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| if c == '"' { '\'' } else { c })
+        .collect();
+    let used = plan.tables.iter().filter(|t| {
+        let (schema, name) = (
+            ekos_lakehouse_silver::silver_schema(t),
+            ekos_lakehouse_silver::model_name(t),
+        );
+        text.contains(&format!("source('{schema}','{name}')"))
+    });
+    let names: Vec<String> = used.map(crate::native::silver_name).collect();
+    Ok(names)
+}
+
 /// EKOS RFC 0260 §2.3: queries against silver in DuckDB, the engine gold marts are built on — an
 /// in-memory database with the Iceberg catalog attached read-only, as the generated `profiles.yml`
 /// attaches it: the same endpoints (overridable by the same variables) and credentials read from
@@ -282,6 +433,8 @@ impl DuckDbRunner {
 pub struct IcebergDuckDb {
     pub python: String,
     pub gold: ekos_lakehouse_gold::duckdb::DuckDbGold,
+    /// In a native project, in place of the catalog.
+    pub silver: Option<SilverFile>,
 }
 
 const ICEBERG_SCRIPT: &str = r#"
@@ -305,16 +458,25 @@ for ext in ("httpfs", "iceberg"):
         con.execute("LOAD " + ext)
     except Exception as e:
         raise SystemExit("DuckDB's " + ext + " extension is not installed (" + str(e).splitlines()[0] + "): INSTALL " + ext + " once")
-con.execute("CREATE SECRET ekos_lh_s3 (TYPE s3, KEY_ID " + lit(env(cfg["s3_key_id_env"])) +
-            ", SECRET " + lit(env(cfg["s3_secret_env"])) + ", ENDPOINT " + lit(cfg["s3_endpoint"]) +
-            ", URL_STYLE 'path', USE_SSL " + ("true" if cfg["s3_use_ssl"] else "false") +
-            ", REGION " + lit(cfg["s3_region"]) + ")")
-con.execute("CREATE SECRET ekos_lh_iceberg (TYPE iceberg, CLIENT_ID " + lit(env(cfg["client_id_env"])) +
-            ", CLIENT_SECRET " + lit(env(cfg["client_secret_env"])) +
-            ", OAUTH2_SERVER_URI " + lit(cfg["catalog_url"] + "/v1/oauth/tokens") +
-            ", OAUTH2_SCOPE 'PRINCIPAL_ROLE:ALL')")
-con.execute("ATTACH " + lit(cfg["warehouse"]) + " AS lh (TYPE iceberg, ENDPOINT " + lit(cfg["catalog_url"]) +
-            ", SECRET ekos_lh_iceberg, ACCESS_DELEGATION_MODE 'none', READ_ONLY)")
+silver = os.environ.get("EKOS_LH_SILVER_FILE")
+if silver:
+    e = lambda name: os.environ.get("EKOS_LH_SILVER_S3_" + name, "")
+    if e("ENDPOINT") or e("KEY_ID"):
+        con.execute("CREATE SECRET ekos_lh_s3 (TYPE s3, KEY_ID " + lit(e("KEY_ID")) + ", SECRET " + lit(e("SECRET")) +
+                    ", ENDPOINT " + lit(e("ENDPOINT")) + ", URL_STYLE " + lit(e("URL_STYLE")) +
+                    ", USE_SSL " + e("USE_SSL") + ", REGION " + lit(e("REGION")) + ")")
+    con.execute("ATTACH " + lit(silver) + " AS lh (READ_ONLY)")
+else:
+    con.execute("CREATE SECRET ekos_lh_s3 (TYPE s3, KEY_ID " + lit(env(cfg["s3_key_id_env"])) +
+                ", SECRET " + lit(env(cfg["s3_secret_env"])) + ", ENDPOINT " + lit(cfg["s3_endpoint"]) +
+                ", URL_STYLE 'path', USE_SSL " + ("true" if cfg["s3_use_ssl"] else "false") +
+                ", REGION " + lit(cfg["s3_region"]) + ")")
+    con.execute("CREATE SECRET ekos_lh_iceberg (TYPE iceberg, CLIENT_ID " + lit(env(cfg["client_id_env"])) +
+                ", CLIENT_SECRET " + lit(env(cfg["client_secret_env"])) +
+                ", OAUTH2_SERVER_URI " + lit(cfg["catalog_url"] + "/v1/oauth/tokens") +
+                ", OAUTH2_SCOPE 'PRINCIPAL_ROLE:ALL')")
+    con.execute("ATTACH " + lit(cfg["warehouse"]) + " AS lh (TYPE iceberg, ENDPOINT " + lit(cfg["catalog_url"]) +
+                ", SECRET ekos_lh_iceberg, ACCESS_DELEGATION_MODE 'none', READ_ONLY)")
 out = []
 for q in json.load(sys.stdin):
     try:
@@ -351,29 +513,11 @@ impl IcebergDuckDb {
 
     /// Each query's first row, or its error; an error attaching the catalog fails the whole call.
     pub fn first_rows(&self, queries: &[String]) -> anyhow::Result<Vec<FirstRow>> {
-        use std::io::Write;
-        let mut child = std::process::Command::new(&self.python)
-            .arg("-I")
-            .arg("-c")
-            .arg(ICEBERG_SCRIPT)
-            .arg(self.config().to_string())
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .map_err(|e| anyhow::anyhow!("starting {} for DuckDB: {e}", self.python))?;
-        child
-            .stdin
-            .take()
-            .expect("piped")
-            .write_all(serde_json::to_string(queries)?.as_bytes())?;
-        let out = child.wait_with_output()?;
-        anyhow::ensure!(
-            out.status.success(),
-            "DuckDB with the Iceberg catalog attached: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
-        let rows: Vec<serde_json::Value> = serde_json::from_slice(&out.stdout)?;
+        let env = self.silver.as_ref().map_or(&[][..], |s| &s.env);
+        let script = [ICEBERG_SCRIPT.to_string(), self.config().to_string()];
+        let out = run_python(&self.python, &script, &serde_json::to_string(queries)?, env)
+            .map_err(|e| anyhow::anyhow!("DuckDB with silver attached: {e}"))?;
+        let rows: Vec<serde_json::Value> = serde_json::from_slice(&out)?;
         Ok(rows
             .into_iter()
             .map(|r| match r.get("ok") {
@@ -402,7 +546,15 @@ impl Steps for LiveSteps {
     fn build(&mut self, next: &Path) -> anyhow::Result<Build> {
         let project = self.repo.join(PROJECT_DIR);
         let next = std::path::absolute(next)?;
+        let silver = if self.settings.native.silver {
+            let tables = silver_used(&self.repo, &self.plan)?;
+            Some(SilverFile::write(&self.settings, &tables)?)
+        } else {
+            None
+        };
+        let env = silver.iter().flat_map(|s| &s.env);
         let out = std::process::Command::new(&self.dbt)
+            .envs(env.map(|(k, v)| (k, v)))
             .arg("build")
             .arg("--project-dir")
             .arg(&project)

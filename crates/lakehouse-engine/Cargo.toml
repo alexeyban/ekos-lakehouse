@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+ekos-lakehouse-lake-client.workspace = true
 anyhow.workspace = true
 async-trait.workspace = true
 base64 = "0.22"
@@ -26,6 +27,7 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tokio.workspace = true
+tokio-postgres = "0.7"
 toml.workspace = true
 tracing = "0.1"
 uuid = { workspace = true, features = ["v4"] }

@@ -5,6 +5,7 @@
 //! (`ekos-lake session`): a [`Request`] is answered by one [`Response`].
 
 pub mod canon;
+pub mod config;
 pub mod key;
 
 use ekos_migrate_validate::{Dialect, EngineReader, ReadError};
