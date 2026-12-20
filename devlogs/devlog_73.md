@@ -14,7 +14,7 @@ files. `ekos-lake` knows `abfss://` and `gs://`.
 | The chart on k3s: sandbox, generated project, job by Dagster's server, SQL over TLS, a new pod on the old volume | green; a wrong password and bronze are refused |
 | Static programs in a bare Alpine: Pagila loaded and built | 16 of 16, 17 of 17, as fast as the ordinary build |
 | `gs://` on an emulator: load, build, maintain, 2 marts | green |
-| `abfss://` | compiled, not run: no emulator speaks the protocol |
+| `abfss://` on a real account, made for the test and deleted: load, history, 2 marts, a delete, compaction, a planted orphan, a SAS token | 16 of 16 green, that orphan and no other |
 | The stack at rest | 725 MiB, 516 of them Dagster |
 
 ## Decisions
@@ -39,6 +39,6 @@ files. `ekos-lake` knows `abfss://` and `gs://`.
 
 ## Open
 
-- A run against a real Azure storage account, then the chart with a workload identity there.
+- Azure by a managed or a workload identity, and the chart there.
 - Nothing is published: no image on ghcr.io, no release with `ekos-lake` in it.
 - arm64.

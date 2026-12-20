@@ -77,8 +77,8 @@ gcs-credentials-env = "GCS_KEY" # a variable with the service account's JSON key
 ```
 
 Without these it is the machine's own identity, as for S3: a managed or a workload identity. The marts then read silver from
-Parquet files that `ekos-lake` writes for the run, because DuckDB as we ship it does not sign in there. **Azure is built and not
-yet tried against a real account; Google's was run on an emulator.**
+Parquet files that `ekos-lake` writes for the run, because DuckDB as we ship it does not sign in there. Azure was run
+against a real account by key and by SAS token, not yet by an identity; Google's on an emulator.
 
 ## Install, image, Kubernetes
 
