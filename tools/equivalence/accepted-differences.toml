@@ -1,0 +1,35 @@
+# What differs between the two builds by nature: when, and by which run, a row was loaded. Copy it next to an
+# estate and keep only what applies: an entry that matches nothing fails the run. `reviewer` is the person who
+# agreed; no program fills it in.
+
+[[difference]]
+kind = "values"
+table = "*"
+column = "_ekos_loaded_at"
+reason = "when this build loaded the row: the two builds ran one after the other"
+
+[[difference]]
+kind = "values"
+table = "*"
+column = "_ekos_run_id"
+reason = "the id of the Dagster run that loaded the row"
+
+[[difference]]
+kind = "values"
+table = "silver_*"
+column = "_ekos_bronze_loaded_at"
+reason = "silver's copy of when bronze loaded the row"
+
+# A PostgreSQL source loaded in batches: its log position when the row was read.
+# [[difference]]
+# kind = "values"
+# table = "bronze_*"
+# column = "_ekos_source_lsn"
+# reason = "the position of the source's log when the row was read: checkpoints move it with no change of data"
+
+# The history of a table with no column that says when a row changed (`strategy: check`).
+# [[difference]]
+# kind = "values"
+# table = "silver_shop.customer_history"
+# column = "dbt_valid_from"           # and dbt_updated_at, dbt_scd_id; dbt_valid_to once a version closed
+# reason = "the source table has no column that says when a row changed: a version starts when the run saw it"
