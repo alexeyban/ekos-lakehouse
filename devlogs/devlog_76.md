@@ -22,6 +22,16 @@ switched, moved to Lakekeeper and RustFS, Trino stopped, then streamed, reconcil
 | Marts | 6 of 6 measures equal to silver; the new invoice in them |
 | `ekos-lake serve` | a role reading silver; bronze not found for it |
 
+## The demo, extended
+
+At the owner's request, five steps were added, captured after the first recording from the same project with its tables
+unchanged: the stack piece by piece (Lakekeeper's console: the invoice table, its snapshots, the properties `ekos-cdc.progress`
+and `ekos.catalog`; the files in RustFS), Dagster (both runs, 18:51 against 1:32; the job graph; lineage from bronze to the
+marts; one asset's history across both engines; one Trino step's log, 5.4 s to start a process and 3.3 s of work, against
+one native step for all 440 tables), Superset through `ekos-lake serve` (a chart on silver, 12 rows in 0.10 s), a detailed
+comparison, and EKOS's part: the project's code compiled into its ledger (71,399 objects), the plan's evidence, and a mart
+number traced back to the PHP line that writes it, through the native run's reconciliation. The video is 18:45.
+
 ## Decisions
 
 - **The demo's source is a copy**: the Dolibarr database in its own MySQL with its own Dolibarr, so that the Phase 3
@@ -37,6 +47,9 @@ switched, moved to Lakekeeper and RustFS, Trino stopped, then streamed, reconcil
 - `run.sh` runs what it is given: a caption written as a command started a second endpoint.
 - `pgrep -f trino-server` counts the shell that asks; `pgrep -x` by the process name does not.
 - The endpoint started in 2 s with 9,776 tables in the catalog: every test estate of the machine.
+- Dagster keeps the run history in `DAGSTER_HOME`, the project's: after the switch the native Dagster shows the Trino-era
+  runs too, and an asset's history goes on across the engines, because the asset keys are the same.
+- Lakekeeper's image serves a console at `/ui`; it warns that sign-in is off, which is true of the sandbox.
 - Dagster keeps a schedule's state in `DAGSTER_HOME`: stopped once, it stayed stopped for the other profile's Dagster
   on the same project.
 
