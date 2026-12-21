@@ -168,23 +168,7 @@ pub fn lake_toml(s: &Settings) -> String {
 
 /// Columns ekos-cdc's readers leave out, so that the table could not be loaded.
 fn unread(plan: &Plan) -> Vec<String> {
-    const TYPES: &[(&str, &[&str])] = &[
-        (
-            "mysql",
-            &[
-                "geometry",
-                "point",
-                "linestring",
-                "polygon",
-                "multipoint",
-                "multilinestring",
-                "multipolygon",
-                "geomcollection",
-                "geometrycollection",
-            ],
-        ),
-        ("oracle", &["rowid", "urowid", "xmltype"]),
-    ];
+    const TYPES: &[(&str, &[&str])] = &[("oracle", &["rowid", "urowid", "xmltype"])];
     let engine = plan.settings.source_engine.as_str();
     let Some((_, types)) = TYPES.iter().find(|(e, _)| *e == engine) else {
         return vec![];
@@ -579,7 +563,7 @@ impl Switch<'_> {
         }
         if !ekos_lakehouse_bronze::cdc::tables(self.plan).is_empty() {
             r.notes.push(
-                "`lakehouse cdc run` still makes its tables ready through Trino: keep Trino for it"
+                "start `lakehouse cdc run` again after it: a running ekos-cdc keeps the configuration it has"
                     .into(),
             );
         }
@@ -933,6 +917,12 @@ mod tests {
         assert!(unread(&p).is_empty());
         p.settings.source_engine = ekos_lakehouse_bronze::SourceEngine::MYSQL;
         p.tables[0].columns[1].pg_type = "POINT".into();
-        assert_eq!(unread(&p), ["public.a.note (POINT)"]);
+        assert!(
+            unread(&p).is_empty(),
+            "MySQL's spatial types are read as bytes"
+        );
+        p.settings.source_engine = ekos_lakehouse_bronze::SourceEngine::ORACLE;
+        p.tables[0].columns[1].pg_type = "ROWID".into();
+        assert_eq!(unread(&p), ["public.a.note (ROWID)"]);
     }
 }

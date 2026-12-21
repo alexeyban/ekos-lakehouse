@@ -178,6 +178,27 @@ async fn a_full_load_replaces_the_rows_and_marks_them() {
     assert_eq!((r.rows, l.rows("id, note").await.len()), (0, 0));
 }
 
+/// PostgreSQL's `character(n)` lands as `::text` gives it, without trailing spaces, as the trino profile lands
+/// it (iDempiere's `ad_role.userlevel` is 'S  '). Another engine's CHAR keeps its padding.
+#[tokio::test]
+async fn postgres_char_loses_its_trailing_spaces_and_other_chars_keep_them() {
+    for (pg_type, want) in [
+        ("character(3)", "S"),
+        ("CHAR(3)", "S  "),
+        ("varchar", "S  "),
+    ] {
+        let l = lake().await;
+        let mut t = plan(full(), &[("ID", "bigint"), ("NOTE", "varchar")]);
+        t.columns[1].pg_type = pg_type.into();
+        l.load(orders(&[(1, "S  "), (2, " CO")]), &t, "r1")
+            .await
+            .0
+            .unwrap();
+        let got = l.rows("id, '[' || note || ']'").await;
+        assert_eq!(got, [format!("1|[{want}]"), "2|[ CO]".into()], "{pg_type}");
+    }
+}
+
 /// A reload takes every row of the source, in one snapshot: no reader sees the table empty, and a row
 /// the source no longer has goes.
 #[tokio::test]

@@ -715,20 +715,32 @@ fn yaml(v: &Value) -> String {
 /// YAML 1.1's merge and value keys and refuses the file. A list value in iDempiere's code holds
 /// both (RFC 0227): quote them wherever they stand alone as a scalar.
 fn quote_yaml11(text: &str) -> String {
+    // `<<` and `=` are merge and value keys; yes/no/on/off are YAML 1.1 booleans that
+    // serde_yaml (1.2) leaves bare. iDempiere has a code `ON`, which PyYAML would read as
+    // true. True/false are left alone: serde_yaml quotes them in a string, and a bare one is
+    // a boolean.
+    const BARE: [&str; 14] = [
+        "<<", "=", "yes", "Yes", "YES", "no", "No", "NO", "on", "On", "ON", "off", "Off", "OFF",
+    ];
     let mut out = String::with_capacity(text.len());
     for line in text.lines() {
-        // `<<` and `=` are merge and value keys; yes/no/on/off are YAML 1.1 booleans that
-        // serde_yaml (1.2) leaves bare. iDempiere has a code `ON`, which PyYAML would read as
-        // true. True/false are left alone: serde_yaml quotes them in a string, and a bare one is
-        // a boolean.
-        let bare = [
-            "<<", "=", "yes", "Yes", "YES", "no", "No", "NO", "on", "On", "ON", "off", "Off", "OFF",
-        ]
-        .iter()
-        .find(|v| line.trim_start() == format!("- {v}") || line.ends_with(&format!(": {v}")));
-        match bare {
+        let body = line.trim_start();
+        let indent = &line[..line.len() - body.len()];
+        // As a key too: a code is the key of its label (EKOS RFC 0298 R2).
+        let key = BARE.iter().find(|v| {
+            body.strip_prefix(**v)
+                .is_some_and(|rest| rest == ":" || rest.starts_with(": "))
+        });
+        let line = match key {
+            Some(v) => format!("{indent}'{v}'{}", &body[v.len()..]),
+            None => line.to_string(),
+        };
+        let value = BARE
+            .iter()
+            .find(|v| line.trim_start() == format!("- {v}") || line.ends_with(&format!(": {v}")));
+        match value {
             Some(v) => out.push_str(&format!("{}'{v}'", &line[..line.len() - v.len()])),
-            None => out.push_str(line),
+            None => out.push_str(&line),
         }
         out.push('\n');
     }
@@ -1589,6 +1601,19 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("- OB\n"), "{text}");
+        // As keys: a list's labels are keyed by its codes (iDempiere's `ad_find.operation`).
+        let v: Value =
+            serde_yaml::from_str("labels: {'<<': '<<', '=': '=', 'ON': 'On', '<=': '<='}").unwrap();
+        let text = yaml(&v);
+        for l in [
+            "  '<<': '<<'\n",
+            "  '=': '='\n",
+            "  'ON': 'On'\n",
+            "  <=: <=\n",
+        ] {
+            assert!(text.contains(l), "{l:?} in {text}");
+        }
+        assert_eq!(serde_yaml::from_str::<Value>(&text).unwrap(), v);
     }
 
     #[test]

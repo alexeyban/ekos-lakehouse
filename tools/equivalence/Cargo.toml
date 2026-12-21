@@ -1,0 +1,23 @@
+[package]
+name = "ekos-lakehouse-equivalence"
+description = "The same tables built by the trino and the native profile, compared (EKOS RFC 0308, P4.21)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "equivalence"
+path = "src/main.rs"
+
+[dependencies]
+ekos-lakehouse-lake-client.workspace = true
+ekos-lakehouse-trino.workspace = true
+ekos-migrate-validate.workspace = true
+anyhow.workspace = true
+clap = { workspace = true, features = ["derive"] }
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true

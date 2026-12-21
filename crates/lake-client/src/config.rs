@@ -263,6 +263,63 @@ impl StorageConfig {
     }
 }
 
+/// The beginning of ekos-cdc's keys for its Iceberg catalog.
+pub const CDC_SINK: &str = "ekos.sink.iceberg.catalog.";
+
+impl LakeConfig {
+    /// This lake as the sink of ekos-cdc (EKOS RFC 0303): lines of its configuration. Secrets stay names of
+    /// variables.
+    pub fn cdc_sink(&self) -> Result<Vec<String>> {
+        let CatalogConfig::Rest {
+            uri,
+            warehouse,
+            client_id_env,
+            client_secret_env,
+            scope,
+            headers,
+            ..
+        } = &self.catalog
+        else {
+            bail!(
+                "ekos-cdc writes through an Iceberg REST catalog, and `[catalog] kind` is `embedded`"
+            );
+        };
+        let s = &self.storage;
+        if s.azure_account.is_some()
+            || s.gcs_credentials_env.is_some()
+            || s.gcs_emulator.is_some()
+            || warehouse.contains("://") && !warehouse.starts_with("s3")
+        {
+            bail!("ekos-cdc writes to S3 storage only");
+        }
+        let var = |v: &String| format!("${{env:{v}}}");
+        let mut out = vec![("uri", uri.clone()), ("warehouse", warehouse.clone())];
+        match (client_id_env, client_secret_env) {
+            (Some(i), Some(k)) => {
+                out.push(("credential", format!("{}:{}", var(i), var(k))));
+                out.push(("rest.auth.type", "oauth2".into()));
+            }
+            (None, None) => {}
+            _ => bail!("`client-id-env` and `client-secret-env` go together"),
+        }
+        let mut put = |k, v: Option<String>| out.extend(v.map(|v| (k, v)));
+        put("scope", scope.clone());
+        put("s3.endpoint", s.endpoint.clone());
+        put("s3.region", s.region.clone());
+        put("s3.access-key-id", s.access_key_env.as_ref().map(var));
+        put("s3.secret-access-key", s.secret_key_env.as_ref().map(var));
+        put("s3.path-style-access", s.path_style.then(|| "true".into()));
+        let headers = headers
+            .iter()
+            .map(|(k, v)| format!("{CDC_SINK}header.{k}={v}"));
+        Ok(out
+            .iter()
+            .map(|(k, v)| format!("{CDC_SINK}{k}={v}"))
+            .chain(headers)
+            .collect())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -308,6 +365,51 @@ mod tests {
                 .unwrap_err()
                 .to_string()
                 .contains("EKOS_LAKE_TEST_UNSET")
+        );
+    }
+
+    #[test]
+    fn the_cdc_sink_is_this_lake_and_names_its_secrets() {
+        let rest = "[catalog]\nkind = \"rest\"\nuri = \"http://x/catalog\"\nwarehouse = \"w\"\n";
+        let keys = "[storage]\nendpoint = \"http://s\"\npath-style = true\naccess-key-env = \"A\"\n\
+                    secret-key-env = \"B\"\n";
+        let c: LakeConfig = toml::from_str(&format!("{rest}{keys}")).unwrap();
+        let k = |s: &str| format!("{CDC_SINK}{s}");
+        assert_eq!(
+            c.cdc_sink().unwrap(),
+            [
+                k("uri=http://x/catalog"),
+                k("warehouse=w"),
+                k("s3.endpoint=http://s"),
+                k("s3.access-key-id=${env:A}"),
+                k("s3.secret-access-key=${env:B}"),
+                k("s3.path-style-access=true"),
+            ]
+        );
+        let polaris = "client-id-env = \"I\"\nclient-secret-env = \"K\"\nscope = \"S\"\n[catalog.headers]\nR = \"P\"\n";
+        let c: LakeConfig = toml::from_str(&format!("{rest}{polaris}")).unwrap();
+        let lines = c.cdc_sink().unwrap();
+        for l in [
+            "credential=${env:I}:${env:K}",
+            "rest.auth.type=oauth2",
+            "scope=S",
+            "header.R=P",
+        ] {
+            assert!(lines.contains(&k(l)), "{l} in {lines:?}");
+        }
+        let embedded = "[catalog]\nkind = \"embedded\"\npath = \"c\"\nwarehouse = \"w\"\n";
+        assert!(
+            toml::from_str::<LakeConfig>(embedded)
+                .unwrap()
+                .cdc_sink()
+                .is_err()
+        );
+        let azure = format!("{rest}[storage]\nazure-account = \"a\"\n");
+        assert!(
+            toml::from_str::<LakeConfig>(&azure)
+                .unwrap()
+                .cdc_sink()
+                .is_err()
         );
     }
 }

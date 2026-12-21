@@ -98,6 +98,19 @@ pub fn runtime_properties(base: &str, dir: &Path, source: &str) -> String {
     )
 }
 
+/// ekos-cdc's configuration with the project's lake as its sink. The generated one names the catalog of the
+/// plan's settings; a native project's tables are where `lake.toml` says.
+fn sink_of(settings: &Settings, base: &str) -> Result<String> {
+    use ekos_lakehouse_lake_client::config::{CDC_SINK, LakeConfig};
+    if !settings.native.enabled {
+        return Ok(base.to_string());
+    }
+    let lake = LakeConfig::read(&settings.native.config())?.cdc_sink()?;
+    let own = base.lines().filter(|l| !l.starts_with(CDC_SINK));
+    let lines: Vec<&str> = own.chain(lake.iter().map(String::as_str)).collect();
+    Ok(lines.join("\n") + "\n")
+}
+
 /// Run `ekos-cdc preflight --json` for `tables`. Never fails: a missing binary or an
 /// unreadable answer is a preflight that did not pass, with the reason.
 pub fn preflight(
@@ -118,11 +131,11 @@ pub fn preflight(
         return fail(format!("{}: {e}", dir.display()));
     }
     let path = dir.join("preflight.properties");
-    let text = runtime_properties(
-        &render(target, namespace_prefix, tables),
-        dir,
-        &target.source,
-    );
+    let base = match sink_of(settings, &render(target, namespace_prefix, tables)) {
+        Ok(b) => b,
+        Err(e) => return fail(format!("{e:#}")),
+    };
+    let text = runtime_properties(&base, dir, &target.source);
     if let Err(e) = std::fs::write(&path, text) {
         return fail(format!("{}: {e}", path.display()));
     }
@@ -330,6 +343,7 @@ pub fn run(
         .expect("properties imply a target");
     std::fs::create_dir_all(dir)?;
     let config = dir.join(format!("{}.properties", target.source));
+    let base = sink_of(settings, &base)?;
     std::fs::write(&config, runtime_properties(&base, dir, &target.source))?;
     let progress = dir.join(format!("{}.progress.jsonl", target.source));
     let mut pos = std::fs::metadata(&progress).map(|m| m.len()).unwrap_or(0);
@@ -534,8 +548,12 @@ pub fn quiesce(dir: &Path, source: &str, target: u128, timeout: Duration) -> Res
 
 /// Create every CDC table's namespace and table and bring its columns to the plan's, as the
 /// orchestrator does before a batch load (RFC 0192): ekos-cdc's sink appends to these tables.
-pub fn prepare_bronze(settings: &Settings, plan: &Plan) -> Result<usize> {
+pub fn prepare_bronze(settings: &Settings, repo: &Path, plan: &Plan) -> Result<usize> {
     use ekos_lakehouse_bronze::render;
+    if settings.native.enabled {
+        let tables = ekos_lakehouse_bronze::cdc::tables(plan);
+        return crate::native::prepare_streamed(settings, repo, &tables);
+    }
     let client = ekos_lakehouse_trino::Client::new(settings.trino_connection()?)?;
     let reader = ekos_lakehouse_trino::TrinoReader::new(settings.trino_connection()?)?;
     let s = &plan.settings;
@@ -603,32 +621,48 @@ pub fn prepare_bronze(settings: &Settings, plan: &Plan) -> Result<usize> {
 }
 
 /// `lakehouse cdc status`: each CDC table's committed position in bronze (the table property
-/// `ekos-cdc.progress`, read through Trino) and ekos-cdc's stored offset.
+/// `ekos-cdc.progress`) and ekos-cdc's stored offset.
 pub fn status(settings: &Settings, plan: &Plan, dir: &Path) -> Result<Value> {
-    let reader = ekos_lakehouse_trino::TrinoReader::new(settings.trino_connection()?)?;
     let s = &plan.settings;
-    let mut tables = vec![];
-    for t in plan
+    let streamed: Vec<_> = plan
         .tables
         .iter()
         .filter(|t| matches!(t.decision.mode, LoadMode::Cdc))
-    {
-        let props = format!(
-            "\"{}\".\"{}\".\"{}$properties\"",
-            s.target_catalog,
-            t.namespace.to_lowercase(),
-            ekos_lakehouse_bronze::iceberg_name(&t.table).to_lowercase()
-        );
-        let progress = reader
-            .read(&format!(
-                "SELECT value FROM {props} WHERE key = 'ekos-cdc.progress'"
-            ))
-            .ok()
-            .and_then(|r| r.into_iter().next())
-            .and_then(|r| r.into_iter().next())
-            .and_then(|v| serde_json::from_str::<Value>(&v).ok());
-        tables.push(json!({"table": format!("{}.{}", t.schema, t.table), "progress": progress}));
-    }
+        .collect();
+    let tables: Vec<Value> = if settings.native.enabled {
+        let names: Vec<String> = streamed
+            .iter()
+            .map(|t| crate::native::lake_name(t))
+            .collect();
+        let at = crate::native::cdc_progress(settings, &names)?;
+        streamed
+            .iter()
+            .zip(&names)
+            .map(|(t, n)| json!({"table": format!("{}.{}", t.schema, t.table), "progress": at.get(n)}))
+            .collect()
+    } else {
+        let reader = ekos_lakehouse_trino::TrinoReader::new(settings.trino_connection()?)?;
+        let progress = |t: &ekos_lakehouse_bronze::TablePlan| -> Option<Value> {
+            let sql = format!(
+                "SELECT value FROM \"{}\".\"{}\".\"{}$properties\" WHERE key = 'ekos-cdc.progress'",
+                s.target_catalog,
+                t.namespace.to_lowercase(),
+                ekos_lakehouse_bronze::iceberg_name(&t.table).to_lowercase()
+            );
+            let v = reader
+                .read(&sql)
+                .ok()?
+                .into_iter()
+                .next()?
+                .into_iter()
+                .next()?;
+            serde_json::from_str(&v).ok()
+        };
+        streamed
+            .iter()
+            .map(|t| json!({"table": format!("{}.{}", t.schema, t.table), "progress": progress(t)}))
+            .collect()
+    };
     let source = s.cdc.as_ref().map(|c| c.source.clone()).unwrap_or_default();
     Ok(json!({
         "source": source,
@@ -756,9 +790,9 @@ pub fn dispatch(
         Some(("run", _)) => {
             let repo = crate::pipeline_dir(settings, ctx);
             let plan = crate::plan_cmd::read_lock_for(&repo, settings)?;
-            let n = crate::off_runtime(|| prepare_bronze(settings, &plan))?;
+            let n = crate::off_runtime(|| prepare_bronze(settings, &repo, &plan))?;
             eprintln!(
-                "lakehouse cdc: {} bronze tables, {n} created or brought to the plan",
+                "lakehouse cdc: {} bronze tables, {n} looked at, and made or brought to the plan if need be",
                 ekos_lakehouse_bronze::cdc::tables(&plan).len()
             );
             let mut record = |obj: &KirObject| -> Result<()> {

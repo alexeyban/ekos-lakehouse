@@ -50,6 +50,9 @@ struct Batches {
     schema: Schema,
     fields: Option<Arc<Fields>>,
     marks: Marks,
+    /// Columns whose trailing spaces go, by name, and then by place in the rows.
+    unpad: Vec<String>,
+    unpad_at: Vec<usize>,
 }
 
 impl RowSink for Batches {
@@ -59,13 +62,29 @@ impl RowSink for Batches {
             .iter()
             .fold(Connect::strct(), |s, c| s.field(&c.name, c.schema.clone()));
         self.fields = Some(Arc::new(Fields::of(&row.to_json(None))?));
+        self.unpad_at = t
+            .columns
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| self.unpad.iter().any(|u| u.eq_ignore_ascii_case(&c.name)))
+            .map(|(i, _)| i)
+            .collect();
         Ok(())
     }
 
     fn rows(&mut self, rows: Vec<Row>) -> Result<()> {
         let fields = self.fields.clone().context("rows before their table")?;
+        let unpad = |mut values: Row| {
+            for &i in &self.unpad_at {
+                if let Some(serde_json::Value::String(v)) = values.get_mut(i) {
+                    v.truncate(v.trim_end_matches(' ').len());
+                }
+            }
+            values
+        };
         let cells: Vec<Cells> = rows
             .into_iter()
+            .map(unpad)
             .map(|values| Cells {
                 fields: fields.clone(),
                 values,
@@ -85,12 +104,13 @@ impl RowSink for Batches {
 }
 
 /// The table's rows in `schema`'s types, read while they are written. The stream fails when the read
-/// does, so nothing is committed.
+/// does, so nothing is committed. The columns in `unpad` lose their trailing spaces.
 pub(crate) fn stream(
     source: Arc<dyn TableSource>,
     req: ReadRequest,
     schema: &Schema,
     marks: Marks,
+    unpad: Vec<String>,
 ) -> Result<SendableRecordBatchStream> {
     let arrow = Arc::new(iceberg::arrow::schema_to_arrow_schema(schema)?);
     let (to, from) = channel(4);
@@ -99,6 +119,8 @@ pub(crate) fn stream(
         schema: schema.clone(),
         fields: None,
         marks,
+        unpad,
+        unpad_at: vec![],
     };
     let name = format!("{}.{}", req.schema, req.table);
     // Not a runtime's blocking task: a reader may start a runtime of its own.

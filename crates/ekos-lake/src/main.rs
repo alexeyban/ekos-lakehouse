@@ -387,7 +387,14 @@ fn wanted(tables: &[String], name: &str) -> bool {
 async fn list_tables(engine: &Engine, asked: &[String]) -> Result<()> {
     let say = |name: &str, t: Option<iceberg::table::Table>| {
         let at = t.as_ref().and_then(|t| t.metadata_location());
-        println!("{}", serde_json::json!({"table": name, "metadata": at}));
+        // How far ekos-cdc has come in the table, when it writes it.
+        let cdc = t
+            .as_ref()
+            .and_then(|t| t.metadata().properties().get("ekos-cdc.progress"));
+        println!(
+            "{}",
+            serde_json::json!({"table": name, "metadata": at, "cdc": cdc})
+        );
     };
     let plain = !asked.is_empty() && asked.iter().all(|t| !t.ends_with('*'));
     if plain {

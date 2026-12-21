@@ -64,6 +64,17 @@ pub fn target(t: &TablePlan) -> Result<TableIdent> {
     ])?)
 }
 
+/// PostgreSQL's `character(n)` columns. Their trailing spaces mean nothing there, and every cast to text drops
+/// them, Trino's too: the trino profile lands them so, and reconciliation compares so. The other engines keep
+/// the padding, and their readers return it.
+fn unpadded(t: &TablePlan) -> Vec<String> {
+    t.columns
+        .iter()
+        .filter(|m| m.pg_type.starts_with("character(") || m.pg_type == "bpchar")
+        .map(|m| m.column.clone())
+        .collect()
+}
+
 /// Bronze's columns: the plan's, then EKOS's own.
 fn columns(t: &TablePlan) -> Result<Vec<(String, Type)>> {
     let mut out = vec![];
@@ -136,7 +147,7 @@ pub async fn load(
         LoadMode::Full => {
             let want = schema::of(&cols)?;
             let marks = Marks::new("load", now_micros(), run);
-            let rows = source::stream(source, req, &want, marks)?;
+            let rows = source::stream(source, req, &want, marks, unpadded(t))?;
             replace_as(catalog, &table, Some(&want), rows).await?
         }
         LoadMode::Incremental { watermark, .. } => {
@@ -157,7 +168,8 @@ pub async fn load(
             let at = now_micros().max(held.loaded_at.map_or(0, |l| l + 1));
             let have = table.metadata().current_schema().as_ref().clone();
             let want = only(&have, &cols)?;
-            let rows = source::stream(source, req, &want, Marks::new("upsert", at, run))?;
+            let marks = Marks::new("upsert", at, run);
+            let rows = source::stream(source, req, &want, marks, unpadded(t))?;
             let rows = padded(&have, rows)?;
             if whole {
                 out.mode = "whole";

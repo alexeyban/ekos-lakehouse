@@ -30,6 +30,7 @@ members = [
     "crates/lakehouse-engine",
     "crates/ekos-lake",
     "tools/corpus-eval",
+    "tools/equivalence",
 ]
 
 [workspace.package]
@@ -88,9 +89,9 @@ ekos-lakehouse-engine      = { path = "crates/lakehouse-engine" }
 
 # ── ekos-cdc's source readers (EKOS RFC 0308 §6), pinned by revision: they move when their live
 # conformance run against Debezium is green. ──
-cdc-arrow = { git = "https://github.com/alexeyban/ekos-cdc", rev = "eb7008bc268e4c5ac2bcab12a9cfcad580067378" }
-cdc-core  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "eb7008bc268e4c5ac2bcab12a9cfcad580067378" }
-cdc-read  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "eb7008bc268e4c5ac2bcab12a9cfcad580067378" }
+cdc-arrow = { git = "https://github.com/alexeyban/ekos-cdc", rev = "93039e5e4c288aab3261c0193d5361411a97ffa0" }
+cdc-core  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "93039e5e4c288aab3261c0193d5361411a97ffa0" }
+cdc-read  = { git = "https://github.com/alexeyban/ekos-cdc", rev = "93039e5e4c288aab3261c0193d5361411a97ffa0" }
 
 # ── The native engine (EKOS RFC 0308 §3): one set, moved together when iceberg-datafusion moves. ──
 iceberg                 = "=0.11.0"

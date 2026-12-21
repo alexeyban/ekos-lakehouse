@@ -160,9 +160,23 @@ EKOS_LH_PROJECT=$PWD EKOS_LAKEHOUSE_BIN=$(which ekos-lakehouse) EKOS_LAKE_BIN=$(
 
 Give the container the variables that `ekos.toml` and `lake.toml` name. For an Oracle source, also Instant Client.
 
+## The same tables as the trino profile
+
+`tools/equivalence` builds nothing: given a project built twice from one source and one plan, once by each profile, it
+compares every table, the marts too, and plants a change that it has to find ([its README](../tools/equivalence/README.md)).
+What it found on Pagila, LedgerSMB, iDempiere on PostgreSQL and on Oracle, and Dolibarr with ekos-cdc is in
+`devlogs/devlog_74.md`.
+
+## ekos-cdc
+
+`lakehouse cdc run` makes the streamed tables with `ekos-lake` and gives ekos-cdc the catalog and storage of `lake.toml`.
+After `lakehouse switch`, start it again: ekos-cdc keeps the configuration it started with, and its offsets stay where they
+were, in the project's state.
+
 ## What it does not do yet
 
 - Translated Pentaho and Talend packages: keep such a project on Trino. One with partitions (`dagster/etl.py`) is refused.
-- `lakehouse cdc run` makes its tables ready through Trino: keep `trino-url` and Trino for it.
+- `lakehouse cdc run` gives ekos-cdc the catalog and storage of `lake.toml`: an Iceberg REST catalog on S3. Not an embedded
+  catalog, nor Azure's or Google's storage.
 - A source engine of a private build needs `read_catalog` in its provider.
-- Source columns without a reader: MySQL's spatial types; Oracle's `ROWID`, `UROWID` and `XMLTYPE`. Their table fails and is named.
+- Source columns without a reader: Oracle's `ROWID`, `UROWID` and `XMLTYPE`. Their table fails and is named.

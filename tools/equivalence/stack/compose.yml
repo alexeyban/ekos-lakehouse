@@ -1,0 +1,11 @@
+# Both stacks in one Compose project, so that Trino also reads what the native profile wrote:
+#
+#   docker compose -p ekos-equivalence -f deploy/docker-compose.lakehouse.yml \
+#     -f deploy/docker-compose.native.yml -f tools/equivalence/stack/compose.yml up -d
+services:
+  lh-trino:
+    volumes: !override
+      - ../tools/equivalence/stack/catalog:/etc/trino/catalog:ro
+    depends_on:
+      ln-warehouse:
+        condition: service_completed_successfully

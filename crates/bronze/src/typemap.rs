@@ -258,12 +258,14 @@ fn map_trino(mut m: Mapping, trino: &str) -> Mapping {
             Some(CompareRule::Text),
         ),
         t if t.starts_with("char(") => {
-            // Iceberg has no char. The padding is part of the value (RFC 0155): keep it.
+            // Iceberg has no char. PostgreSQL's padding means nothing: every cast to text drops it, Trino's
+            // too, and reconciliation compares `::text`. ekos-lake drops it as well.
             m.expr = format!("CAST({id} AS varchar)");
             exact(
                 m,
                 "varchar",
                 "char-padded",
+                // The text is in every lock, which must not change for a project that did not.
                 "char(n) landed as varchar with its padding",
                 Some(CompareRule::Text),
             )

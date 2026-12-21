@@ -197,6 +197,54 @@ pub fn metadata(s: &Settings, tables: &[String]) -> Result<Vec<(String, String)>
     Ok(out)
 }
 
+/// How far ekos-cdc has come in each table, as it wrote there. A table it has not written has none.
+pub fn cdc_progress(s: &Settings, tables: &[String]) -> Result<BTreeMap<String, Value>> {
+    let mut out = BTreeMap::new();
+    if tables.is_empty() {
+        return Ok(out);
+    }
+    let mut args = vec!["tables".to_string()];
+    args.extend(tables.iter().map(|t| format!("--table={t}")));
+    let (ok, said) = Lake::start(s, &args, None)?.lines(|v| {
+        if let (Some(t), Some(p)) = (v["table"].as_str(), v["cdc"].as_str()) {
+            out.insert(t.to_string(), serde_json::from_str(p)?);
+        }
+        Ok(())
+    })?;
+    ensure!(ok, "ekos-lake does not say what is in the tables: {said}");
+    Ok(out)
+}
+
+/// The tables ekos-cdc appends to, made and with the plan's columns: for these `ekos-lake load` does no more.
+pub fn prepare_streamed(s: &Settings, repo: &Path, tables: &[String]) -> Result<usize> {
+    require(s)?;
+    if tables.is_empty() {
+        return Ok(0);
+    }
+    let _turn = turn(repo, false)?;
+    let dir = tempfile::tempdir()?;
+    let source = dir.path().join("source.properties");
+    std::fs::write(&source, source_properties(s, false)?)?;
+    let lock = repo.join("lakehouse.lock.json");
+    let mut args: Vec<String> = ["load", "--run-id", "cdc", "--jobs", "4", "--plan"]
+        .map(String::from)
+        .to_vec();
+    args.extend([lock.display().to_string(), "--source".into()]);
+    args.push(source.display().to_string());
+    args.extend(tables.iter().map(|t| format!("--table={t}")));
+    let (mut n, mut failed) = (0, vec![]);
+    let (ok, said) = Lake::start(s, &args, Some(&password(s)?))?.lines(|v| {
+        match v["error"].as_str() {
+            Some(e) => failed.push(format!("{}: {e}", loaded_name(&v))),
+            None => n += 1,
+        }
+        Ok(())
+    })?;
+    ensure!(failed.is_empty(), "{}", failed.join("\n"));
+    ensure!(ok, "the streamed tables were not made ready: {said}");
+    Ok(n)
+}
+
 /// Held by every step of one pipeline repository; maintenance holds it alone, since a table compacted
 /// while it is replaced fails one of the two.
 pub(crate) fn turn(repo: &Path, alone: bool) -> Result<std::fs::File> {
