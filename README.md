@@ -1,17 +1,24 @@
 # EKOS Lakehouse
 
-Generated, maintained medallion pipelines from a PostgreSQL or Oracle database into Apache Iceberg tables.
-Trino is the engine, Polaris the REST catalog and any S3 store the storage (SeaweedFS in the
-sandbox); transforms are dbt-trino and
-the orchestrator is Dagster.
+Generated, maintained medallion pipelines from a PostgreSQL, Oracle, SQL Server, MySQL or MariaDB database into
+Apache Iceberg tables, on either of two engines:
+
+| | `trino` profile (the default) | `native` profile (new in 0.2.0) |
+|---|---|---|
+| Engine | Trino 483 | **`ekos-lake`**: Apache DataFusion + iceberg-rust, one Rust program |
+| Iceberg catalog | Apache Polaris | **Lakekeeper**, or an embedded catalog (SQLite / the project's PostgreSQL), or any REST catalog |
+| Storage | any S3 store (SeaweedFS in the sandbox) | **RustFS**, S3, Azure Data Lake Storage, Google Cloud Storage, a local directory |
+| Silver | dbt-trino | `ekos-lake`'s runner for the dbt EKOS generates (the same project files) |
+| SQL for people | Trino | `ekos-lake serve`: the PostgreSQL wire protocol and Arrow Flight SQL, with roles |
+| Change capture | [ekos-cdc](https://github.com/alexeyban/ekos-cdc) | ekos-cdc |
+| Marts, orchestration | DuckDB, Dagster | DuckDB, Dagster |
 
 EKOS Lakehouse is an extension of [EKOS](https://github.com/alexeyban/EKOS), the compiler for
 enterprise knowledge. EKOS reads the source, compiles it into evidence-backed knowledge, and
-from that knowledge this extension generates pipeline code into a Git repository you own. It
-never moves data itself: Trino moves rows, Dagster schedules runs, and people approve what is
-lossy, breaking or business-facing.
+from that knowledge this extension generates pipeline code into a Git repository you own. The engine (Trino or `ekos-lake`) moves
+rows, Dagster schedules runs, and people approve what is lossy, breaking or business-facing.
 
-**Status: all six milestones of RFC 0190's v1 plan are built (M0–M5).** The design is
+**Status: release 0.2.0 (2026-12-21); all six milestones of RFC 0190's v1 plan are built (M0–M5), and Phase 4 of the Data Platform program adds the native profile.** The design is
 [RFC 0190](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0190-lakehouse.md), bronze is
 [RFC 0192](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0192-lakehouse-bronze.md).
 A PostgreSQL source lands in Iceberg bronze tables on a schedule, every table is reconciled
@@ -38,10 +45,55 @@ preflight passes, the plan proposes the `cdc` load mode, ekos-cdc writes every c
 log into the same bronze tables, and reconciliation waits for it to catch up
 ([RFC 0303](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0303-cdc-into-bronze.md);
 [docs/cdc.md](docs/cdc.md)).
-A project can also run without Trino and dbt-trino: `ekos-lake`, one program, loads and builds the same tables
-([docs/native-engine.md](docs/native-engine.md); Trino stays the default). It builds the same tables, checked on five
-reference estates, in a fraction of the time and memory; [docs/migrating-to-native.md](docs/migrating-to-native.md) moves a
-project over.
+
+## The native engine, without a JVM
+
+![The native lakehouse: source, ekos-cdc, Iceberg on Lakekeeper and RustFS, ekos-lake, consumers, with EKOS underneath](docs/images/native/native-lakehouse-stack.png)
+
+`ekos-lake` loads bronze, builds silver and history, maintains the tables (compaction, snapshot expiry, orphan files)
+and serves them, from the same approved plan as the Trino profile. The control plane (`ekos-lakehouse`) decides and
+checks; `ekos-lake` only moves rows, and the two talk over JSON lines, so the control plane links neither DataFusion nor
+iceberg-rust. The generated SQL keeps Trino's meaning: a whitelist rewrite refuses any construct it has no rule for, and
+the engine's functions give Trino's values, types and errors, held to answers recorded from Trino (199 expressions,
+1,445 pairs of numeric types). Design: EKOS RFCs
+[0308](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0308-native-engine.md) (engine),
+[0309](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0309-native-catalog-and-storage.md) (catalog and storage),
+[0310](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0310-native-model-runner.md) (silver runner),
+[0311](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0311-sql-endpoint.md) (SQL endpoint). Guide:
+[docs/native-engine.md](docs/native-engine.md).
+
+**The same tables.** Both profiles built one frozen source and `tools/equivalence` compared definitions, V1–V3 on each
+engine and crossed, and every column row by row, with a planted change that must be found: Pagila (33 tables),
+LedgerSMB (335), iDempiere on PostgreSQL (1,801, full and incremental) and on Oracle (1,807), Dolibarr on MySQL through
+ekos-cdc (883) were equal, apart from two accepted differences listed with their reason.
+
+**Measured on one host** (AMD Ryzen 5 5600H, 62 GB; `tools/measure`, devlog 75):
+
+![Trino profile against native profile: memory, cold start, builds, maintenance, TPC-H, disk](docs/images/native/native-lakehouse-measured.png)
+
+Most of the difference is not engine against engine: the Trino profile runs one Dagster step, a Python process, per
+table, and the native one five steps per run.
+
+![Dagster: 444 steps per run against 5](docs/images/native/native-lakehouse-steps.png)
+
+Engine against engine it is mixed: TPC-H SF1 sums to 12.6 s against 15.3 s with the same rows from all 22 queries, but
+Trino wins 6 of them and is up to 2.4 times faster at a join, a distinct count and grouping over 5,000,000 rows. Native
+data is larger on disk after maintenance (28.6 against 18.1 MB on iDempiere).
+
+**Moving a project.** `lakehouse switch native` is a dry run on a clone; `--apply` is one commit, and `switch trino
+--apply` goes back. `ekos-lake catalog move --copy-files --apply` re-registers the tables in another catalog and copies
+their files without rewriting a row (880 Dolibarr tables in 22 s). ekos-cdc keeps its offsets.
+[docs/migrating-to-native.md](docs/migrating-to-native.md) has every step.
+
+**Not on the native profile yet:** Pentaho and Talend packages (constructs such as `UNNEST` and arrays are not
+supported), Oracle `ROWID`, `UROWID` and `XMLTYPE`, and managed identities on Azure and Google. The container image
+(`deploy/image`) and the Helm chart are built, the image is not on a registry yet.
+
+**Where EKOS fits.** EKOS compiles the application's code and live catalog into an evidence-backed ledger; the plan
+comes from it, and every run, reconciliation and test on either engine goes back into it as a fact. So `lakehouse
+trace` follows a number on a chart through the mart, silver, bronze and the source column to the code that writes it.
+
+![EKOS around the lakehouse](docs/images/native/native-lakehouse-ekos.png)
 
 ## Install
 
@@ -53,7 +105,8 @@ curl -fsSL https://raw.githubusercontent.com/alexeyban/ekos-lakehouse/main/insta
 
 One command installs the program, starts the stack, creates a sample project, runs its pipeline
 once and opens the web console on its **Lakehouse** tab. For your own database add
-`-s -- --source host:5432/db --source-user reader` (password in `EKOS_LH_SOURCE_PASSWORD`).
+`-s -- --source host:5432/db --source-user reader` (password in `EKOS_LH_SOURCE_PASSWORD`); for the native
+profile, `-s -- --engine native`.
 **[docs/install.md](docs/install.md)** says what it changes and how to remove it;
 **[docs/console.md](docs/console.md)** describes the tab.
 
@@ -72,6 +125,7 @@ From source (any platform Rust and Docker run on; a release package is Linux x86
 git clone https://github.com/alexeyban/EKOS ../EKOS
 cargo build
 ./target/debug/ekos-lakehouse --help
+./target/debug/ekos-lake --help        # the native engine
 ```
 
 Oracle sources need `cargo build --features oracle`: the driver compiles with a C compiler and loads
@@ -553,6 +607,12 @@ EKOS_LH_PROJECT=$PWD EKOS_LAKEHOUSE_BIN=$(which ekos-lakehouse) \
 # Dagster at http://127.0.0.1:53000 — the bronze job runs on its schedule
 ```
 
+Or the whole native stack, a sample project and Dagster in one command (about 750 MB of memory at rest):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alexeyban/ekos-lakehouse/main/install.sh | sh -s -- --engine native
+```
+
 ## Roadmap
 
 | Milestone | Delivers |
@@ -563,6 +623,7 @@ EKOS_LH_PROJECT=$PWD EKOS_LAKEHOUSE_BIN=$(which ekos-lakehouse) \
 | M3 | schema changes: classified, safe ones applied, the rest as pull requests with their impact |
 | M4 | gold: marts from written descriptions, every term resolved or asked back, anti-invention at 100% |
 | M5 | monitoring, alerts, OpenTelemetry, MCP read tools, self-serve docs |
+| Phase 4 (0.2.0) | the native profile: `ekos-lake` on DataFusion and iceberg-rust, Lakekeeper and RustFS, silver runner, PostgreSQL endpoint, switch and catalog move, equivalence on five estates, measured |
 
 ## Licence
 
