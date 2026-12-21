@@ -39,7 +39,9 @@ log into the same bronze tables, and reconciliation waits for it to catch up
 ([RFC 0303](https://github.com/alexeyban/EKOS/blob/main/ekos/docs/rfcs/0303-cdc-into-bronze.md);
 [docs/cdc.md](docs/cdc.md)).
 A project can also run without Trino and dbt-trino: `ekos-lake`, one program, loads and builds the same tables
-([docs/native-engine.md](docs/native-engine.md); new, and Trino stays the default).
+([docs/native-engine.md](docs/native-engine.md); Trino stays the default). It builds the same tables, checked on five
+reference estates, in a fraction of the time and memory; [docs/migrating-to-native.md](docs/migrating-to-native.md) moves a
+project over.
 
 ## Install
 

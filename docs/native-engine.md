@@ -110,6 +110,8 @@ catalog needs a `name` for it.
 
 ## A project that runs on Trino
 
+The whole way, with the people who query: [migrating-to-native.md](migrating-to-native.md).
+
 ```sh
 ekos-lakehouse lakehouse switch native            # what would change, and what is in the way; changes nothing
 ekos-lakehouse lakehouse switch native --apply    # ekos.toml, lake.toml when there is none, one commit of the repository
