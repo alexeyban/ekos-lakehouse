@@ -1,0 +1,13 @@
+# RFC 0312 spike P5.2: the state model of ekos-flow. Not part of the product, not in the workspace.
+[workspace]
+
+[package]
+name = "flow-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rusqlite = { version = "0.41", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
