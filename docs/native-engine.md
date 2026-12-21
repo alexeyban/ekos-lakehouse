@@ -167,6 +167,12 @@ compares every table, the marts too, and plants a change that it has to find ([i
 What it found on Pagila, LedgerSMB, iDempiere on PostgreSQL and on Oracle, and Dolibarr with ekos-cdc is in
 `devlogs/devlog_74.md`.
 
+## Measured
+
+On one machine, iDempiere's 900 tables: a first build in 7 min 34 s and 3.8 GB at peak, against 2 h 53 min and
+6.8 GB on the trino profile; at rest 0.8 GB against 3.6 GB; a first query 1 s after the services start, against 13 s.
+How, and the rest, in `devlogs/devlog_75.md` and `tools/measure`.
+
 ## ekos-cdc
 
 `lakehouse cdc run` makes the streamed tables with `ekos-lake` and gives ekos-cdc the catalog and storage of `lake.toml`.
