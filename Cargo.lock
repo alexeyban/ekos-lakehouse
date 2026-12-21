@@ -3169,7 +3169,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lake"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "arrow-flight",
@@ -3201,7 +3201,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "ekos",
@@ -3211,7 +3211,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-bronze"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-kir",
  "serde",
@@ -3220,7 +3220,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-changes"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-bronze",
  "serde",
@@ -3230,7 +3230,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-corpus-eval"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "ekos-lakehouse-bronze",
@@ -3252,7 +3252,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-engine"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3282,7 +3282,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-equivalence"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3296,7 +3296,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-etl-dbt"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-bronze",
  "ekos-lakehouse-etl-expr",
@@ -3312,7 +3312,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-etl-expr"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3320,7 +3320,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-etl-rel"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "serde",
@@ -3330,7 +3330,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-etl-verify"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
@@ -3344,7 +3344,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-ext"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3400,7 +3400,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-gold"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-bronze",
  "ekos-lakehouse-silver",
@@ -3418,7 +3418,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-health"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -3426,7 +3426,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-kettle"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-etl-rel",
  "roxmltree",
@@ -3437,7 +3437,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-kettle-expr"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-kettle",
@@ -3448,7 +3448,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-kettle-rel"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-etl-rel",
  "ekos-lakehouse-kettle",
@@ -3460,7 +3460,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-lake-client"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3474,7 +3474,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-lake-endpoint"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "arrow-flight",
@@ -3501,7 +3501,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-lake-load"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "cdc-arrow",
@@ -3524,7 +3524,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-lake-run"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "datafusion",
@@ -3549,7 +3549,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-lake-sql"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "sqlparser 0.53.0",
  "sqlparser 0.62.0",
@@ -3558,7 +3558,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-pentaho-dbt"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-bronze",
  "ekos-lakehouse-etl-dbt",
@@ -3580,7 +3580,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-silver"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-bronze",
  "serde",
@@ -3590,7 +3590,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-talend-dbt"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-bronze",
  "ekos-lakehouse-etl-dbt",
@@ -3609,7 +3609,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-talend-rel"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
@@ -3621,7 +3621,7 @@ dependencies = [
 
 [[package]]
 name = "ekos-lakehouse-trino"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "ekos-migrate-target-clickhouse",
  "ekos-migrate-validate",
