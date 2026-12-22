@@ -1,0 +1,23 @@
+[package]
+name = "ekos-flow"
+description = "ekos-flow, the orchestrator whose graph nobody writes (EKOS RFC 0312)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ekos-flow"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap = { workspace = true, features = ["derive", "env"] }
+ekos-lakehouse-flow-core.workspace = true
+ekos-lakehouse-flow-exec.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

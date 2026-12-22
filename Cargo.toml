@@ -29,6 +29,9 @@ members = [
     "crates/lake-load",
     "crates/lakehouse-engine",
     "crates/ekos-lake",
+    "crates/flow-core",
+    "crates/flow-exec",
+    "crates/ekos-flow",
     "tools/corpus-eval",
     "tools/equivalence",
 ]
@@ -86,6 +89,8 @@ ekos-lakehouse-lake-sql    = { path = "crates/lake-sql" }
 ekos-lakehouse-lake-client = { path = "crates/lake-client" }
 ekos-lakehouse-lake-endpoint = { path = "crates/lake-endpoint" }
 ekos-lakehouse-engine      = { path = "crates/lakehouse-engine" }
+ekos-lakehouse-flow-core   = { path = "crates/flow-core" }
+ekos-lakehouse-flow-exec   = { path = "crates/flow-exec" }
 
 # ── ekos-cdc's source readers (EKOS RFC 0308 §6), pinned by revision: they move when their live
 # conformance run against Debezium is green. ──

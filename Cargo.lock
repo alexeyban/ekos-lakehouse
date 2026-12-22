@@ -3143,6 +3143,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "ekos-flow"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "ekos-lakehouse-flow-core",
+ "ekos-lakehouse-flow-exec",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "ekos-identity"
 version = "1.8.3"
 source = "git+https://github.com/alexeyban/EKOS?branch=main#425f1b4bbb4ab03616c8964583ed801e02d006fd"
@@ -3396,6 +3409,26 @@ dependencies = [
  "toml",
  "toml_edit 0.22.27",
  "uuid",
+]
+
+[[package]]
+name = "ekos-lakehouse-flow-core"
+version = "0.2.0"
+dependencies = [
+ "postgres",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "ekos-lakehouse-flow-exec"
+version = "0.2.0"
+dependencies = [
+ "ekos-lakehouse-flow-core",
+ "tempfile",
 ]
 
 [[package]]
