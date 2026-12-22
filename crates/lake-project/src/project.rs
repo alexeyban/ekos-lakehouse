@@ -144,7 +144,12 @@ pub struct Project {
     pub tests: Vec<Test>,
     /// Id → the source's name, the table's name, the relation, its description.
     pub sources: BTreeMap<String, (String, String, String, String)>,
+    /// Read by [`Project::read_structure`]: any profile, the environment not needed. Not for building.
+    pub structure_only: bool,
 }
+
+/// Project keys that run SQL around a build rather than describe it.
+const HOOKS: &[&str] = &["on-run-start", "on-run-end", "dispatch", "query-comment"];
 
 /// Files that may be in a project and change nothing here.
 const CONFIGS: &[&str] = &[
@@ -322,8 +327,27 @@ fn test_name(kind: &str, on: &str, args: &Map<String, Value>) -> String {
 
 impl Project {
     pub fn read(root: &Path, vars: Map<String, Value>) -> Result<Project> {
+        Self::read_with(root, vars, false)
+    }
+
+    /// The project's models, snapshots, sources, tests and edges, read as [`Project::read`] reads them, for a
+    /// project on any profile and without its environment (an unset `env_var` is `<env:NAME>`). For the
+    /// orchestrator's graph (EKOS RFC 0312 §3), which must not disagree with the build on what a model reads; the
+    /// result is not for building.
+    pub fn read_structure(root: &Path, vars: Map<String, Value>) -> Result<Project> {
+        Self::read_with(root, vars, true)
+    }
+
+    fn read_with(root: &Path, vars: Map<String, Value>, structure_only: bool) -> Result<Project> {
         let at = root.join("dbt_project.yml");
-        let main = jinja_values(yaml(&at)?).with_context(|| at.display().to_string())?;
+        let mut main = yaml(&at)?;
+        if structure_only && let Some(m) = main.as_object_mut() {
+            // Run hooks and macro dispatch run SQL around a build; they add no model and no edge.
+            for k in HOOKS {
+                m.remove(*k);
+            }
+        }
+        let main = jinja_values(main, structure_only).with_context(|| at.display().to_string())?;
         let name = text(&main["name"]);
         ensure!(
             !name.is_empty(),
@@ -332,13 +356,13 @@ impl Project {
         );
         let profile = text(&main["profile"]);
         ensure!(
-            profile == PROFILE,
+            structure_only || profile == PROFILE,
             "{}: `profile: {profile}`. The SQL of this project is for another engine, and some of it would \
              run here with other answers. `ekos-lake translate` writes the project for this one \
              (`profile: {PROFILE}`)",
             at.display()
         );
-        for k in ["on-run-start", "on-run-end", "dispatch", "query-comment"] {
+        for k in HOOKS {
             ensure!(
                 main[k].is_null(),
                 "{}: `{k}` is not supported",
@@ -355,6 +379,7 @@ impl Project {
             nodes: BTreeMap::new(),
             tests: vec![],
             sources: BTreeMap::new(),
+            structure_only,
         };
         p.vars.extend(vars);
         let under = |key: &str, default: &str| -> Result<Vec<PathBuf>> {
@@ -485,6 +510,10 @@ impl Project {
 
     /// The macros of a generated project are built in here. One of another text is not run.
     fn macros(&self, all: &[PathBuf]) -> Result<()> {
+        if self.structure_only {
+            // The structure needs no macro: what a model reads is in its own text.
+            return Ok(());
+        }
         let mut all: Vec<PathBuf> = all.to_vec();
         files(&self.root.join("tests/generic"), &mut all)?;
         let known = [
@@ -516,6 +545,7 @@ impl Project {
         let scope = Scope {
             vars: self.vars.clone(),
             this: "this".into(),
+            placeholder_env: self.structure_only,
             ..Default::default()
         };
         let (_, used) = jinja::render(&raw, scope).with_context(|| path.clone())?;
@@ -777,6 +807,7 @@ impl Project {
                 takes(&["to", "field"])?;
                 let scope = Scope {
                     vars: self.vars.clone(),
+                    placeholder_env: self.structure_only,
                     ..Default::default()
                 };
                 let to = args.get("to").map(text).unwrap_or_default();
@@ -822,6 +853,7 @@ impl Project {
         let raw = std::fs::read_to_string(f)?;
         let scope = Scope {
             vars: self.vars.clone(),
+            placeholder_env: self.structure_only,
             ..Default::default()
         };
         let (_, used) = jinja::render(&raw, scope).with_context(|| path.clone())?;
@@ -962,19 +994,32 @@ fn blocks(raw: &str) -> Result<Vec<(String, String)>> {
         out.push((name.trim().to_string(), body.to_string()));
         rest = next;
     }
-    ensure!(!out.is_empty(), "there is no snapshot in it");
+    // A file of comments alone is a snapshot the translator disabled (EKOS RFC 0204): dbt reads no snapshot from it.
+    let only_comments = raw
+        .lines()
+        .all(|l| l.trim().is_empty() || l.trim_start().starts_with("--"));
+    ensure!(
+        !out.is_empty() || only_comments,
+        "there is no snapshot in it"
+    );
     Ok(out)
 }
 
 /// Every text in a YAML value that names the environment.
-fn jinja_values(v: Value) -> Result<Value> {
+fn jinja_values(v: Value, placeholder: bool) -> Result<Value> {
     Ok(match v {
-        Value::String(s) if s.contains("{{") => Value::String(jinja::of_environment(&s)?),
-        Value::Array(a) => Value::Array(a.into_iter().map(jinja_values).collect::<Result<_>>()?),
+        Value::String(s) if s.contains("{{") => {
+            Value::String(jinja::of_environment(&s, placeholder)?)
+        }
+        Value::Array(a) => Value::Array(
+            a.into_iter()
+                .map(|v| jinja_values(v, placeholder))
+                .collect::<Result<_>>()?,
+        ),
         Value::Object(m) => {
             let m: Result<Map<String, Value>> = m
                 .into_iter()
-                .map(|(k, v)| Ok((k, jinja_values(v)?)))
+                .map(|(k, v)| Ok((k, jinja_values(v, placeholder)?)))
                 .collect();
             Value::Object(m?)
         }

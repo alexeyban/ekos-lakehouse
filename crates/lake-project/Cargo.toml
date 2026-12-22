@@ -1,0 +1,22 @@
+[package]
+name = "ekos-lakehouse-lake-project"
+description = "Reads the dbt projects EKOS generates: models, snapshots, sources, tests and edges (EKOS RFC 0310, 0312)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "lake_project"
+
+[dependencies]
+anyhow.workspace = true
+ekos-lakehouse-etl-dbt.workspace = true
+ekos-lakehouse-etl-expr.workspace = true
+ekos-lakehouse-silver.workspace = true
+md-5 = "0.10"
+minijinja = { version = "2", features = ["loader"] }
+serde_json.workspace = true
+serde_yaml.workspace = true
+tracing = "0.1"

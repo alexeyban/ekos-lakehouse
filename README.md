@@ -624,7 +624,7 @@ curl -fsSL https://raw.githubusercontent.com/alexeyban/ekos-lakehouse/main/insta
 | M4 | gold: marts from written descriptions, every term resolved or asked back, anti-invention at 100% |
 | M5 | monitoring, alerts, OpenTelemetry, MCP read tools, self-serve docs |
 | Phase 4 (0.2.0) | the native profile: `ekos-lake` on DataFusion and iceberg-rust, Lakekeeper and RustFS, silver runner, PostgreSQL endpoint, switch and catalog move, equivalence on five estates, measured |
-| Phase 5 (in progress) | `ekos-flow`, an orchestrator whose graph is derived from the pipeline repository (EKOS RFC 0312–0314). Built so far: the state store on SQLite or PostgreSQL, the lease, the event log and the scheduler (`crates/flow-core`, `crates/flow-exec`, `crates/ekos-flow`); Dagster stays the orchestrator until the conformance run passes |
+| Phase 5 (in progress) | `ekos-flow`, an orchestrator whose graph is derived from the pipeline repository (EKOS RFC 0312–0314). Built so far: the state store on SQLite or PostgreSQL, the lease, the event log and the scheduler (`crates/flow-core`, `crates/flow-exec`, `crates/ekos-flow`); the graph read from the repository at any commit, its diff, and `lakehouse graph check` against EKOS's compiled lineage (`crates/flow-graph`). Dagster stays the orchestrator until the conformance run passes |
 
 ## Licence
 

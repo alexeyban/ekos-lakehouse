@@ -213,6 +213,7 @@ async fn node(engine: &Engine, p: &Project, id: &str, full_refresh: bool) -> Res
             sources: Some(p.source_relations()),
             this: n.relation(),
             incremental: adding,
+            placeholder_env: false,
         };
         let (sql, _) = jinja::render(&n.raw, scope)?;
         match materialize::build(engine, n, &sql, adding).await {
@@ -356,6 +357,10 @@ pub async fn build(
     mut said: impl FnMut(&Outcome),
 ) -> Result<Report> {
     ensure!(o.threads > 0, "no threads");
+    ensure!(
+        !p.structure_only,
+        "the project was read for its structure only (any profile, no environment): read it with `Project::read` to build"
+    );
     let began = Instant::now();
     let Plan { jobs, after } = plan(&p, o)?;
     let turns = Arc::new(Semaphore::new(o.threads));

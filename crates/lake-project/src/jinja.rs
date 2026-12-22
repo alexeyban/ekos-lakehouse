@@ -16,6 +16,9 @@ pub struct Scope {
     pub sources: Option<BTreeMap<(String, String), String>>,
     pub this: String,
     pub incremental: bool,
+    /// An unset `env_var` without a default renders as `<env:NAME>` instead of failing: for reading a project's
+    /// structure (its models and edges), which no secret changes.
+    pub placeholder_env: bool,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -29,18 +32,21 @@ fn bad(m: impl Into<String>) -> Error {
     Error::new(ErrorKind::InvalidOperation, m.into())
 }
 
-fn env_var(name: &str, default: Option<String>) -> Result<String, Error> {
-    std::env::var(name)
-        .ok()
-        .or(default)
-        .ok_or_else(|| bad(format!("the environment variable {name} is not set")))
+fn env_var(name: &str, default: Option<String>, placeholder: bool) -> Result<String, Error> {
+    match std::env::var(name).ok().or(default) {
+        Some(v) => Ok(v),
+        None if placeholder => Ok(format!("<env:{name}>")),
+        None => Err(bad(format!("the environment variable {name} is not set"))),
+    }
 }
 
-/// Text of a project file that may name the environment.
-pub fn of_environment(text: &str) -> Result<String> {
+/// Text of a project file that may name the environment. With `placeholder`, an unset variable is `<env:NAME>`.
+pub fn of_environment(text: &str, placeholder: bool) -> Result<String> {
     let mut e = Environment::new();
     e.set_undefined_behavior(UndefinedBehavior::Strict);
-    e.add_function("env_var", |n: String, d: Option<String>| env_var(&n, d));
+    e.add_function("env_var", move |n: String, d: Option<String>| {
+        env_var(&n, d, placeholder)
+    });
     Ok(e.render_str(text, ())?)
 }
 
@@ -116,7 +122,10 @@ pub fn render(text: &str, scope: Scope) -> Result<(String, Used)> {
             ekos_lakehouse_etl_expr::var::render_value(&n, &kind, v.as_deref()).map_err(bad)
         },
     );
-    e.add_function("env_var", |n: String, d: Option<String>| env_var(&n, d));
+    let placeholder = scope.placeholder_env;
+    e.add_function("env_var", move |n: String, d: Option<String>| {
+        env_var(&n, d, placeholder)
+    });
     let inc = scope.incremental;
     e.add_function("is_incremental", move || inc);
     let text = e

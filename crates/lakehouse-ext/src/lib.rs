@@ -23,6 +23,7 @@ pub mod extraction;
 pub mod facts;
 mod gold_cmd;
 pub mod gold_duckdb;
+pub mod graph_check;
 pub mod install;
 pub mod kettle_tables;
 pub mod mart_assist;
@@ -1511,6 +1512,24 @@ impl EkosExtension for LakehouseExtension {
                         ),
                 )
                 .subcommand(
+                    clap::Command::new("graph")
+                        .about("ekos-flow's graph of the pipeline repository (EKOS RFC 0312 §3)")
+                        .subcommand_required(true)
+                        .subcommand(
+                            clap::Command::new("check")
+                                .about(
+                                    "The graph against the lineage EKOS compiled from the same files: \
+                                     edges only one side has, with the line the ledger read. Reads only",
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        ),
+                )
+                .subcommand(
                     clap::Command::new("tables")
                         .about(
                             "The deployed plan: each table's load mode, watermark and columns not \
@@ -1780,6 +1799,8 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse cdc resnapshot", Class::External, false),
             ("lakehouse tables", Class::Read, false),
             ("lakehouse trace", Class::Read, false),
+            // EKOS RFC 0312 P5.5: the repository's files and the compiled model, read only.
+            ("lakehouse graph check", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
             ("lakehouse run", Class::External, false),
             // RFC 0226: the state directory only. A change and an approval are a person's.
@@ -2607,6 +2628,10 @@ impl EkosExtension for LakehouseExtension {
             }
             Some(("spec", m)) => spec_cmd(ctx, engines, m),
             Some(("trace", m)) => trace_cmd(ctx, engines, m),
+            Some(("graph", m)) => match m.subcommand() {
+                Some(("check", m)) => graph_check_cmd(ctx, engines, m),
+                _ => anyhow::bail!("lakehouse graph: give `check`"),
+            },
             Some(("proposals", m)) => {
                 let settings = settings_in(ctx, engines)?;
                 let v = console::proposals(&pipeline_dir(&settings, ctx));
@@ -3598,6 +3623,33 @@ fn duckdb_totals(
     };
     let out = off_runtime(|| gold_duckdb::Steps::reconcile(&mut steps, &file))?;
     Ok(out.into_iter().flat_map(|m| m.totals).collect())
+}
+
+/// `lakehouse graph check` (EKOS RFC 0312 P5.5): the graph from the pipeline repository against the lineage of the
+/// latest compiled model. Reads only.
+fn graph_check_cmd(
+    ctx: &CommandContext<'_>,
+    engines: &engines::Engines,
+    m: &clap::ArgMatches,
+) -> anyhow::Result<()> {
+    let settings = settings_in(ctx, engines)?;
+    let repo = pipeline_dir(&settings, ctx);
+    let graph = flow_graph::build(&repo)?;
+    let model_path = ctx.config.ekos_dir(ctx.cwd).join("ckm").join("model.json");
+    let model: ekos_semantic::CkModel = ekos_common::compress::read_json_auto(&model_path)
+        .map_err(|e| {
+            anyhow::anyhow!(
+                "{}: {e}; compile the project first (`compile`, then `commit`)",
+                model_path.display()
+            )
+        })?;
+    let check = flow_graph::lineage::cross_check(&graph, &graph_check::ledger_edges(&model));
+    if m.get_flag("json") {
+        println!("{}", serde_json::to_string_pretty(&check)?);
+    } else {
+        print!("{}", graph_check::render(&check));
+    }
+    Ok(())
 }
 
 /// `lakehouse trace` (EKOS RFC 0326): reads the pipeline repository, the plan, the state

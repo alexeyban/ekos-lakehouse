@@ -1,0 +1,25 @@
+[package]
+name = "ekos-lakehouse-flow-graph"
+description = "ekos-flow's graph: derived from the pipeline repository at a commit, never written (EKOS RFC 0312 §3)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "flow_graph"
+
+[dependencies]
+anyhow.workspace = true
+ekos-lakehouse-bronze.workspace = true
+ekos-lakehouse-flow-core.workspace = true
+ekos-lakehouse-gold.workspace = true
+ekos-lakehouse-lake-project.workspace = true
+ekos-lakehouse-silver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tempfile = "3"
+
+[dev-dependencies]
+serde_json.workspace = true

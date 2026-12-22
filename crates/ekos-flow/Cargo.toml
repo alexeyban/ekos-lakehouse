@@ -16,6 +16,7 @@ anyhow.workspace = true
 clap = { workspace = true, features = ["derive", "env"] }
 ekos-lakehouse-flow-core.workspace = true
 ekos-lakehouse-flow-exec.workspace = true
+ekos-lakehouse-flow-graph.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

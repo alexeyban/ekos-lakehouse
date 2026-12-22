@@ -74,9 +74,38 @@ enum Cmd {
         #[command(flatten)]
         sched: SchedArgs,
     },
+    /// The graph the pipeline repository defines, read from its files (at a commit with `--at`).
+    Graph {
+        #[command(subcommand)]
+        diff: Option<GraphCmd>,
+        /// The pipeline repository: the directory holding `lakehouse.lock.json`.
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+        /// A git revision to read instead of the working tree.
+        #[arg(long)]
+        at: Option<String>,
+        /// Print the steps of a schedule in run order (`pipeline` or `maintenance`) instead of the assets.
+        #[arg(long)]
+        steps: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
     /// Runs and their steps.
     Status {
         run: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum GraphCmd {
+    /// What changes in the graph from one revision to another (the second defaults to the working tree).
+    Diff {
+        from: String,
+        to: Option<String>,
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
         #[arg(long)]
         json: bool,
     },
@@ -130,6 +159,23 @@ fn main() -> Result<()> {
             }
         }
         Cmd::Status { run, json } => status(&cli.state, run.as_deref(), json),
+        Cmd::Graph {
+            diff:
+                Some(GraphCmd::Diff {
+                    from,
+                    to,
+                    repo,
+                    json,
+                }),
+            ..
+        } => graph_diff(&repo, &from, to.as_deref(), json),
+        Cmd::Graph {
+            diff: None,
+            repo,
+            at,
+            steps,
+            json,
+        } => graph(&repo, at.as_deref(), steps.as_deref(), json),
     }
 }
 
@@ -267,6 +313,90 @@ fn status(state: &str, run: Option<&str>, json: bool) -> Result<()> {
         for (id, r) in runs {
             println!("{id}: {}", summary(r));
         }
+    }
+    Ok(())
+}
+
+fn read_graph(repo: &std::path::Path, at: Option<&str>) -> Result<flow_graph::Graph> {
+    match at {
+        Some(rev) => flow_graph::at_commit(repo, rev),
+        None => flow_graph::build(repo),
+    }
+}
+
+fn graph(repo: &std::path::Path, at: Option<&str>, steps: Option<&str>, json: bool) -> Result<()> {
+    let g = read_graph(repo, at)?;
+    if let Some(which) = steps {
+        let schedule = match which {
+            "pipeline" => flow_graph::Schedule::Pipeline,
+            "maintenance" => flow_graph::Schedule::Maintenance,
+            other => bail!("--steps {other}: `pipeline` or `maintenance`"),
+        };
+        let steps = g.steps(schedule)?;
+        if json {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &serde_json::json!({ "steps": steps, "max_attempts": 3 })
+                )?
+            );
+        } else {
+            for s in &steps {
+                println!("{} <- {}", s.id, s.needs.join(", "));
+            }
+        }
+        return Ok(());
+    }
+    if json {
+        println!("{}", serde_json::to_string_pretty(&g)?);
+        return Ok(());
+    }
+    let mut kinds = std::collections::BTreeMap::new();
+    for a in g.assets.values() {
+        *kinds.entry(format!("{:?}", a.kind)).or_insert(0) += 1;
+    }
+    let edges: usize = g.assets.values().map(|a| a.needs.len()).sum();
+    if let Some(c) = &g.commit {
+        println!("at {c}");
+    }
+    println!(
+        "{} assets, {edges} edges; pipeline {}, maintenance {}",
+        g.assets.len(),
+        g.pipeline_cron,
+        g.maintenance_cron
+    );
+    for (k, n) in kinds {
+        println!("  {n:>6} {k}");
+    }
+    for n in &g.notes {
+        println!("note: {n}");
+    }
+    Ok(())
+}
+
+fn graph_diff(repo: &std::path::Path, from: &str, to: Option<&str>, json: bool) -> Result<()> {
+    let a = flow_graph::at_commit(repo, from)?;
+    let b = read_graph(repo, to)?;
+    let d = flow_graph::diff::diff(&a, &b);
+    if json {
+        println!("{}", serde_json::to_string_pretty(&d)?);
+        return Ok(());
+    }
+    println!(
+        "{from} → {}: {} added, {} removed, {} changed",
+        to.unwrap_or("working tree"),
+        d.added.len(),
+        d.removed.len(),
+        d.changed.len()
+    );
+    for k in &d.added {
+        println!("  + {k}");
+    }
+    for k in &d.removed {
+        println!("  - {k}");
+    }
+    for c in &d.changed {
+        println!("  ~ {}: {}", c.key, c.what.join("; "));
     }
     Ok(())
 }

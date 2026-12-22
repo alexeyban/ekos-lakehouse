@@ -3150,6 +3150,7 @@ dependencies = [
  "clap",
  "ekos-lakehouse-flow-core",
  "ekos-lakehouse-flow-exec",
+ "ekos-lakehouse-flow-graph",
  "serde",
  "serde_json",
  "tempfile",
@@ -3373,6 +3374,7 @@ dependencies = [
  "ekos-lakehouse-etl-expr",
  "ekos-lakehouse-etl-rel",
  "ekos-lakehouse-etl-verify",
+ "ekos-lakehouse-flow-graph",
  "ekos-lakehouse-gold",
  "ekos-lakehouse-health",
  "ekos-lakehouse-kettle",
@@ -3428,6 +3430,21 @@ name = "ekos-lakehouse-flow-exec"
 version = "0.2.0"
 dependencies = [
  "ekos-lakehouse-flow-core",
+ "tempfile",
+]
+
+[[package]]
+name = "ekos-lakehouse-flow-graph"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "ekos-lakehouse-bronze",
+ "ekos-lakehouse-flow-core",
+ "ekos-lakehouse-gold",
+ "ekos-lakehouse-lake-project",
+ "ekos-lakehouse-silver",
+ "serde",
+ "serde_json",
  "tempfile",
 ]
 
@@ -3556,6 +3573,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ekos-lakehouse-lake-project"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "ekos-lakehouse-etl-dbt",
+ "ekos-lakehouse-etl-expr",
+ "ekos-lakehouse-silver",
+ "md-5 0.10.6",
+ "minijinja",
+ "serde_json",
+ "serde_yaml",
+ "tracing",
+]
+
+[[package]]
 name = "ekos-lakehouse-lake-run"
 version = "0.2.0"
 dependencies = [
@@ -3565,6 +3597,7 @@ dependencies = [
  "ekos-lakehouse-engine",
  "ekos-lakehouse-etl-dbt",
  "ekos-lakehouse-etl-expr",
+ "ekos-lakehouse-lake-project",
  "ekos-lakehouse-silver",
  "futures",
  "iceberg",
