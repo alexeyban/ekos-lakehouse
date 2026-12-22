@@ -52,9 +52,13 @@ impl Check {
     }
 }
 
-/// The project a ledger path names: `dbt` or `gold-duckdb`, also as the last part of a longer path.
+/// The project a ledger path names: `dbt` or `gold-duckdb`, also as the last part of a longer path or after a
+/// source key (`pipeline/dbt` when the workspace observes `.`, `pipeline:dbt` in a project with `[[sources]]`).
 fn project_of(p: &str) -> &str {
-    p.trim_end_matches('/').rsplit('/').next().unwrap_or(p)
+    p.trim_end_matches('/')
+        .rsplit(['/', ':'])
+        .next()
+        .unwrap_or(p)
 }
 
 fn resolve(g: &Graph, r: &LedgerRef) -> Option<String> {
@@ -109,9 +113,8 @@ pub fn cross_check(g: &Graph, edges: &[LedgerEdge]) -> Check {
                 ledger.insert((f, t));
             }
             (f, t) => {
-                let side = |r: &LedgerRef, got: Option<String>| {
-                    got.unwrap_or_else(|| format!("{r:?}"))
-                };
+                let side =
+                    |r: &LedgerRef, got: Option<String>| got.unwrap_or_else(|| format!("{r:?}"));
                 c.unresolved.push(format!(
                     "{} → {} ({})",
                     side(&e.from, f),
