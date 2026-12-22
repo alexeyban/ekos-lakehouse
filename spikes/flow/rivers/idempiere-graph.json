@@ -1,0 +1,8524 @@
+{
+"ADEMPIERE__AD_ALERT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ALERT"
+]
+},
+"ADEMPIERE__AD_ALERTPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ALERTPROCESSOR"
+]
+},
+"ADEMPIERE__AD_ALERTRECIPIENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ALERTRECIPIENT"
+]
+},
+"ADEMPIERE__AD_ALERTRULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ALERTRULE"
+]
+},
+"ADEMPIERE__AD_ARCHIVE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ARCHIVE"
+]
+},
+"ADEMPIERE__AD_ATTACHMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ATTACHMENT"
+]
+},
+"ADEMPIERE__AD_ATTACHMENTNOTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ATTACHMENTNOTE"
+]
+},
+"ADEMPIERE__AD_ATTRIBUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ATTRIBUTE"
+]
+},
+"ADEMPIERE__AD_ATTRIBUTE_VALUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ATTRIBUTE_VALUE"
+]
+},
+"ADEMPIERE__AD_AUTHORIZATIONACCOUNT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_AUTHORIZATIONACCOUNT"
+]
+},
+"ADEMPIERE__AD_AUTHORIZATIONCREDENTIAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_AUTHORIZATIONCREDENTIAL"
+]
+},
+"ADEMPIERE__AD_AUTHORIZATIONPROVIDER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_AUTHORIZATIONPROVIDER"
+]
+},
+"ADEMPIERE__AD_AUTHORIZATIONSCOPEPROV": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_AUTHORIZATIONSCOPEPROV"
+]
+},
+"ADEMPIERE__AD_BROADCASTMESSAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_BROADCASTMESSAGE"
+]
+},
+"ADEMPIERE__AD_BROADCASTMESSAGE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_BROADCASTMESSAGE_TRL"
+]
+},
+"ADEMPIERE__AD_CHART": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CHART"
+]
+},
+"ADEMPIERE__AD_CHARTDATASOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CHARTDATASOURCE"
+]
+},
+"ADEMPIERE__AD_CHARTDATASOURCE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CHARTDATASOURCE_TRL"
+]
+},
+"ADEMPIERE__AD_CHART_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CHART_TRL"
+]
+},
+"ADEMPIERE__AD_CLIENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CLIENT"
+]
+},
+"ADEMPIERE__AD_CLIENTINFO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CLIENTINFO"
+]
+},
+"ADEMPIERE__AD_CLIENTSHARE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CLIENTSHARE"
+]
+},
+"ADEMPIERE__AD_COLOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_COLOR"
+]
+},
+"ADEMPIERE__AD_COLOR_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_COLOR_TRL"
+]
+},
+"ADEMPIERE__AD_COLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_COLUMN"
+]
+},
+"ADEMPIERE__AD_COLUMN_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_COLUMN_ACCESS"
+]
+},
+"ADEMPIERE__AD_COLUMN_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_COLUMN_TRL"
+]
+},
+"ADEMPIERE__AD_CTXHELP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CTXHELP"
+]
+},
+"ADEMPIERE__AD_CTXHELPMSG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CTXHELPMSG"
+]
+},
+"ADEMPIERE__AD_CTXHELPMSG_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CTXHELPMSG_TRL"
+]
+},
+"ADEMPIERE__AD_CTXHELPSUGGESTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_CTXHELPSUGGESTION"
+]
+},
+"ADEMPIERE__AD_DESKTOP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_DESKTOP"
+]
+},
+"ADEMPIERE__AD_DESKTOPWORKBENCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_DESKTOPWORKBENCH"
+]
+},
+"ADEMPIERE__AD_DESKTOP_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_DESKTOP_TRL"
+]
+},
+"ADEMPIERE__AD_DOCUMENT_ACTION_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_DOCUMENT_ACTION_ACCESS"
+]
+},
+"ADEMPIERE__AD_ELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ELEMENT"
+]
+},
+"ADEMPIERE__AD_ELEMENT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ELEMENT_TRL"
+]
+},
+"ADEMPIERE__AD_ENTITYTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ENTITYTYPE"
+]
+},
+"ADEMPIERE__AD_ERROR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ERROR"
+]
+},
+"ADEMPIERE__AD_FIELD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FIELD"
+]
+},
+"ADEMPIERE__AD_FIELDGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FIELDGROUP"
+]
+},
+"ADEMPIERE__AD_FIELDGROUP_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FIELDGROUP_TRL"
+]
+},
+"ADEMPIERE__AD_FIELDSUGGESTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FIELDSUGGESTION"
+]
+},
+"ADEMPIERE__AD_FIELD_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FIELD_TRL"
+]
+},
+"ADEMPIERE__AD_FIND": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FIND"
+]
+},
+"ADEMPIERE__AD_FORM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FORM"
+]
+},
+"ADEMPIERE__AD_FORM_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FORM_ACCESS"
+]
+},
+"ADEMPIERE__AD_FORM_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_FORM_TRL"
+]
+},
+"ADEMPIERE__AD_HOUSEKEEPING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_HOUSEKEEPING"
+]
+},
+"ADEMPIERE__AD_IMAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_IMAGE"
+]
+},
+"ADEMPIERE__AD_IMPFORMAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_IMPFORMAT"
+]
+},
+"ADEMPIERE__AD_IMPFORMAT_ROW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_IMPFORMAT_ROW"
+]
+},
+"ADEMPIERE__AD_IMPORTTEMPLATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_IMPORTTEMPLATE"
+]
+},
+"ADEMPIERE__AD_IMPORTTEMPLATEACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_IMPORTTEMPLATEACCESS"
+]
+},
+"ADEMPIERE__AD_INDEXCOLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INDEXCOLUMN"
+]
+},
+"ADEMPIERE__AD_INFOCOLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFOCOLUMN"
+]
+},
+"ADEMPIERE__AD_INFOCOLUMN_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFOCOLUMN_TRL"
+]
+},
+"ADEMPIERE__AD_INFOPROCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFOPROCESS"
+]
+},
+"ADEMPIERE__AD_INFORELATED": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFORELATED"
+]
+},
+"ADEMPIERE__AD_INFOWINDOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFOWINDOW"
+]
+},
+"ADEMPIERE__AD_INFOWINDOW_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFOWINDOW_ACCESS"
+]
+},
+"ADEMPIERE__AD_INFOWINDOW_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_INFOWINDOW_TRL"
+]
+},
+"ADEMPIERE__AD_ISSUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ISSUE"
+]
+},
+"ADEMPIERE__AD_LABEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABEL"
+]
+},
+"ADEMPIERE__AD_LABELASSIGNMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABELASSIGNMENT"
+]
+},
+"ADEMPIERE__AD_LABELCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABELCATEGORY"
+]
+},
+"ADEMPIERE__AD_LABELCATEGORYTABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABELCATEGORYTABLE"
+]
+},
+"ADEMPIERE__AD_LABELCATEGORY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABELCATEGORY_TRL"
+]
+},
+"ADEMPIERE__AD_LABELPRINTER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABELPRINTER"
+]
+},
+"ADEMPIERE__AD_LABELPRINTERFUNCTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABELPRINTERFUNCTION"
+]
+},
+"ADEMPIERE__AD_LABEL_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LABEL_TRL"
+]
+},
+"ADEMPIERE__AD_LANGUAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LANGUAGE"
+]
+},
+"ADEMPIERE__AD_LDAPACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LDAPACCESS"
+]
+},
+"ADEMPIERE__AD_LDAPPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_LDAPPROCESSOR"
+]
+},
+"ADEMPIERE__AD_MENU": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MENU"
+]
+},
+"ADEMPIERE__AD_MENU_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MENU_TRL"
+]
+},
+"ADEMPIERE__AD_MESSAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MESSAGE"
+]
+},
+"ADEMPIERE__AD_MESSAGE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MESSAGE_TRL"
+]
+},
+"ADEMPIERE__AD_MIGRATIONSCRIPT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MIGRATIONSCRIPT"
+]
+},
+"ADEMPIERE__AD_MODELGENERATORTEMPLATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MODELGENERATORTEMPLATE"
+]
+},
+"ADEMPIERE__AD_MODELVALIDATOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MODELVALIDATOR"
+]
+},
+"ADEMPIERE__AD_MODIFICATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_MODIFICATION"
+]
+},
+"ADEMPIERE__AD_NOTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_NOTE"
+]
+},
+"ADEMPIERE__AD_ORG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ORG"
+]
+},
+"ADEMPIERE__AD_ORGINFO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ORGINFO"
+]
+},
+"ADEMPIERE__AD_ORGTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ORGTYPE"
+]
+},
+"ADEMPIERE__AD_PACKAGE_EXP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_EXP"
+]
+},
+"ADEMPIERE__AD_PACKAGE_EXP_COMMON": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_EXP_COMMON"
+]
+},
+"ADEMPIERE__AD_PACKAGE_EXP_DETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_EXP_DETAIL"
+]
+},
+"ADEMPIERE__AD_PACKAGE_IMP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_IMP"
+]
+},
+"ADEMPIERE__AD_PACKAGE_IMP_BACKUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_BACKUP"
+]
+},
+"ADEMPIERE__AD_PACKAGE_IMP_DETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_DETAIL"
+]
+},
+"ADEMPIERE__AD_PACKAGE_IMP_INST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_INST"
+]
+},
+"ADEMPIERE__AD_PACKAGE_IMP_PROC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_PROC"
+]
+},
+"ADEMPIERE__AD_PACKAGE_UUID_MAP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PACKAGE_UUID_MAP"
+]
+},
+"ADEMPIERE__AD_PASSWORDRULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PASSWORDRULE"
+]
+},
+"ADEMPIERE__AD_PASSWORD_HISTORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PASSWORD_HISTORY"
+]
+},
+"ADEMPIERE__AD_PINSTANCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PINSTANCE"
+]
+},
+"ADEMPIERE__AD_PINSTANCE_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PINSTANCE_PARA"
+]
+},
+"ADEMPIERE__AD_POSTIT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_POSTIT"
+]
+},
+"ADEMPIERE__AD_PREFERENCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PREFERENCE"
+]
+},
+"ADEMPIERE__AD_PRINTCOLOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTCOLOR"
+]
+},
+"ADEMPIERE__AD_PRINTCOLOR_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTCOLOR_TRL"
+]
+},
+"ADEMPIERE__AD_PRINTFONT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTFONT"
+]
+},
+"ADEMPIERE__AD_PRINTFORM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTFORM"
+]
+},
+"ADEMPIERE__AD_PRINTFORMAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTFORMAT"
+]
+},
+"ADEMPIERE__AD_PRINTFORMATITEM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTFORMATITEM"
+]
+},
+"ADEMPIERE__AD_PRINTFORMATITEM_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTFORMATITEM_TRL"
+]
+},
+"ADEMPIERE__AD_PRINTFORMAT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTFORMAT_TRL"
+]
+},
+"ADEMPIERE__AD_PRINTGRAPH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTGRAPH"
+]
+},
+"ADEMPIERE__AD_PRINTHEADERFOOTER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTHEADERFOOTER"
+]
+},
+"ADEMPIERE__AD_PRINTLABEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTLABEL"
+]
+},
+"ADEMPIERE__AD_PRINTLABELLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTLABELLINE"
+]
+},
+"ADEMPIERE__AD_PRINTLABELLINE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTLABELLINE_TRL"
+]
+},
+"ADEMPIERE__AD_PRINTPAPER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTPAPER"
+]
+},
+"ADEMPIERE__AD_PRINTTABLEFORMAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRINTTABLEFORMAT"
+]
+},
+"ADEMPIERE__AD_PRIVATE_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PRIVATE_ACCESS"
+]
+},
+"ADEMPIERE__AD_PROCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS"
+]
+},
+"ADEMPIERE__AD_PROCESS_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_ACCESS"
+]
+},
+"ADEMPIERE__AD_PROCESS_DRILLRULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_DRILLRULE"
+]
+},
+"ADEMPIERE__AD_PROCESS_DRILLRULE_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_DRILLRULE_PARA"
+]
+},
+"ADEMPIERE__AD_PROCESS_DRILLRULE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_DRILLRULE_TRL"
+]
+},
+"ADEMPIERE__AD_PROCESS_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_PARA"
+]
+},
+"ADEMPIERE__AD_PROCESS_PARA_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_PARA_TRL"
+]
+},
+"ADEMPIERE__AD_PROCESS_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_PROCESS_TRL"
+]
+},
+"ADEMPIERE__AD_RECENTITEM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_RECENTITEM"
+]
+},
+"ADEMPIERE__AD_RECORD_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_RECORD_ACCESS"
+]
+},
+"ADEMPIERE__AD_REFERENCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REFERENCE"
+]
+},
+"ADEMPIERE__AD_REFERENCE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REFERENCE_TRL"
+]
+},
+"ADEMPIERE__AD_REF_LIST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REF_LIST"
+]
+},
+"ADEMPIERE__AD_REF_LIST_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REF_LIST_TRL"
+]
+},
+"ADEMPIERE__AD_REF_TABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REF_TABLE"
+]
+},
+"ADEMPIERE__AD_REGISTRATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REGISTRATION"
+]
+},
+"ADEMPIERE__AD_RELATIONTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_RELATIONTYPE"
+]
+},
+"ADEMPIERE__AD_REPLICATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPLICATION"
+]
+},
+"ADEMPIERE__AD_REPLICATIONDOCUMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPLICATIONDOCUMENT"
+]
+},
+"ADEMPIERE__AD_REPLICATIONSTRATEGY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPLICATIONSTRATEGY"
+]
+},
+"ADEMPIERE__AD_REPLICATIONTABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPLICATIONTABLE"
+]
+},
+"ADEMPIERE__AD_REPLICATION_RUN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPLICATION_RUN"
+]
+},
+"ADEMPIERE__AD_REPORTVIEW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPORTVIEW"
+]
+},
+"ADEMPIERE__AD_REPORTVIEW_COL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPORTVIEW_COL"
+]
+},
+"ADEMPIERE__AD_REPORTVIEW_COLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_REPORTVIEW_COLUMN"
+]
+},
+"ADEMPIERE__AD_ROLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ROLE"
+]
+},
+"ADEMPIERE__AD_ROLE_INCLUDED": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ROLE_INCLUDED"
+]
+},
+"ADEMPIERE__AD_ROLE_ORGACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ROLE_ORGACCESS"
+]
+},
+"ADEMPIERE__AD_RULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_RULE"
+]
+},
+"ADEMPIERE__AD_SCHEDULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SCHEDULE"
+]
+},
+"ADEMPIERE__AD_SCHEDULER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SCHEDULER"
+]
+},
+"ADEMPIERE__AD_SCHEDULERRECIPIENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SCHEDULERRECIPIENT"
+]
+},
+"ADEMPIERE__AD_SCHEDULER_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SCHEDULER_PARA"
+]
+},
+"ADEMPIERE__AD_SEARCHDEFINITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SEARCHDEFINITION"
+]
+},
+"ADEMPIERE__AD_SEQUENCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SEQUENCE"
+]
+},
+"ADEMPIERE__AD_SEQUENCE_AUDIT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SEQUENCE_AUDIT"
+]
+},
+"ADEMPIERE__AD_SEQUENCE_NO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SEQUENCE_NO"
+]
+},
+"ADEMPIERE__AD_SESSION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SESSION"
+]
+},
+"ADEMPIERE__AD_SMTP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SMTP"
+]
+},
+"ADEMPIERE__AD_STATUSLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_STATUSLINE"
+]
+},
+"ADEMPIERE__AD_STATUSLINEUSEDIN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_STATUSLINEUSEDIN"
+]
+},
+"ADEMPIERE__AD_STORAGEPROVIDER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_STORAGEPROVIDER"
+]
+},
+"ADEMPIERE__AD_STYLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_STYLE"
+]
+},
+"ADEMPIERE__AD_STYLELINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_STYLELINE"
+]
+},
+"ADEMPIERE__AD_SYSCONFIG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SYSCONFIG"
+]
+},
+"ADEMPIERE__AD_SYSTEM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_SYSTEM"
+]
+},
+"ADEMPIERE__AD_TAB": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TAB"
+]
+},
+"ADEMPIERE__AD_TABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLE"
+]
+},
+"ADEMPIERE__AD_TABLEINDEX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLEINDEX"
+]
+},
+"ADEMPIERE__AD_TABLEPARTITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLEPARTITION"
+]
+},
+"ADEMPIERE__AD_TABLEVALRULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLEVALRULE"
+]
+},
+"ADEMPIERE__AD_TABLE_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLE_ACCESS"
+]
+},
+"ADEMPIERE__AD_TABLE_SCRIPTVALIDATOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLE_SCRIPTVALIDATOR"
+]
+},
+"ADEMPIERE__AD_TABLE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TABLE_TRL"
+]
+},
+"ADEMPIERE__AD_TAB_CUSTOMIZATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TAB_CUSTOMIZATION"
+]
+},
+"ADEMPIERE__AD_TAB_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TAB_TRL"
+]
+},
+"ADEMPIERE__AD_TASK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TASK"
+]
+},
+"ADEMPIERE__AD_TASKINSTANCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TASKINSTANCE"
+]
+},
+"ADEMPIERE__AD_TASK_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TASK_ACCESS"
+]
+},
+"ADEMPIERE__AD_TASK_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TASK_TRL"
+]
+},
+"ADEMPIERE__AD_TOOLBARBUTTON": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TOOLBARBUTTON"
+]
+},
+"ADEMPIERE__AD_TOOLBARBUTTONRESTRICT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TOOLBARBUTTONRESTRICT"
+]
+},
+"ADEMPIERE__AD_TREE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREE"
+]
+},
+"ADEMPIERE__AD_TREEBAR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREEBAR"
+]
+},
+"ADEMPIERE__AD_TREENODE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODE"
+]
+},
+"ADEMPIERE__AD_TREENODEBP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEBP"
+]
+},
+"ADEMPIERE__AD_TREENODECMC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODECMC"
+]
+},
+"ADEMPIERE__AD_TREENODECMM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODECMM"
+]
+},
+"ADEMPIERE__AD_TREENODECMS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODECMS"
+]
+},
+"ADEMPIERE__AD_TREENODECMT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODECMT"
+]
+},
+"ADEMPIERE__AD_TREENODEMM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEMM"
+]
+},
+"ADEMPIERE__AD_TREENODEPR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEPR"
+]
+},
+"ADEMPIERE__AD_TREENODEU1": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEU1"
+]
+},
+"ADEMPIERE__AD_TREENODEU2": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEU2"
+]
+},
+"ADEMPIERE__AD_TREENODEU3": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEU3"
+]
+},
+"ADEMPIERE__AD_TREENODEU4": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREENODEU4"
+]
+},
+"ADEMPIERE__AD_TREE_FAVORITE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREE_FAVORITE"
+]
+},
+"ADEMPIERE__AD_TREE_FAVORITE_NODE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_TREE_FAVORITE_NODE"
+]
+},
+"ADEMPIERE__AD_USER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USER"
+]
+},
+"ADEMPIERE__AD_USERBPACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERBPACCESS"
+]
+},
+"ADEMPIERE__AD_USERDEF_FIELD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_FIELD"
+]
+},
+"ADEMPIERE__AD_USERDEF_INFO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_INFO"
+]
+},
+"ADEMPIERE__AD_USERDEF_INFO_COLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_INFO_COLUMN"
+]
+},
+"ADEMPIERE__AD_USERDEF_INFO_RELATED": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_INFO_RELATED"
+]
+},
+"ADEMPIERE__AD_USERDEF_PROC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_PROC"
+]
+},
+"ADEMPIERE__AD_USERDEF_PROC_PARAMETER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_PROC_PARAMETER"
+]
+},
+"ADEMPIERE__AD_USERDEF_TAB": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_TAB"
+]
+},
+"ADEMPIERE__AD_USERDEF_THEME": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_THEME"
+]
+},
+"ADEMPIERE__AD_USERDEF_THEME_DETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_THEME_DETAIL"
+]
+},
+"ADEMPIERE__AD_USERDEF_WIN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERDEF_WIN"
+]
+},
+"ADEMPIERE__AD_USERMAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERMAIL"
+]
+},
+"ADEMPIERE__AD_USERPREFERENCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERPREFERENCE"
+]
+},
+"ADEMPIERE__AD_USERQUERY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USERQUERY"
+]
+},
+"ADEMPIERE__AD_USER_ORGACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USER_ORGACCESS"
+]
+},
+"ADEMPIERE__AD_USER_ROLES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USER_ROLES"
+]
+},
+"ADEMPIERE__AD_USER_SUBSTITUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_USER_SUBSTITUTE"
+]
+},
+"ADEMPIERE__AD_VAL_RULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_VAL_RULE"
+]
+},
+"ADEMPIERE__AD_VERIFYMIGRATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_VERIFYMIGRATION"
+]
+},
+"ADEMPIERE__AD_VIEWCOLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_VIEWCOLUMN"
+]
+},
+"ADEMPIERE__AD_VIEWCOMPONENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_VIEWCOMPONENT"
+]
+},
+"ADEMPIERE__AD_WF_ACTIVITY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_ACTIVITY"
+]
+},
+"ADEMPIERE__AD_WF_ACTIVITYAPPROVER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_ACTIVITYAPPROVER"
+]
+},
+"ADEMPIERE__AD_WF_ACTIVITYRESULT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_ACTIVITYRESULT"
+]
+},
+"ADEMPIERE__AD_WF_BLOCK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_BLOCK"
+]
+},
+"ADEMPIERE__AD_WF_EVENTAUDIT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_EVENTAUDIT"
+]
+},
+"ADEMPIERE__AD_WF_NEXTCONDITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_NEXTCONDITION"
+]
+},
+"ADEMPIERE__AD_WF_NODE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_NODE"
+]
+},
+"ADEMPIERE__AD_WF_NODENEXT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_NODENEXT"
+]
+},
+"ADEMPIERE__AD_WF_NODE_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_NODE_PARA"
+]
+},
+"ADEMPIERE__AD_WF_NODE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_NODE_TRL"
+]
+},
+"ADEMPIERE__AD_WF_PROCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_PROCESS"
+]
+},
+"ADEMPIERE__AD_WF_PROCESSDATA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_PROCESSDATA"
+]
+},
+"ADEMPIERE__AD_WF_RESPONSIBLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WF_RESPONSIBLE"
+]
+},
+"ADEMPIERE__AD_WINDOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WINDOW"
+]
+},
+"ADEMPIERE__AD_WINDOW_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WINDOW_ACCESS"
+]
+},
+"ADEMPIERE__AD_WINDOW_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WINDOW_TRL"
+]
+},
+"ADEMPIERE__AD_WIZARDPROCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WIZARDPROCESS"
+]
+},
+"ADEMPIERE__AD_WLISTBOX_CUSTOMIZATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WLISTBOX_CUSTOMIZATION"
+]
+},
+"ADEMPIERE__AD_WORKBENCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKBENCH"
+]
+},
+"ADEMPIERE__AD_WORKBENCHWINDOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKBENCHWINDOW"
+]
+},
+"ADEMPIERE__AD_WORKBENCH_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKBENCH_TRL"
+]
+},
+"ADEMPIERE__AD_WORKFLOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKFLOW"
+]
+},
+"ADEMPIERE__AD_WORKFLOWPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKFLOWPROCESSOR"
+]
+},
+"ADEMPIERE__AD_WORKFLOW_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKFLOW_ACCESS"
+]
+},
+"ADEMPIERE__AD_WORKFLOW_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_WORKFLOW_TRL"
+]
+},
+"ADEMPIERE__AD_ZOOMCONDITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__AD_ZOOMCONDITION"
+]
+},
+"ADEMPIERE__ASP_CLIENTEXCEPTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_CLIENTEXCEPTION"
+]
+},
+"ADEMPIERE__ASP_CLIENTLEVEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_CLIENTLEVEL"
+]
+},
+"ADEMPIERE__ASP_FIELD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_FIELD"
+]
+},
+"ADEMPIERE__ASP_FORM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_FORM"
+]
+},
+"ADEMPIERE__ASP_LEVEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_LEVEL"
+]
+},
+"ADEMPIERE__ASP_MODULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_MODULE"
+]
+},
+"ADEMPIERE__ASP_PROCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_PROCESS"
+]
+},
+"ADEMPIERE__ASP_PROCESS_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_PROCESS_PARA"
+]
+},
+"ADEMPIERE__ASP_REF_LIST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_REF_LIST"
+]
+},
+"ADEMPIERE__ASP_TAB": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_TAB"
+]
+},
+"ADEMPIERE__ASP_TASK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_TASK"
+]
+},
+"ADEMPIERE__ASP_WINDOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_WINDOW"
+]
+},
+"ADEMPIERE__ASP_WORKFLOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__ASP_WORKFLOW"
+]
+},
+"ADEMPIERE__A_ASSET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET"
+]
+},
+"ADEMPIERE__A_ASSET_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_ACCT"
+]
+},
+"ADEMPIERE__A_ASSET_ADDITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_ADDITION"
+]
+},
+"ADEMPIERE__A_ASSET_CHANGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_CHANGE"
+]
+},
+"ADEMPIERE__A_ASSET_CHANGE_AMT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_CHANGE_AMT"
+]
+},
+"ADEMPIERE__A_ASSET_CLASS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_CLASS"
+]
+},
+"ADEMPIERE__A_ASSET_DELIVERY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_DELIVERY"
+]
+},
+"ADEMPIERE__A_ASSET_DISPOSED": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_DISPOSED"
+]
+},
+"ADEMPIERE__A_ASSET_GROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_GROUP"
+]
+},
+"ADEMPIERE__A_ASSET_GROUP_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_GROUP_ACCT"
+]
+},
+"ADEMPIERE__A_ASSET_GROUP_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_GROUP_TRL"
+]
+},
+"ADEMPIERE__A_ASSET_INFO_FIN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_INFO_FIN"
+]
+},
+"ADEMPIERE__A_ASSET_INFO_INS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_INFO_INS"
+]
+},
+"ADEMPIERE__A_ASSET_INFO_LIC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_INFO_LIC"
+]
+},
+"ADEMPIERE__A_ASSET_INFO_OTH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_INFO_OTH"
+]
+},
+"ADEMPIERE__A_ASSET_INFO_TAX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_INFO_TAX"
+]
+},
+"ADEMPIERE__A_ASSET_PRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_PRODUCT"
+]
+},
+"ADEMPIERE__A_ASSET_RETIREMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_RETIREMENT"
+]
+},
+"ADEMPIERE__A_ASSET_REVAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_REVAL"
+]
+},
+"ADEMPIERE__A_ASSET_REVAL_ENTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_REVAL_ENTRY"
+]
+},
+"ADEMPIERE__A_ASSET_REVAL_INDEX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_REVAL_INDEX"
+]
+},
+"ADEMPIERE__A_ASSET_SPLIT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_SPLIT"
+]
+},
+"ADEMPIERE__A_ASSET_SPREAD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_SPREAD"
+]
+},
+"ADEMPIERE__A_ASSET_TRANSFER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_TRANSFER"
+]
+},
+"ADEMPIERE__A_ASSET_TYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_TYPE"
+]
+},
+"ADEMPIERE__A_ASSET_USE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_ASSET_USE"
+]
+},
+"ADEMPIERE__A_DEPRECIATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_BUILD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_BUILD"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_CONVENTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_CONVENTION"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_ENTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_ENTRY"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_EXP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_EXP"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_FORECAST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_FORECAST"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_METHOD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_METHOD"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_TABLE_DETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_TABLE_DETAIL"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_TABLE_HEADER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_TABLE_HEADER"
+]
+},
+"ADEMPIERE__A_DEPRECIATION_WORKFILE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_DEPRECIATION_WORKFILE"
+]
+},
+"ADEMPIERE__A_FUNDINGMODE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_FUNDINGMODE"
+]
+},
+"ADEMPIERE__A_FUNDINGMODE_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_FUNDINGMODE_ACCT"
+]
+},
+"ADEMPIERE__A_REGISTRATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_REGISTRATION"
+]
+},
+"ADEMPIERE__A_REGISTRATIONATTRIBUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_REGISTRATIONATTRIBUTE"
+]
+},
+"ADEMPIERE__A_REGISTRATIONPRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_REGISTRATIONPRODUCT"
+]
+},
+"ADEMPIERE__A_REGISTRATIONVALUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__A_REGISTRATIONVALUE"
+]
+},
+"ADEMPIERE__B_BID": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_BID"
+]
+},
+"ADEMPIERE__B_BIDCOMMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_BIDCOMMENT"
+]
+},
+"ADEMPIERE__B_BUYER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_BUYER"
+]
+},
+"ADEMPIERE__B_BUYERFUNDS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_BUYERFUNDS"
+]
+},
+"ADEMPIERE__B_OFFER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_OFFER"
+]
+},
+"ADEMPIERE__B_SELLER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_SELLER"
+]
+},
+"ADEMPIERE__B_SELLERFUNDS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_SELLERFUNDS"
+]
+},
+"ADEMPIERE__B_TOPIC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_TOPIC"
+]
+},
+"ADEMPIERE__B_TOPICCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_TOPICCATEGORY"
+]
+},
+"ADEMPIERE__B_TOPICTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__B_TOPICTYPE"
+]
+},
+"ADEMPIERE__CM_ACCESSCONTAINER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSCONTAINER"
+]
+},
+"ADEMPIERE__CM_ACCESSLISTBPGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSLISTBPGROUP"
+]
+},
+"ADEMPIERE__CM_ACCESSLISTROLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSLISTROLE"
+]
+},
+"ADEMPIERE__CM_ACCESSMEDIA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSMEDIA"
+]
+},
+"ADEMPIERE__CM_ACCESSNEWSCHANNEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSNEWSCHANNEL"
+]
+},
+"ADEMPIERE__CM_ACCESSPROFILE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSPROFILE"
+]
+},
+"ADEMPIERE__CM_ACCESSSTAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_ACCESSSTAGE"
+]
+},
+"ADEMPIERE__CM_AD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_AD"
+]
+},
+"ADEMPIERE__CM_AD_CAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_AD_CAT"
+]
+},
+"ADEMPIERE__CM_BROADCASTSERVER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_BROADCASTSERVER"
+]
+},
+"ADEMPIERE__CM_CHAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CHAT"
+]
+},
+"ADEMPIERE__CM_CHATENTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CHATENTRY"
+]
+},
+"ADEMPIERE__CM_CHATTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CHATTYPE"
+]
+},
+"ADEMPIERE__CM_CHATTYPEUPDATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CHATTYPEUPDATE"
+]
+},
+"ADEMPIERE__CM_CHATUPDATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CHATUPDATE"
+]
+},
+"ADEMPIERE__CM_CONTAINER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CONTAINER"
+]
+},
+"ADEMPIERE__CM_CONTAINERTTABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CONTAINERTTABLE"
+]
+},
+"ADEMPIERE__CM_CONTAINER_ELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CONTAINER_ELEMENT"
+]
+},
+"ADEMPIERE__CM_CONTAINER_ELEMENT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CONTAINER_ELEMENT_TRL"
+]
+},
+"ADEMPIERE__CM_CONTAINER_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CONTAINER_TRL"
+]
+},
+"ADEMPIERE__CM_CONTAINER_URL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CONTAINER_URL"
+]
+},
+"ADEMPIERE__CM_CSTAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CSTAGE"
+]
+},
+"ADEMPIERE__CM_CSTAGETTABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CSTAGETTABLE"
+]
+},
+"ADEMPIERE__CM_CSTAGE_ELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CSTAGE_ELEMENT"
+]
+},
+"ADEMPIERE__CM_CSTAGE_ELEMENT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CSTAGE_ELEMENT_TRL"
+]
+},
+"ADEMPIERE__CM_CSTAGE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_CSTAGE_TRL"
+]
+},
+"ADEMPIERE__CM_MEDIA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_MEDIA"
+]
+},
+"ADEMPIERE__CM_MEDIADEPLOY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_MEDIADEPLOY"
+]
+},
+"ADEMPIERE__CM_MEDIA_SERVER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_MEDIA_SERVER"
+]
+},
+"ADEMPIERE__CM_NEWSCHANNEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_NEWSCHANNEL"
+]
+},
+"ADEMPIERE__CM_NEWSITEM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_NEWSITEM"
+]
+},
+"ADEMPIERE__CM_TEMPLATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_TEMPLATE"
+]
+},
+"ADEMPIERE__CM_TEMPLATETABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_TEMPLATETABLE"
+]
+},
+"ADEMPIERE__CM_TEMPLATE_AD_CAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_TEMPLATE_AD_CAT"
+]
+},
+"ADEMPIERE__CM_WEBPROJECT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_WEBPROJECT"
+]
+},
+"ADEMPIERE__CM_WEBPROJECT_DOMAIN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_WEBPROJECT_DOMAIN"
+]
+},
+"ADEMPIERE__CM_WIKITOKEN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CM_WIKITOKEN"
+]
+},
+"ADEMPIERE__CREATE_JAVA_LOB_TABLE_7c31827c": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__CREATE_JAVA_LOB_TABLE_5f05e67e"
+]
+},
+"ADEMPIERE__C_1099BOX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_1099BOX"
+]
+},
+"ADEMPIERE__C_ACCTPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACCTPROCESSOR"
+]
+},
+"ADEMPIERE__C_ACCTSCHEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACCTSCHEMA"
+]
+},
+"ADEMPIERE__C_ACCTSCHEMA_DEFAULT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACCTSCHEMA_DEFAULT"
+]
+},
+"ADEMPIERE__C_ACCTSCHEMA_ELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACCTSCHEMA_ELEMENT"
+]
+},
+"ADEMPIERE__C_ACCTSCHEMA_GL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACCTSCHEMA_GL"
+]
+},
+"ADEMPIERE__C_ACTIVITY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACTIVITY"
+]
+},
+"ADEMPIERE__C_ACTIVITY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ACTIVITY_TRL"
+]
+},
+"ADEMPIERE__C_ADDRESSTRANSACTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ADDRESSTRANSACTION"
+]
+},
+"ADEMPIERE__C_ADDRESSVALIDATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ADDRESSVALIDATION"
+]
+},
+"ADEMPIERE__C_ADDRESSVALIDATIONCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ADDRESSVALIDATIONCFG"
+]
+},
+"ADEMPIERE__C_ALLOCATIONHDR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ALLOCATIONHDR"
+]
+},
+"ADEMPIERE__C_ALLOCATIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ALLOCATIONLINE"
+]
+},
+"ADEMPIERE__C_BANK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANK"
+]
+},
+"ADEMPIERE__C_BANKACCOUNT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKACCOUNT"
+]
+},
+"ADEMPIERE__C_BANKACCOUNTDOC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKACCOUNTDOC"
+]
+},
+"ADEMPIERE__C_BANKACCOUNT_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKACCOUNT_ACCT"
+]
+},
+"ADEMPIERE__C_BANKACCOUNT_PROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKACCOUNT_PROCESSOR"
+]
+},
+"ADEMPIERE__C_BANKSTATEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKSTATEMENT"
+]
+},
+"ADEMPIERE__C_BANKSTATEMENTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKSTATEMENTLINE"
+]
+},
+"ADEMPIERE__C_BANKSTATEMENTLOADER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKSTATEMENTLOADER"
+]
+},
+"ADEMPIERE__C_BANKSTATEMENTMATCHER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKSTATEMENTMATCHER"
+]
+},
+"ADEMPIERE__C_BANKTRANSFER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BANKTRANSFER"
+]
+},
+"ADEMPIERE__C_BPARTNER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BPARTNER"
+]
+},
+"ADEMPIERE__C_BPARTNER_LOCATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BPARTNER_LOCATION"
+]
+},
+"ADEMPIERE__C_BPARTNER_PRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BPARTNER_PRODUCT"
+]
+},
+"ADEMPIERE__C_BP_BANKACCOUNT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_BANKACCOUNT"
+]
+},
+"ADEMPIERE__C_BP_CUSTOMER_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_CUSTOMER_ACCT"
+]
+},
+"ADEMPIERE__C_BP_EDI": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_EDI"
+]
+},
+"ADEMPIERE__C_BP_EMPLOYEE_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_EMPLOYEE_ACCT"
+]
+},
+"ADEMPIERE__C_BP_GROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_GROUP"
+]
+},
+"ADEMPIERE__C_BP_GROUP_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_GROUP_ACCT"
+]
+},
+"ADEMPIERE__C_BP_RELATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_RELATION"
+]
+},
+"ADEMPIERE__C_BP_SHIPPINGACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_SHIPPINGACCT"
+]
+},
+"ADEMPIERE__C_BP_VENDOR_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_VENDOR_ACCT"
+]
+},
+"ADEMPIERE__C_BP_WITHHOLDING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_BP_WITHHOLDING"
+]
+},
+"ADEMPIERE__C_CALENDAR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CALENDAR"
+]
+},
+"ADEMPIERE__C_CAMPAIGN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CAMPAIGN"
+]
+},
+"ADEMPIERE__C_CAMPAIGN_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CAMPAIGN_TRL"
+]
+},
+"ADEMPIERE__C_CASH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CASH"
+]
+},
+"ADEMPIERE__C_CASHBOOK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CASHBOOK"
+]
+},
+"ADEMPIERE__C_CASHBOOK_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CASHBOOK_ACCT"
+]
+},
+"ADEMPIERE__C_CASHLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CASHLINE"
+]
+},
+"ADEMPIERE__C_CASHPLAN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CASHPLAN"
+]
+},
+"ADEMPIERE__C_CASHPLANLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CASHPLANLINE"
+]
+},
+"ADEMPIERE__C_CHANNEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CHANNEL"
+]
+},
+"ADEMPIERE__C_CHARGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CHARGE"
+]
+},
+"ADEMPIERE__C_CHARGETYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CHARGETYPE"
+]
+},
+"ADEMPIERE__C_CHARGETYPE_DOCTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CHARGETYPE_DOCTYPE"
+]
+},
+"ADEMPIERE__C_CHARGE_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CHARGE_ACCT"
+]
+},
+"ADEMPIERE__C_CHARGE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CHARGE_TRL"
+]
+},
+"ADEMPIERE__C_CITY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CITY"
+]
+},
+"ADEMPIERE__C_COMMISSION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COMMISSION"
+]
+},
+"ADEMPIERE__C_COMMISSIONAMT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COMMISSIONAMT"
+]
+},
+"ADEMPIERE__C_COMMISSIONDETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COMMISSIONDETAIL"
+]
+},
+"ADEMPIERE__C_COMMISSIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COMMISSIONLINE"
+]
+},
+"ADEMPIERE__C_COMMISSIONRUN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COMMISSIONRUN"
+]
+},
+"ADEMPIERE__C_CONTACTACTIVITY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CONTACTACTIVITY"
+]
+},
+"ADEMPIERE__C_CONVERSIONTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CONVERSIONTYPE"
+]
+},
+"ADEMPIERE__C_COUNTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COUNTRY"
+]
+},
+"ADEMPIERE__C_COUNTRYGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COUNTRYGROUP"
+]
+},
+"ADEMPIERE__C_COUNTRYGROUPCOUNTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COUNTRYGROUPCOUNTRY"
+]
+},
+"ADEMPIERE__C_COUNTRYGROUP_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COUNTRYGROUP_TRL"
+]
+},
+"ADEMPIERE__C_COUNTRY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_COUNTRY_TRL"
+]
+},
+"ADEMPIERE__C_CURRENCY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CURRENCY"
+]
+},
+"ADEMPIERE__C_CURRENCY_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CURRENCY_ACCT"
+]
+},
+"ADEMPIERE__C_CURRENCY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CURRENCY_TRL"
+]
+},
+"ADEMPIERE__C_CYCLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CYCLE"
+]
+},
+"ADEMPIERE__C_CYCLEPHASE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CYCLEPHASE"
+]
+},
+"ADEMPIERE__C_CYCLESTEP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_CYCLESTEP"
+]
+},
+"ADEMPIERE__C_DEPOSITBATCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DEPOSITBATCH"
+]
+},
+"ADEMPIERE__C_DEPOSITBATCHLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DEPOSITBATCHLINE"
+]
+},
+"ADEMPIERE__C_DOCBASEGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DOCBASEGROUP"
+]
+},
+"ADEMPIERE__C_DOCBASEGROUPLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DOCBASEGROUPLINE"
+]
+},
+"ADEMPIERE__C_DOCTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DOCTYPE"
+]
+},
+"ADEMPIERE__C_DOCTYPECOUNTER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DOCTYPECOUNTER"
+]
+},
+"ADEMPIERE__C_DOCTYPE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DOCTYPE_TRL"
+]
+},
+"ADEMPIERE__C_DUNNING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DUNNING"
+]
+},
+"ADEMPIERE__C_DUNNINGLEVEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DUNNINGLEVEL"
+]
+},
+"ADEMPIERE__C_DUNNINGLEVEL_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DUNNINGLEVEL_TRL"
+]
+},
+"ADEMPIERE__C_DUNNINGRUN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DUNNINGRUN"
+]
+},
+"ADEMPIERE__C_DUNNINGRUNENTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DUNNINGRUNENTRY"
+]
+},
+"ADEMPIERE__C_DUNNINGRUNLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_DUNNINGRUNLINE"
+]
+},
+"ADEMPIERE__C_ELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ELEMENT"
+]
+},
+"ADEMPIERE__C_ELEMENTVALUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ELEMENTVALUE"
+]
+},
+"ADEMPIERE__C_ELEMENTVALUE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ELEMENTVALUE_TRL"
+]
+},
+"ADEMPIERE__C_GREETING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_GREETING"
+]
+},
+"ADEMPIERE__C_GREETING_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_GREETING_TRL"
+]
+},
+"ADEMPIERE__C_INTERORG_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INTERORG_ACCT"
+]
+},
+"ADEMPIERE__C_INVOICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICE"
+]
+},
+"ADEMPIERE__C_INVOICEBATCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICEBATCH"
+]
+},
+"ADEMPIERE__C_INVOICEBATCHLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICEBATCHLINE"
+]
+},
+"ADEMPIERE__C_INVOICELINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICELINE"
+]
+},
+"ADEMPIERE__C_INVOICEPAYSCHEDULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICEPAYSCHEDULE"
+]
+},
+"ADEMPIERE__C_INVOICESCHEDULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICESCHEDULE"
+]
+},
+"ADEMPIERE__C_INVOICETAX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_INVOICETAX"
+]
+},
+"ADEMPIERE__C_JOB": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_JOB"
+]
+},
+"ADEMPIERE__C_JOBASSIGNMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_JOBASSIGNMENT"
+]
+},
+"ADEMPIERE__C_JOBCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_JOBCATEGORY"
+]
+},
+"ADEMPIERE__C_JOBREMUNERATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_JOBREMUNERATION"
+]
+},
+"ADEMPIERE__C_LANDEDCOST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_LANDEDCOST"
+]
+},
+"ADEMPIERE__C_LANDEDCOSTALLOCATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_LANDEDCOSTALLOCATION"
+]
+},
+"ADEMPIERE__C_LOCATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_LOCATION"
+]
+},
+"ADEMPIERE__C_NONBUSINESSDAY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_NONBUSINESSDAY"
+]
+},
+"ADEMPIERE__C_ONLINETRXHISTORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ONLINETRXHISTORY"
+]
+},
+"ADEMPIERE__C_OPPORTUNITY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_OPPORTUNITY"
+]
+},
+"ADEMPIERE__C_ORDER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDER"
+]
+},
+"ADEMPIERE__C_ORDERLANDEDCOST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDERLANDEDCOST"
+]
+},
+"ADEMPIERE__C_ORDERLANDEDCOSTALLOCATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDERLANDEDCOSTALLOCATION"
+]
+},
+"ADEMPIERE__C_ORDERLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDERLINE"
+]
+},
+"ADEMPIERE__C_ORDERPAYSCHEDULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDERPAYSCHEDULE"
+]
+},
+"ADEMPIERE__C_ORDERSOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDERSOURCE"
+]
+},
+"ADEMPIERE__C_ORDERTAX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORDERTAX"
+]
+},
+"ADEMPIERE__C_ORGASSIGNMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_ORGASSIGNMENT"
+]
+},
+"ADEMPIERE__C_PAYMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENT"
+]
+},
+"ADEMPIERE__C_PAYMENTALLOCATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENTALLOCATE"
+]
+},
+"ADEMPIERE__C_PAYMENTBATCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENTBATCH"
+]
+},
+"ADEMPIERE__C_PAYMENTPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENTPROCESSOR"
+]
+},
+"ADEMPIERE__C_PAYMENTTERM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENTTERM"
+]
+},
+"ADEMPIERE__C_PAYMENTTERM_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENTTERM_TRL"
+]
+},
+"ADEMPIERE__C_PAYMENTTRANSACTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYMENTTRANSACTION"
+]
+},
+"ADEMPIERE__C_PAYSCHEDULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYSCHEDULE"
+]
+},
+"ADEMPIERE__C_PAYSELECTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYSELECTION"
+]
+},
+"ADEMPIERE__C_PAYSELECTIONCHECK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYSELECTIONCHECK"
+]
+},
+"ADEMPIERE__C_PAYSELECTIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PAYSELECTIONLINE"
+]
+},
+"ADEMPIERE__C_PERIOD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PERIOD"
+]
+},
+"ADEMPIERE__C_PERIODCONTROL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PERIODCONTROL"
+]
+},
+"ADEMPIERE__C_PHASE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PHASE"
+]
+},
+"ADEMPIERE__C_POS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_POS"
+]
+},
+"ADEMPIERE__C_POSKEY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_POSKEY"
+]
+},
+"ADEMPIERE__C_POSKEYLAYOUT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_POSKEYLAYOUT"
+]
+},
+"ADEMPIERE__C_POSPAYMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_POSPAYMENT"
+]
+},
+"ADEMPIERE__C_POSTENDERTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_POSTENDERTYPE"
+]
+},
+"ADEMPIERE__C_PROJECT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECT"
+]
+},
+"ADEMPIERE__C_PROJECTISSUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECTISSUE"
+]
+},
+"ADEMPIERE__C_PROJECTISSUEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECTISSUEMA"
+]
+},
+"ADEMPIERE__C_PROJECTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECTLINE"
+]
+},
+"ADEMPIERE__C_PROJECTPHASE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECTPHASE"
+]
+},
+"ADEMPIERE__C_PROJECTTASK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECTTASK"
+]
+},
+"ADEMPIERE__C_PROJECTTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECTTYPE"
+]
+},
+"ADEMPIERE__C_PROJECT_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_PROJECT_ACCT"
+]
+},
+"ADEMPIERE__C_RECURRING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RECURRING"
+]
+},
+"ADEMPIERE__C_RECURRINGGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RECURRINGGROUP"
+]
+},
+"ADEMPIERE__C_RECURRING_RUN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RECURRING_RUN"
+]
+},
+"ADEMPIERE__C_REGION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REGION"
+]
+},
+"ADEMPIERE__C_REGION_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REGION_TRL"
+]
+},
+"ADEMPIERE__C_REMUNERATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REMUNERATION"
+]
+},
+"ADEMPIERE__C_REVENUERECOGNITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REVENUERECOGNITION"
+]
+},
+"ADEMPIERE__C_REVENUERECOGNITION_PLAN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REVENUERECOGNITION_PLAN"
+]
+},
+"ADEMPIERE__C_REVENUERECOGNITION_RUN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REVENUERECOGNITION_RUN"
+]
+},
+"ADEMPIERE__C_REVENUERECOG_SERVICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_REVENUERECOG_SERVICE"
+]
+},
+"ADEMPIERE__C_RFQ": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQ"
+]
+},
+"ADEMPIERE__C_RFQLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQLINE"
+]
+},
+"ADEMPIERE__C_RFQLINEQTY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQLINEQTY"
+]
+},
+"ADEMPIERE__C_RFQRESPONSE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQRESPONSE"
+]
+},
+"ADEMPIERE__C_RFQRESPONSELINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQRESPONSELINE"
+]
+},
+"ADEMPIERE__C_RFQRESPONSELINEQTY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQRESPONSELINEQTY"
+]
+},
+"ADEMPIERE__C_RFQ_TOPIC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQ_TOPIC"
+]
+},
+"ADEMPIERE__C_RFQ_TOPICSUBSCRIBER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQ_TOPICSUBSCRIBER"
+]
+},
+"ADEMPIERE__C_RFQ_TOPICSUBSCRIBERONLY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_RFQ_TOPICSUBSCRIBERONLY"
+]
+},
+"ADEMPIERE__C_SALESREGION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SALESREGION"
+]
+},
+"ADEMPIERE__C_SALESREGION_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SALESREGION_TRL"
+]
+},
+"ADEMPIERE__C_SALESSTAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SALESSTAGE"
+]
+},
+"ADEMPIERE__C_SALESSTAGE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SALESSTAGE_TRL"
+]
+},
+"ADEMPIERE__C_SERVICELEVEL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SERVICELEVEL"
+]
+},
+"ADEMPIERE__C_SERVICELEVELLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SERVICELEVELLINE"
+]
+},
+"ADEMPIERE__C_SUBACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SUBACCT"
+]
+},
+"ADEMPIERE__C_SUBSCRIPTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SUBSCRIPTION"
+]
+},
+"ADEMPIERE__C_SUBSCRIPTIONTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SUBSCRIPTIONTYPE"
+]
+},
+"ADEMPIERE__C_SUBSCRIPTION_DELIVERY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_SUBSCRIPTION_DELIVERY"
+]
+},
+"ADEMPIERE__C_TASK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TASK"
+]
+},
+"ADEMPIERE__C_TAX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAX"
+]
+},
+"ADEMPIERE__C_TAXBASE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXBASE"
+]
+},
+"ADEMPIERE__C_TAXCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXCATEGORY"
+]
+},
+"ADEMPIERE__C_TAXCATEGORY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXCATEGORY_TRL"
+]
+},
+"ADEMPIERE__C_TAXDECLARATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXDECLARATION"
+]
+},
+"ADEMPIERE__C_TAXDECLARATIONACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXDECLARATIONACCT"
+]
+},
+"ADEMPIERE__C_TAXDECLARATIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXDECLARATIONLINE"
+]
+},
+"ADEMPIERE__C_TAXDEFINITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXDEFINITION"
+]
+},
+"ADEMPIERE__C_TAXGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXGROUP"
+]
+},
+"ADEMPIERE__C_TAXPOSTAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXPOSTAL"
+]
+},
+"ADEMPIERE__C_TAXPROVIDER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXPROVIDER"
+]
+},
+"ADEMPIERE__C_TAXPROVIDERCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXPROVIDERCFG"
+]
+},
+"ADEMPIERE__C_TAXTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAXTYPE"
+]
+},
+"ADEMPIERE__C_TAX_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAX_ACCT"
+]
+},
+"ADEMPIERE__C_TAX_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_TAX_TRL"
+]
+},
+"ADEMPIERE__C_UOM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_UOM"
+]
+},
+"ADEMPIERE__C_UOM_CONVERSION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_UOM_CONVERSION"
+]
+},
+"ADEMPIERE__C_UOM_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_UOM_TRL"
+]
+},
+"ADEMPIERE__C_USERREMUNERATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_USERREMUNERATION"
+]
+},
+"ADEMPIERE__C_VALIDCOMBINATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_VALIDCOMBINATION"
+]
+},
+"ADEMPIERE__C_WITHHOLDING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_WITHHOLDING"
+]
+},
+"ADEMPIERE__C_WITHHOLDING_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_WITHHOLDING_ACCT"
+]
+},
+"ADEMPIERE__C_YEAR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__C_YEAR"
+]
+},
+"ADEMPIERE__DBREPLICASYNCVERIFIER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__DBREPLICASYNCVERIFIER"
+]
+},
+"ADEMPIERE__DD_NETWORKDISTRIBUTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__DD_NETWORKDISTRIBUTION"
+]
+},
+"ADEMPIERE__DD_NETWORKDISTRIBUTIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__DD_NETWORKDISTRIBUTIONLINE"
+]
+},
+"ADEMPIERE__DD_ORDER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__DD_ORDER"
+]
+},
+"ADEMPIERE__DD_ORDERLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__DD_ORDERLINE"
+]
+},
+"ADEMPIERE__EXP_FORMAT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__EXP_FORMAT"
+]
+},
+"ADEMPIERE__EXP_FORMATLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__EXP_FORMATLINE"
+]
+},
+"ADEMPIERE__EXP_PROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__EXP_PROCESSOR"
+]
+},
+"ADEMPIERE__EXP_PROCESSORPARAMETER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__EXP_PROCESSORPARAMETER"
+]
+},
+"ADEMPIERE__EXP_PROCESSOR_TYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__EXP_PROCESSOR_TYPE"
+]
+},
+"ADEMPIERE__FACT_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__FACT_ACCT"
+]
+},
+"ADEMPIERE__FACT_ACCT_SUMMARY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__FACT_ACCT_SUMMARY"
+]
+},
+"ADEMPIERE__FACT_RECONCILIATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__FACT_RECONCILIATION"
+]
+},
+"ADEMPIERE__GL_BUDGET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_BUDGET"
+]
+},
+"ADEMPIERE__GL_BUDGETCONTROL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_BUDGETCONTROL"
+]
+},
+"ADEMPIERE__GL_CATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_CATEGORY"
+]
+},
+"ADEMPIERE__GL_CATEGORY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_CATEGORY_TRL"
+]
+},
+"ADEMPIERE__GL_DISTRIBUTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_DISTRIBUTION"
+]
+},
+"ADEMPIERE__GL_DISTRIBUTIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_DISTRIBUTIONLINE"
+]
+},
+"ADEMPIERE__GL_FUND": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_FUND"
+]
+},
+"ADEMPIERE__GL_FUNDRESTRICTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_FUNDRESTRICTION"
+]
+},
+"ADEMPIERE__GL_JOURNAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_JOURNAL"
+]
+},
+"ADEMPIERE__GL_JOURNALBATCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_JOURNALBATCH"
+]
+},
+"ADEMPIERE__GL_JOURNALGENERATOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_JOURNALGENERATOR"
+]
+},
+"ADEMPIERE__GL_JOURNALGENERATORLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_JOURNALGENERATORLINE"
+]
+},
+"ADEMPIERE__GL_JOURNALGENERATORSOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_JOURNALGENERATORSOURCE"
+]
+},
+"ADEMPIERE__GL_JOURNALLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__GL_JOURNALLINE"
+]
+},
+"ADEMPIERE__HR_ATTRIBUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_ATTRIBUTE"
+]
+},
+"ADEMPIERE__HR_CONCEPT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_CONCEPT"
+]
+},
+"ADEMPIERE__HR_CONCEPT_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_CONCEPT_ACCT"
+]
+},
+"ADEMPIERE__HR_CONCEPT_CATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_CONCEPT_CATEGORY"
+]
+},
+"ADEMPIERE__HR_CONTRACT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_CONTRACT"
+]
+},
+"ADEMPIERE__HR_DEPARTMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_DEPARTMENT"
+]
+},
+"ADEMPIERE__HR_EMPLOYEE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_EMPLOYEE"
+]
+},
+"ADEMPIERE__HR_JOB": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_JOB"
+]
+},
+"ADEMPIERE__HR_LIST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_LIST"
+]
+},
+"ADEMPIERE__HR_LISTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_LISTLINE"
+]
+},
+"ADEMPIERE__HR_LISTTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_LISTTYPE"
+]
+},
+"ADEMPIERE__HR_LISTVERSION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_LISTVERSION"
+]
+},
+"ADEMPIERE__HR_MOVEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_MOVEMENT"
+]
+},
+"ADEMPIERE__HR_PAYROLL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_PAYROLL"
+]
+},
+"ADEMPIERE__HR_PAYROLLCONCEPT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_PAYROLLCONCEPT"
+]
+},
+"ADEMPIERE__HR_PERIOD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_PERIOD"
+]
+},
+"ADEMPIERE__HR_PROCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_PROCESS"
+]
+},
+"ADEMPIERE__HR_YEAR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__HR_YEAR"
+]
+},
+"ADEMPIERE__IMP_PROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__IMP_PROCESSOR"
+]
+},
+"ADEMPIERE__IMP_PROCESSORPARAMETER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__IMP_PROCESSORPARAMETER"
+]
+},
+"ADEMPIERE__IMP_PROCESSOR_TYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__IMP_PROCESSOR_TYPE"
+]
+},
+"ADEMPIERE__JAVA_CLASS_MD5_TABLE_e0ebfb63": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__JAVA_CLASS_MD5_TABLE_5138513d"
+]
+},
+"ADEMPIERE__K_CATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_CATEGORY"
+]
+},
+"ADEMPIERE__K_CATEGORYVALUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_CATEGORYVALUE"
+]
+},
+"ADEMPIERE__K_COMMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_COMMENT"
+]
+},
+"ADEMPIERE__K_ENTRY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_ENTRY"
+]
+},
+"ADEMPIERE__K_ENTRYCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_ENTRYCATEGORY"
+]
+},
+"ADEMPIERE__K_ENTRYRELATED": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_ENTRYRELATED"
+]
+},
+"ADEMPIERE__K_INDEX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_INDEX"
+]
+},
+"ADEMPIERE__K_INDEXSTOP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_INDEXSTOP"
+]
+},
+"ADEMPIERE__K_SOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_SOURCE"
+]
+},
+"ADEMPIERE__K_SYNONYM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_SYNONYM"
+]
+},
+"ADEMPIERE__K_TOPIC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_TOPIC"
+]
+},
+"ADEMPIERE__K_TYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__K_TYPE"
+]
+},
+"ADEMPIERE__MFA_METHOD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__MFA_METHOD"
+]
+},
+"ADEMPIERE__MFA_REGISTEREDDEVICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__MFA_REGISTEREDDEVICE"
+]
+},
+"ADEMPIERE__MFA_REGISTRATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__MFA_REGISTRATION"
+]
+},
+"ADEMPIERE__MFA_RULE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__MFA_RULE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTEINSTANCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTEINSTANCE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTEINSTANCELINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTEINSTANCELINE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTESEARCH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTESEARCH"
+]
+},
+"ADEMPIERE__M_ATTRIBUTESET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTESET"
+]
+},
+"ADEMPIERE__M_ATTRIBUTESETEXCLUDE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTESETEXCLUDE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTESETINSTANCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTESETINSTANCE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTEUSE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTEUSE"
+]
+},
+"ADEMPIERE__M_ATTRIBUTEVALUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_ATTRIBUTEVALUE"
+]
+},
+"ADEMPIERE__M_BOM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_BOM"
+]
+},
+"ADEMPIERE__M_BOMALTERNATIVE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_BOMALTERNATIVE"
+]
+},
+"ADEMPIERE__M_BOMPRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_BOMPRODUCT"
+]
+},
+"ADEMPIERE__M_BP_PRICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_BP_PRICE"
+]
+},
+"ADEMPIERE__M_CHANGENOTICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_CHANGENOTICE"
+]
+},
+"ADEMPIERE__M_CHANGEREQUEST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_CHANGEREQUEST"
+]
+},
+"ADEMPIERE__M_COMMODITYSHIPMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COMMODITYSHIPMENT"
+]
+},
+"ADEMPIERE__M_COST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COST"
+]
+},
+"ADEMPIERE__M_COSTDETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COSTDETAIL"
+]
+},
+"ADEMPIERE__M_COSTELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COSTELEMENT"
+]
+},
+"ADEMPIERE__M_COSTHISTORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COSTHISTORY"
+]
+},
+"ADEMPIERE__M_COSTQUEUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COSTQUEUE"
+]
+},
+"ADEMPIERE__M_COSTTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_COSTTYPE"
+]
+},
+"ADEMPIERE__M_DEMAND": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DEMAND"
+]
+},
+"ADEMPIERE__M_DEMANDDETAIL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DEMANDDETAIL"
+]
+},
+"ADEMPIERE__M_DEMANDLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DEMANDLINE"
+]
+},
+"ADEMPIERE__M_DISCOUNTSCHEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISCOUNTSCHEMA"
+]
+},
+"ADEMPIERE__M_DISCOUNTSCHEMABREAK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISCOUNTSCHEMABREAK"
+]
+},
+"ADEMPIERE__M_DISCOUNTSCHEMALINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISCOUNTSCHEMALINE"
+]
+},
+"ADEMPIERE__M_DISTRIBUTIONLIST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISTRIBUTIONLIST"
+]
+},
+"ADEMPIERE__M_DISTRIBUTIONLISTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISTRIBUTIONLISTLINE"
+]
+},
+"ADEMPIERE__M_DISTRIBUTIONRUN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISTRIBUTIONRUN"
+]
+},
+"ADEMPIERE__M_DISTRIBUTIONRUNLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_DISTRIBUTIONRUNLINE"
+]
+},
+"ADEMPIERE__M_EDI": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_EDI"
+]
+},
+"ADEMPIERE__M_EDI_INFO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_EDI_INFO"
+]
+},
+"ADEMPIERE__M_FORECAST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_FORECAST"
+]
+},
+"ADEMPIERE__M_FORECASTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_FORECASTLINE"
+]
+},
+"ADEMPIERE__M_FREIGHT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_FREIGHT"
+]
+},
+"ADEMPIERE__M_FREIGHTCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_FREIGHTCATEGORY"
+]
+},
+"ADEMPIERE__M_INOUT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INOUT"
+]
+},
+"ADEMPIERE__M_INOUTCONFIRM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INOUTCONFIRM"
+]
+},
+"ADEMPIERE__M_INOUTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INOUTLINE"
+]
+},
+"ADEMPIERE__M_INOUTLINECONFIRM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INOUTLINECONFIRM"
+]
+},
+"ADEMPIERE__M_INOUTLINEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INOUTLINEMA"
+]
+},
+"ADEMPIERE__M_INVENTORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INVENTORY"
+]
+},
+"ADEMPIERE__M_INVENTORYLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INVENTORYLINE"
+]
+},
+"ADEMPIERE__M_INVENTORYLINEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_INVENTORYLINEMA"
+]
+},
+"ADEMPIERE__M_LOCATOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_LOCATOR"
+]
+},
+"ADEMPIERE__M_LOCATORTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_LOCATORTYPE"
+]
+},
+"ADEMPIERE__M_LOT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_LOT"
+]
+},
+"ADEMPIERE__M_LOTCTL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_LOTCTL"
+]
+},
+"ADEMPIERE__M_LOTCTLEXCLUDE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_LOTCTLEXCLUDE"
+]
+},
+"ADEMPIERE__M_MATCHINV": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MATCHINV"
+]
+},
+"ADEMPIERE__M_MATCHPO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MATCHPO"
+]
+},
+"ADEMPIERE__M_MOVEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MOVEMENT"
+]
+},
+"ADEMPIERE__M_MOVEMENTCONFIRM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MOVEMENTCONFIRM"
+]
+},
+"ADEMPIERE__M_MOVEMENTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MOVEMENTLINE"
+]
+},
+"ADEMPIERE__M_MOVEMENTLINECONFIRM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MOVEMENTLINECONFIRM"
+]
+},
+"ADEMPIERE__M_MOVEMENTLINEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_MOVEMENTLINEMA"
+]
+},
+"ADEMPIERE__M_OPERATIONRESOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_OPERATIONRESOURCE"
+]
+},
+"ADEMPIERE__M_PACKAGE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PACKAGE"
+]
+},
+"ADEMPIERE__M_PACKAGELINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PACKAGELINE"
+]
+},
+"ADEMPIERE__M_PACKAGEMPS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PACKAGEMPS"
+]
+},
+"ADEMPIERE__M_PARTTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PARTTYPE"
+]
+},
+"ADEMPIERE__M_PERPETUALINV": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PERPETUALINV"
+]
+},
+"ADEMPIERE__M_PRICELIST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRICELIST"
+]
+},
+"ADEMPIERE__M_PRICELIST_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRICELIST_TRL"
+]
+},
+"ADEMPIERE__M_PRICELIST_VERSION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRICELIST_VERSION"
+]
+},
+"ADEMPIERE__M_PRICELIST_VERSION_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRICELIST_VERSION_TRL"
+]
+},
+"ADEMPIERE__M_PRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT"
+]
+},
+"ADEMPIERE__M_PRODUCTDOWNLOAD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTDOWNLOAD"
+]
+},
+"ADEMPIERE__M_PRODUCTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTION"
+]
+},
+"ADEMPIERE__M_PRODUCTIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTIONLINE"
+]
+},
+"ADEMPIERE__M_PRODUCTIONLINEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTIONLINEMA"
+]
+},
+"ADEMPIERE__M_PRODUCTIONPLAN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTIONPLAN"
+]
+},
+"ADEMPIERE__M_PRODUCTOPERATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTOPERATION"
+]
+},
+"ADEMPIERE__M_PRODUCTPRICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTPRICE"
+]
+},
+"ADEMPIERE__M_PRODUCTPRICEVENDORBREAK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCTPRICEVENDORBREAK"
+]
+},
+"ADEMPIERE__M_PRODUCT_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_ACCT"
+]
+},
+"ADEMPIERE__M_PRODUCT_BOM_OLD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_BOM_OLD"
+]
+},
+"ADEMPIERE__M_PRODUCT_CATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_CATEGORY"
+]
+},
+"ADEMPIERE__M_PRODUCT_CATEGORY_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_CATEGORY_ACCT"
+]
+},
+"ADEMPIERE__M_PRODUCT_CATEGORY_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_CATEGORY_TRL"
+]
+},
+"ADEMPIERE__M_PRODUCT_PO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_PO"
+]
+},
+"ADEMPIERE__M_PRODUCT_QUALITYTEST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_QUALITYTEST"
+]
+},
+"ADEMPIERE__M_PRODUCT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PRODUCT_TRL"
+]
+},
+"ADEMPIERE__M_PROMOTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTION"
+]
+},
+"ADEMPIERE__M_PROMOTIONDISTRIBUTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTIONDISTRIBUTION"
+]
+},
+"ADEMPIERE__M_PROMOTIONGROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTIONGROUP"
+]
+},
+"ADEMPIERE__M_PROMOTIONGROUPLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTIONGROUPLINE"
+]
+},
+"ADEMPIERE__M_PROMOTIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTIONLINE"
+]
+},
+"ADEMPIERE__M_PROMOTIONPRECONDITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTIONPRECONDITION"
+]
+},
+"ADEMPIERE__M_PROMOTIONREWARD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_PROMOTIONREWARD"
+]
+},
+"ADEMPIERE__M_QUALITYTEST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_QUALITYTEST"
+]
+},
+"ADEMPIERE__M_QUALITYTESTRESULT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_QUALITYTESTRESULT"
+]
+},
+"ADEMPIERE__M_RELATEDPRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_RELATEDPRODUCT"
+]
+},
+"ADEMPIERE__M_REPLENISH": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_REPLENISH"
+]
+},
+"ADEMPIERE__M_REQUISITION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_REQUISITION"
+]
+},
+"ADEMPIERE__M_REQUISITIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_REQUISITIONLINE"
+]
+},
+"ADEMPIERE__M_RMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_RMA"
+]
+},
+"ADEMPIERE__M_RMALINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_RMALINE"
+]
+},
+"ADEMPIERE__M_RMATAX": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_RMATAX"
+]
+},
+"ADEMPIERE__M_RMATYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_RMATYPE"
+]
+},
+"ADEMPIERE__M_SERNOCTL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SERNOCTL"
+]
+},
+"ADEMPIERE__M_SERNOCTLEXCLUDE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SERNOCTLEXCLUDE"
+]
+},
+"ADEMPIERE__M_SHIPPER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPER"
+]
+},
+"ADEMPIERE__M_SHIPPERCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERCFG"
+]
+},
+"ADEMPIERE__M_SHIPPERLABELS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERLABELS"
+]
+},
+"ADEMPIERE__M_SHIPPERLABELSCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERLABELSCFG"
+]
+},
+"ADEMPIERE__M_SHIPPERPACKAGING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERPACKAGING"
+]
+},
+"ADEMPIERE__M_SHIPPERPACKAGINGCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERPACKAGINGCFG"
+]
+},
+"ADEMPIERE__M_SHIPPERPICKUPTYPES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERPICKUPTYPES"
+]
+},
+"ADEMPIERE__M_SHIPPERPICKUPTYPESCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPERPICKUPTYPESCFG"
+]
+},
+"ADEMPIERE__M_SHIPPINGPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPINGPROCESSOR"
+]
+},
+"ADEMPIERE__M_SHIPPINGPROCESSORCFG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPINGPROCESSORCFG"
+]
+},
+"ADEMPIERE__M_SHIPPINGTRANSACTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPINGTRANSACTION"
+]
+},
+"ADEMPIERE__M_SHIPPINGTRANSACTIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SHIPPINGTRANSACTIONLINE"
+]
+},
+"ADEMPIERE__M_STORAGEONHAND": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_STORAGEONHAND"
+]
+},
+"ADEMPIERE__M_STORAGERESERVATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_STORAGERESERVATION"
+]
+},
+"ADEMPIERE__M_SUBSTITUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_SUBSTITUTE"
+]
+},
+"ADEMPIERE__M_TRANSACTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_TRANSACTION"
+]
+},
+"ADEMPIERE__M_TRANSACTIONALLOCATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_TRANSACTIONALLOCATION"
+]
+},
+"ADEMPIERE__M_WAREHOUSE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_WAREHOUSE"
+]
+},
+"ADEMPIERE__M_WAREHOUSE_ACCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__M_WAREHOUSE_ACCT"
+]
+},
+"ADEMPIERE__PA_ACHIEVEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_ACHIEVEMENT"
+]
+},
+"ADEMPIERE__PA_BENCHMARK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_BENCHMARK"
+]
+},
+"ADEMPIERE__PA_BENCHMARKDATA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_BENCHMARKDATA"
+]
+},
+"ADEMPIERE__PA_COLORSCHEMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_COLORSCHEMA"
+]
+},
+"ADEMPIERE__PA_DASHBOARDCONTENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DASHBOARDCONTENT"
+]
+},
+"ADEMPIERE__PA_DASHBOARDCONTENT_ACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DASHBOARDCONTENT_ACCESS"
+]
+},
+"ADEMPIERE__PA_DASHBOARDCONTENT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DASHBOARDCONTENT_TRL"
+]
+},
+"ADEMPIERE__PA_DASHBOARDPREFERENCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DASHBOARDPREFERENCE"
+]
+},
+"ADEMPIERE__PA_DOCUMENTSTATUS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DOCUMENTSTATUS"
+]
+},
+"ADEMPIERE__PA_DOCUMENTSTATUSACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DOCUMENTSTATUSACCESS"
+]
+},
+"ADEMPIERE__PA_DOCUMENTSTATUS_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_DOCUMENTSTATUS_TRL"
+]
+},
+"ADEMPIERE__PA_GOAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_GOAL"
+]
+},
+"ADEMPIERE__PA_GOALRESTRICTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_GOALRESTRICTION"
+]
+},
+"ADEMPIERE__PA_HIERARCHY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_HIERARCHY"
+]
+},
+"ADEMPIERE__PA_MEASURE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_MEASURE"
+]
+},
+"ADEMPIERE__PA_MEASURECALC": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_MEASURECALC"
+]
+},
+"ADEMPIERE__PA_RATIO": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_RATIO"
+]
+},
+"ADEMPIERE__PA_RATIOELEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_RATIOELEMENT"
+]
+},
+"ADEMPIERE__PA_REPORT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORT"
+]
+},
+"ADEMPIERE__PA_REPORTCOLUMN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTCOLUMN"
+]
+},
+"ADEMPIERE__PA_REPORTCOLUMNSET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTCOLUMNSET"
+]
+},
+"ADEMPIERE__PA_REPORTCOLUMN_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTCOLUMN_TRL"
+]
+},
+"ADEMPIERE__PA_REPORTCUBE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTCUBE"
+]
+},
+"ADEMPIERE__PA_REPORTLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTLINE"
+]
+},
+"ADEMPIERE__PA_REPORTLINESET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTLINESET"
+]
+},
+"ADEMPIERE__PA_REPORTLINE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTLINE_TRL"
+]
+},
+"ADEMPIERE__PA_REPORTSOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_REPORTSOURCE"
+]
+},
+"ADEMPIERE__PA_SLA_CRITERIA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_SLA_CRITERIA"
+]
+},
+"ADEMPIERE__PA_SLA_GOAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_SLA_GOAL"
+]
+},
+"ADEMPIERE__PA_SLA_MEASURE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PA_SLA_MEASURE"
+]
+},
+"ADEMPIERE__PP_COST_COLLECTOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_COST_COLLECTOR"
+]
+},
+"ADEMPIERE__PP_COST_COLLECTORMA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_COST_COLLECTORMA"
+]
+},
+"ADEMPIERE__PP_MRP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_MRP"
+]
+},
+"ADEMPIERE__PP_ORDER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER"
+]
+},
+"ADEMPIERE__PP_ORDER_BOM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_BOM"
+]
+},
+"ADEMPIERE__PP_ORDER_BOMLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_BOMLINE"
+]
+},
+"ADEMPIERE__PP_ORDER_BOMLINE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_BOMLINE_TRL"
+]
+},
+"ADEMPIERE__PP_ORDER_BOM_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_BOM_TRL"
+]
+},
+"ADEMPIERE__PP_ORDER_COST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_COST"
+]
+},
+"ADEMPIERE__PP_ORDER_NODE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_NODE"
+]
+},
+"ADEMPIERE__PP_ORDER_NODENEXT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_NODENEXT"
+]
+},
+"ADEMPIERE__PP_ORDER_NODE_ASSET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_NODE_ASSET"
+]
+},
+"ADEMPIERE__PP_ORDER_NODE_PRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_NODE_PRODUCT"
+]
+},
+"ADEMPIERE__PP_ORDER_NODE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_NODE_TRL"
+]
+},
+"ADEMPIERE__PP_ORDER_WORKFLOW": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_WORKFLOW"
+]
+},
+"ADEMPIERE__PP_ORDER_WORKFLOW_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_ORDER_WORKFLOW_TRL"
+]
+},
+"ADEMPIERE__PP_PRODUCT_BOM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_PRODUCT_BOM"
+]
+},
+"ADEMPIERE__PP_PRODUCT_BOMLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_PRODUCT_BOMLINE"
+]
+},
+"ADEMPIERE__PP_PRODUCT_BOMLINE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_PRODUCT_BOMLINE_TRL"
+]
+},
+"ADEMPIERE__PP_PRODUCT_BOM_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_PRODUCT_BOM_TRL"
+]
+},
+"ADEMPIERE__PP_PRODUCT_PLANNING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_PRODUCT_PLANNING"
+]
+},
+"ADEMPIERE__PP_WF_NODE_ASSET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_WF_NODE_ASSET"
+]
+},
+"ADEMPIERE__PP_WF_NODE_PRODUCT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__PP_WF_NODE_PRODUCT"
+]
+},
+"ADEMPIERE__QM_SPECIFICATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__QM_SPECIFICATION"
+]
+},
+"ADEMPIERE__QM_SPECIFICATIONLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__QM_SPECIFICATIONLINE"
+]
+},
+"ADEMPIERE__R_CATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_CATEGORY"
+]
+},
+"ADEMPIERE__R_CATEGORYUPDATES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_CATEGORYUPDATES"
+]
+},
+"ADEMPIERE__R_CONTACTINTEREST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_CONTACTINTEREST"
+]
+},
+"ADEMPIERE__R_GROUP": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_GROUP"
+]
+},
+"ADEMPIERE__R_GROUPUPDATES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_GROUPUPDATES"
+]
+},
+"ADEMPIERE__R_INTERESTAREA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_INTERESTAREA"
+]
+},
+"ADEMPIERE__R_ISSUEKNOWN": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUEKNOWN"
+]
+},
+"ADEMPIERE__R_ISSUEPROJECT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUEPROJECT"
+]
+},
+"ADEMPIERE__R_ISSUERECOMMENDATION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUERECOMMENDATION"
+]
+},
+"ADEMPIERE__R_ISSUESOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUESOURCE"
+]
+},
+"ADEMPIERE__R_ISSUESTATUS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUESTATUS"
+]
+},
+"ADEMPIERE__R_ISSUESYSTEM": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUESYSTEM"
+]
+},
+"ADEMPIERE__R_ISSUEUSER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_ISSUEUSER"
+]
+},
+"ADEMPIERE__R_MAILTEXT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_MAILTEXT"
+]
+},
+"ADEMPIERE__R_MAILTEXT_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_MAILTEXT_TRL"
+]
+},
+"ADEMPIERE__R_REQUEST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUEST"
+]
+},
+"ADEMPIERE__R_REQUESTACTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTACTION"
+]
+},
+"ADEMPIERE__R_REQUESTPROCESSOR": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTPROCESSOR"
+]
+},
+"ADEMPIERE__R_REQUESTPROCESSOR_ROUTE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTPROCESSOR_ROUTE"
+]
+},
+"ADEMPIERE__R_REQUESTTYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTTYPE"
+]
+},
+"ADEMPIERE__R_REQUESTTYPEUPDATES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTTYPEUPDATES"
+]
+},
+"ADEMPIERE__R_REQUESTUPDATE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTUPDATE"
+]
+},
+"ADEMPIERE__R_REQUESTUPDATES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_REQUESTUPDATES"
+]
+},
+"ADEMPIERE__R_RESOLUTION": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_RESOLUTION"
+]
+},
+"ADEMPIERE__R_STANDARDRESPONSE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_STANDARDRESPONSE"
+]
+},
+"ADEMPIERE__R_STATUS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_STATUS"
+]
+},
+"ADEMPIERE__R_STATUSCATEGORY": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__R_STATUSCATEGORY"
+]
+},
+"ADEMPIERE__SSO_PRINCIPALCONFIG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__SSO_PRINCIPALCONFIG"
+]
+},
+"ADEMPIERE__S_EXPENSETYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_EXPENSETYPE"
+]
+},
+"ADEMPIERE__S_RESOURCE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_RESOURCE"
+]
+},
+"ADEMPIERE__S_RESOURCEASSIGNMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_RESOURCEASSIGNMENT"
+]
+},
+"ADEMPIERE__S_RESOURCETYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_RESOURCETYPE"
+]
+},
+"ADEMPIERE__S_RESOURCEUNAVAILABLE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_RESOURCEUNAVAILABLE"
+]
+},
+"ADEMPIERE__S_TIMEEXPENSE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_TIMEEXPENSE"
+]
+},
+"ADEMPIERE__S_TIMEEXPENSELINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_TIMEEXPENSELINE"
+]
+},
+"ADEMPIERE__S_TIMETYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_TIMETYPE"
+]
+},
+"ADEMPIERE__S_TRAINING": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_TRAINING"
+]
+},
+"ADEMPIERE__S_TRAINING_CLASS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__S_TRAINING_CLASS"
+]
+},
+"ADEMPIERE__TEST": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__TEST"
+]
+},
+"ADEMPIERE__TESTUU": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__TESTUU"
+]
+},
+"ADEMPIERE__TESTUUDET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__TESTUUDET"
+]
+},
+"ADEMPIERE__TESTUU_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__TESTUU_TRL"
+]
+},
+"ADEMPIERE__T_REPORT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__T_REPORT"
+]
+},
+"ADEMPIERE__U_BLACKLISTCHEQUE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__U_BLACKLISTCHEQUE"
+]
+},
+"ADEMPIERE__U_POSTERMINAL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__U_POSTERMINAL"
+]
+},
+"ADEMPIERE__U_ROLEMENU": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__U_ROLEMENU"
+]
+},
+"ADEMPIERE__U_WEBMENU": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__U_WEBMENU"
+]
+},
+"ADEMPIERE__U_WEB_PROPERTIES": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__U_WEB_PROPERTIES"
+]
+},
+"ADEMPIERE__WS_WEBSERVICE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICE"
+]
+},
+"ADEMPIERE__WS_WEBSERVICEFIELDINPUT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICEFIELDINPUT"
+]
+},
+"ADEMPIERE__WS_WEBSERVICEFIELDOUTPUT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICEFIELDOUTPUT"
+]
+},
+"ADEMPIERE__WS_WEBSERVICEMETHOD": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICEMETHOD"
+]
+},
+"ADEMPIERE__WS_WEBSERVICETYPE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICETYPE"
+]
+},
+"ADEMPIERE__WS_WEBSERVICETYPEACCESS": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICETYPEACCESS"
+]
+},
+"ADEMPIERE__WS_WEBSERVICE_PARA": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__WS_WEBSERVICE_PARA"
+]
+},
+"ADEMPIERE__W_ADVERTISEMENT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_ADVERTISEMENT"
+]
+},
+"ADEMPIERE__W_BASKET": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_BASKET"
+]
+},
+"ADEMPIERE__W_BASKETLINE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_BASKETLINE"
+]
+},
+"ADEMPIERE__W_CLICK": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_CLICK"
+]
+},
+"ADEMPIERE__W_CLICKCOUNT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_CLICKCOUNT"
+]
+},
+"ADEMPIERE__W_COUNTER": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_COUNTER"
+]
+},
+"ADEMPIERE__W_COUNTERCOUNT": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_COUNTERCOUNT"
+]
+},
+"ADEMPIERE__W_MAILMSG": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_MAILMSG"
+]
+},
+"ADEMPIERE__W_MAILMSG_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_MAILMSG_TRL"
+]
+},
+"ADEMPIERE__W_STORE": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_STORE"
+]
+},
+"ADEMPIERE__W_STORE_TRL": {
+"layer": "silver",
+"needs": [
+"bronze__ADEMPIERE__W_STORE_TRL"
+]
+},
+"bronze__ADEMPIERE__AD_ALERT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ALERTPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ALERTRECIPIENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ALERTRULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ARCHIVE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ATTACHMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ATTACHMENTNOTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ATTRIBUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ATTRIBUTE_VALUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_AUTHORIZATIONACCOUNT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_AUTHORIZATIONCREDENTIAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_AUTHORIZATIONPROVIDER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_AUTHORIZATIONSCOPEPROV": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_BROADCASTMESSAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_BROADCASTMESSAGE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CHART": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CHARTDATASOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CHARTDATASOURCE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CHART_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CLIENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CLIENTINFO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CLIENTSHARE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_COLOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_COLOR_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_COLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_COLUMN_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_COLUMN_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CTXHELP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CTXHELPMSG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CTXHELPMSG_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_CTXHELPSUGGESTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_DESKTOP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_DESKTOPWORKBENCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_DESKTOP_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_DOCUMENT_ACTION_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ELEMENT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ENTITYTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ERROR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FIELD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FIELDGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FIELDGROUP_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FIELDSUGGESTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FIELD_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FIND": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FORM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FORM_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_FORM_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_HOUSEKEEPING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_IMAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_IMPFORMAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_IMPFORMAT_ROW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_IMPORTTEMPLATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_IMPORTTEMPLATEACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INDEXCOLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFOCOLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFOCOLUMN_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFOPROCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFORELATED": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFOWINDOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFOWINDOW_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_INFOWINDOW_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ISSUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABELASSIGNMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABELCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABELCATEGORYTABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABELCATEGORY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABELPRINTER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABELPRINTERFUNCTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LABEL_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LANGUAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LDAPACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_LDAPPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MENU": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MENU_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MESSAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MESSAGE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MIGRATIONSCRIPT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MODELGENERATORTEMPLATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MODELVALIDATOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_MODIFICATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_NOTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ORG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ORGINFO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ORGTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_EXP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_EXP_COMMON": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_EXP_DETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_IMP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_BACKUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_DETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_INST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_IMP_PROC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PACKAGE_UUID_MAP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PASSWORDRULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PASSWORD_HISTORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PINSTANCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PINSTANCE_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_POSTIT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PREFERENCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTCOLOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTCOLOR_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTFONT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTFORM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTFORMAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTFORMATITEM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTFORMATITEM_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTFORMAT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTGRAPH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTHEADERFOOTER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTLABEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTLABELLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTLABELLINE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTPAPER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRINTTABLEFORMAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PRIVATE_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_DRILLRULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_DRILLRULE_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_DRILLRULE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_PARA_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_PROCESS_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_RECENTITEM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_RECORD_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REFERENCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REFERENCE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REF_LIST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REF_LIST_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REF_TABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REGISTRATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_RELATIONTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPLICATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPLICATIONDOCUMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPLICATIONSTRATEGY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPLICATIONTABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPLICATION_RUN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPORTVIEW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPORTVIEW_COL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_REPORTVIEW_COLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ROLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ROLE_INCLUDED": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ROLE_ORGACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_RULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SCHEDULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SCHEDULER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SCHEDULERRECIPIENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SCHEDULER_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SEARCHDEFINITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SEQUENCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SEQUENCE_AUDIT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SEQUENCE_NO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SESSION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SMTP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_STATUSLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_STATUSLINEUSEDIN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_STORAGEPROVIDER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_STYLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_STYLELINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SYSCONFIG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_SYSTEM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TAB": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLEINDEX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLEPARTITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLEVALRULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLE_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLE_SCRIPTVALIDATOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TABLE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TAB_CUSTOMIZATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TAB_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TASK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TASKINSTANCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TASK_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TASK_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TOOLBARBUTTON": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TOOLBARBUTTONRESTRICT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREEBAR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEBP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODECMC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODECMM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODECMS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODECMT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEMM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEPR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEU1": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEU2": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEU3": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREENODEU4": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREE_FAVORITE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_TREE_FAVORITE_NODE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERBPACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_FIELD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_INFO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_INFO_COLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_INFO_RELATED": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_PROC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_PROC_PARAMETER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_TAB": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_THEME": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_THEME_DETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERDEF_WIN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERMAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERPREFERENCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USERQUERY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USER_ORGACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USER_ROLES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_USER_SUBSTITUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_VAL_RULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_VERIFYMIGRATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_VIEWCOLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_VIEWCOMPONENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_ACTIVITY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_ACTIVITYAPPROVER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_ACTIVITYRESULT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_BLOCK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_EVENTAUDIT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_NEXTCONDITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_NODE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_NODENEXT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_NODE_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_NODE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_PROCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_PROCESSDATA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WF_RESPONSIBLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WINDOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WINDOW_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WINDOW_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WIZARDPROCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WLISTBOX_CUSTOMIZATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKBENCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKBENCHWINDOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKBENCH_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKFLOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKFLOWPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKFLOW_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_WORKFLOW_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__AD_ZOOMCONDITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_CLIENTEXCEPTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_CLIENTLEVEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_FIELD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_FORM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_LEVEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_MODULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_PROCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_PROCESS_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_REF_LIST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_TAB": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_TASK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_WINDOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__ASP_WORKFLOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_ADDITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_CHANGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_CHANGE_AMT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_CLASS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_DELIVERY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_DISPOSED": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_GROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_GROUP_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_GROUP_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_INFO_FIN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_INFO_INS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_INFO_LIC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_INFO_OTH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_INFO_TAX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_PRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_RETIREMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_REVAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_REVAL_ENTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_REVAL_INDEX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_SPLIT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_SPREAD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_TRANSFER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_TYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_ASSET_USE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_BUILD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_CONVENTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_ENTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_EXP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_FORECAST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_METHOD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_TABLE_DETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_TABLE_HEADER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_DEPRECIATION_WORKFILE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_FUNDINGMODE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_FUNDINGMODE_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_REGISTRATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_REGISTRATIONATTRIBUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_REGISTRATIONPRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__A_REGISTRATIONVALUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_BID": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_BIDCOMMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_BUYER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_BUYERFUNDS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_OFFER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_SELLER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_SELLERFUNDS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_TOPIC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_TOPICCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__B_TOPICTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSCONTAINER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSLISTBPGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSLISTROLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSMEDIA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSNEWSCHANNEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSPROFILE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_ACCESSSTAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_AD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_AD_CAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_BROADCASTSERVER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CHAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CHATENTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CHATTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CHATTYPEUPDATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CHATUPDATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CONTAINER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CONTAINERTTABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CONTAINER_ELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CONTAINER_ELEMENT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CONTAINER_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CONTAINER_URL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CSTAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CSTAGETTABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CSTAGE_ELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CSTAGE_ELEMENT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_CSTAGE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_MEDIA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_MEDIADEPLOY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_MEDIA_SERVER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_NEWSCHANNEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_NEWSITEM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_TEMPLATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_TEMPLATETABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_TEMPLATE_AD_CAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_WEBPROJECT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_WEBPROJECT_DOMAIN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CM_WIKITOKEN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__CREATE_JAVA_LOB_TABLE_5f05e67e": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_1099BOX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACCTPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACCTSCHEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACCTSCHEMA_DEFAULT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACCTSCHEMA_ELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACCTSCHEMA_GL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACTIVITY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ACTIVITY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ADDRESSTRANSACTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ADDRESSVALIDATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ADDRESSVALIDATIONCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ALLOCATIONHDR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ALLOCATIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKACCOUNT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKACCOUNTDOC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKACCOUNT_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKACCOUNT_PROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKSTATEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKSTATEMENTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKSTATEMENTLOADER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKSTATEMENTMATCHER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BANKTRANSFER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BPARTNER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BPARTNER_LOCATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BPARTNER_PRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_BANKACCOUNT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_CUSTOMER_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_EDI": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_EMPLOYEE_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_GROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_GROUP_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_RELATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_SHIPPINGACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_VENDOR_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_BP_WITHHOLDING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CALENDAR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CAMPAIGN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CAMPAIGN_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CASH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CASHBOOK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CASHBOOK_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CASHLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CASHPLAN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CASHPLANLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CHANNEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CHARGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CHARGETYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CHARGETYPE_DOCTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CHARGE_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CHARGE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CITY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COMMISSION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COMMISSIONAMT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COMMISSIONDETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COMMISSIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COMMISSIONRUN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CONTACTACTIVITY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CONVERSIONTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COUNTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COUNTRYGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COUNTRYGROUPCOUNTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COUNTRYGROUP_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_COUNTRY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CURRENCY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CURRENCY_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CURRENCY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CYCLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CYCLEPHASE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_CYCLESTEP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DEPOSITBATCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DEPOSITBATCHLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DOCBASEGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DOCBASEGROUPLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DOCTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DOCTYPECOUNTER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DOCTYPE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DUNNING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DUNNINGLEVEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DUNNINGLEVEL_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DUNNINGRUN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DUNNINGRUNENTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_DUNNINGRUNLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ELEMENTVALUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ELEMENTVALUE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_GREETING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_GREETING_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INTERORG_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICEBATCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICEBATCHLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICELINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICEPAYSCHEDULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICESCHEDULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_INVOICETAX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_JOB": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_JOBASSIGNMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_JOBCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_JOBREMUNERATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_LANDEDCOST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_LANDEDCOSTALLOCATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_LOCATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_NONBUSINESSDAY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ONLINETRXHISTORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_OPPORTUNITY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDERLANDEDCOST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDERLANDEDCOSTALLOCATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDERLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDERPAYSCHEDULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDERSOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORDERTAX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_ORGASSIGNMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENTALLOCATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENTBATCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENTPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENTTERM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENTTERM_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYMENTTRANSACTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYSCHEDULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYSELECTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYSELECTIONCHECK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PAYSELECTIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PERIOD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PERIODCONTROL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PHASE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_POS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_POSKEY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_POSKEYLAYOUT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_POSPAYMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_POSTENDERTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECTISSUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECTISSUEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECTPHASE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECTTASK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECTTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_PROJECT_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RECURRING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RECURRINGGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RECURRING_RUN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REGION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REGION_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REMUNERATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REVENUERECOGNITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REVENUERECOGNITION_PLAN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REVENUERECOGNITION_RUN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_REVENUERECOG_SERVICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQ": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQLINEQTY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQRESPONSE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQRESPONSELINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQRESPONSELINEQTY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQ_TOPIC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQ_TOPICSUBSCRIBER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_RFQ_TOPICSUBSCRIBERONLY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SALESREGION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SALESREGION_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SALESSTAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SALESSTAGE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SERVICELEVEL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SERVICELEVELLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SUBACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SUBSCRIPTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SUBSCRIPTIONTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_SUBSCRIPTION_DELIVERY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TASK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXBASE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXCATEGORY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXDECLARATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXDECLARATIONACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXDECLARATIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXDEFINITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXPOSTAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXPROVIDER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXPROVIDERCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAXTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAX_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_TAX_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_UOM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_UOM_CONVERSION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_UOM_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_USERREMUNERATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_VALIDCOMBINATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_WITHHOLDING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_WITHHOLDING_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__C_YEAR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__DBREPLICASYNCVERIFIER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__DD_NETWORKDISTRIBUTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__DD_NETWORKDISTRIBUTIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__DD_ORDER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__DD_ORDERLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__EXP_FORMAT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__EXP_FORMATLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__EXP_PROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__EXP_PROCESSORPARAMETER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__EXP_PROCESSOR_TYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__FACT_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__FACT_ACCT_SUMMARY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__FACT_RECONCILIATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_BUDGET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_BUDGETCONTROL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_CATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_CATEGORY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_DISTRIBUTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_DISTRIBUTIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_FUND": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_FUNDRESTRICTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_JOURNAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_JOURNALBATCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_JOURNALGENERATOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_JOURNALGENERATORLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_JOURNALGENERATORSOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__GL_JOURNALLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_ATTRIBUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_CONCEPT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_CONCEPT_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_CONCEPT_CATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_CONTRACT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_DEPARTMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_EMPLOYEE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_JOB": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_LIST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_LISTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_LISTTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_LISTVERSION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_MOVEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_PAYROLL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_PAYROLLCONCEPT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_PERIOD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_PROCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__HR_YEAR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__IMP_PROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__IMP_PROCESSORPARAMETER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__IMP_PROCESSOR_TYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__JAVA_CLASS_MD5_TABLE_5138513d": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_CATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_CATEGORYVALUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_COMMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_ENTRY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_ENTRYCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_ENTRYRELATED": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_INDEX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_INDEXSTOP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_SOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_SYNONYM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_TOPIC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__K_TYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__MFA_METHOD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__MFA_REGISTEREDDEVICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__MFA_REGISTRATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__MFA_RULE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTEINSTANCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTEINSTANCELINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTESEARCH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTESET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTESETEXCLUDE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTESETINSTANCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTEUSE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_ATTRIBUTEVALUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_BOM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_BOMALTERNATIVE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_BOMPRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_BP_PRICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_CHANGENOTICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_CHANGEREQUEST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COMMODITYSHIPMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COSTDETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COSTELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COSTHISTORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COSTQUEUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_COSTTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DEMAND": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DEMANDDETAIL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DEMANDLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISCOUNTSCHEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISCOUNTSCHEMABREAK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISCOUNTSCHEMALINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISTRIBUTIONLIST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISTRIBUTIONLISTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISTRIBUTIONRUN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_DISTRIBUTIONRUNLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_EDI": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_EDI_INFO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_FORECAST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_FORECASTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_FREIGHT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_FREIGHTCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INOUT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INOUTCONFIRM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INOUTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INOUTLINECONFIRM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INOUTLINEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INVENTORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INVENTORYLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_INVENTORYLINEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_LOCATOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_LOCATORTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_LOT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_LOTCTL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_LOTCTLEXCLUDE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MATCHINV": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MATCHPO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MOVEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MOVEMENTCONFIRM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MOVEMENTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MOVEMENTLINECONFIRM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_MOVEMENTLINEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_OPERATIONRESOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PACKAGE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PACKAGELINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PACKAGEMPS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PARTTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PERPETUALINV": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRICELIST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRICELIST_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRICELIST_VERSION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRICELIST_VERSION_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTDOWNLOAD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTIONLINEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTIONPLAN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTOPERATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTPRICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCTPRICEVENDORBREAK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_BOM_OLD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_CATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_CATEGORY_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_CATEGORY_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_PO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_QUALITYTEST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PRODUCT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTIONDISTRIBUTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTIONGROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTIONGROUPLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTIONPRECONDITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_PROMOTIONREWARD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_QUALITYTEST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_QUALITYTESTRESULT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_RELATEDPRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_REPLENISH": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_REQUISITION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_REQUISITIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_RMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_RMALINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_RMATAX": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_RMATYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SERNOCTL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SERNOCTLEXCLUDE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERLABELS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERLABELSCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERPACKAGING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERPACKAGINGCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERPICKUPTYPES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPERPICKUPTYPESCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPINGPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPINGPROCESSORCFG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPINGTRANSACTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SHIPPINGTRANSACTIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_STORAGEONHAND": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_STORAGERESERVATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_SUBSTITUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_TRANSACTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_TRANSACTIONALLOCATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_WAREHOUSE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__M_WAREHOUSE_ACCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_ACHIEVEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_BENCHMARK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_BENCHMARKDATA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_COLORSCHEMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DASHBOARDCONTENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DASHBOARDCONTENT_ACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DASHBOARDCONTENT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DASHBOARDPREFERENCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DOCUMENTSTATUS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DOCUMENTSTATUSACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_DOCUMENTSTATUS_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_GOAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_GOALRESTRICTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_HIERARCHY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_MEASURE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_MEASURECALC": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_RATIO": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_RATIOELEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTCOLUMN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTCOLUMNSET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTCOLUMN_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTCUBE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTLINESET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTLINE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_REPORTSOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_SLA_CRITERIA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_SLA_GOAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PA_SLA_MEASURE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_COST_COLLECTOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_COST_COLLECTORMA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_MRP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_BOM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_BOMLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_BOMLINE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_BOM_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_COST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_NODE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_NODENEXT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_NODE_ASSET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_NODE_PRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_NODE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_WORKFLOW": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_ORDER_WORKFLOW_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_PRODUCT_BOM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_PRODUCT_BOMLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_PRODUCT_BOMLINE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_PRODUCT_BOM_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_PRODUCT_PLANNING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_WF_NODE_ASSET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__PP_WF_NODE_PRODUCT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__QM_SPECIFICATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__QM_SPECIFICATIONLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_CATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_CATEGORYUPDATES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_CONTACTINTEREST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_GROUP": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_GROUPUPDATES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_INTERESTAREA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUEKNOWN": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUEPROJECT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUERECOMMENDATION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUESOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUESTATUS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUESYSTEM": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_ISSUEUSER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_MAILTEXT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_MAILTEXT_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUEST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTACTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTPROCESSOR": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTPROCESSOR_ROUTE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTTYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTTYPEUPDATES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTUPDATE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_REQUESTUPDATES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_RESOLUTION": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_STANDARDRESPONSE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_STATUS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__R_STATUSCATEGORY": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__SSO_PRINCIPALCONFIG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_EXPENSETYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_RESOURCE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_RESOURCEASSIGNMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_RESOURCETYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_RESOURCEUNAVAILABLE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_TIMEEXPENSE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_TIMEEXPENSELINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_TIMETYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_TRAINING": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__S_TRAINING_CLASS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__TEST": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__TESTUU": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__TESTUUDET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__TESTUU_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__T_REPORT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__U_BLACKLISTCHEQUE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__U_POSTERMINAL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__U_ROLEMENU": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__U_WEBMENU": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__U_WEB_PROPERTIES": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICEFIELDINPUT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICEFIELDOUTPUT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICEMETHOD": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICETYPE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICETYPEACCESS": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__WS_WEBSERVICE_PARA": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_ADVERTISEMENT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_BASKET": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_BASKETLINE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_CLICK": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_CLICKCOUNT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_COUNTER": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_COUNTERCOUNT": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_MAILMSG": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_MAILMSG_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_STORE": {
+"layer": "bronze",
+"needs": []
+},
+"bronze__ADEMPIERE__W_STORE_TRL": {
+"layer": "bronze",
+"needs": []
+},
+"gold__category_region_sales": {
+"layer": "gold",
+"needs": [
+"ADEMPIERE__C_BPARTNER_LOCATION",
+"ADEMPIERE__C_LOCATION",
+"ADEMPIERE__C_ORDER",
+"ADEMPIERE__C_ORDERLINE",
+"ADEMPIERE__C_REGION",
+"ADEMPIERE__M_PRODUCT",
+"ADEMPIERE__M_PRODUCT_CATEGORY"
+]
+},
+"gold__invoices_by_month": {
+"layer": "gold",
+"needs": [
+"ADEMPIERE__C_INVOICE"
+]
+},
+"gold__orders_per_customer": {
+"layer": "gold",
+"needs": [
+"ADEMPIERE__C_BPARTNER",
+"ADEMPIERE__C_ORDER"
+]
+},
+"gold__sales_by_month": {
+"layer": "gold",
+"needs": [
+"ADEMPIERE__C_BPARTNER",
+"ADEMPIERE__C_ORDER"
+]
+}
+}

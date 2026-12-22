@@ -5,9 +5,9 @@ the workspace.
 
 ## P5.1 Build or adopt (decision F1)
 
-The four candidates of the Phase 5 plan, read on 21 Dec 2026. **None was run:** building a downloaded crate runs its
-build scripts, which is third-party code, so each was judged from its source, documentation and repository. Running
-the iDempiere graph on one of them, as the plan asks, needs the owner's consent to that.
+The four candidates of the Phase 5 plan, read on 21 Dec 2026. **None was run at first:** building a downloaded crate runs
+its build scripts, which is third-party code, so each was judged from its source, documentation and repository. The
+owner then allowed running rivers: see the follow-up below.
 
 | Candidate | Licence | Maturity | What it does | What it lacks against the parity list |
 | --- | --- | --- | --- | --- |
@@ -20,6 +20,52 @@ the iDempiere graph on one of them, as the plan asks, needs the owner's consent 
 from the plan, pause and resume with change proposals, ledger facts, CDC services. The one with the most of the rest
 (rivers) brings the two things this phase exists to remove (a Python-defined graph, a non-open-source store). swale's
 state model is close to the one below and worth reading, not depending on. **Proposed F1: our own core.**
+
+### P5.1 follow-up: rivers run on the iDempiere graph (22 Dec 2026)
+
+With the owner's consent rivers 0.7.2 was installed from its published wheel (`pip install --only-binary=:all:`, so
+no build script ran) into a fresh virtual environment, and run on the real iDempiere pipeline graph. swale was not
+run (consent covered rivers). Files: `rivers/`.
+
+- `graph.py` reads the graph from the pipeline repository as written (`ekos-lakehouse-oracle/pipeline`): one bronze
+  asset per dbt source, the silver and gold models with their `ref()` / `source()` edges. **1,702 assets, 861
+  edges** (849 bronze, 849 silver, 4 gold); a `$` in an Oracle name is the source's sanitised name, and the bronze
+  count is checked against `lakehouse.lock.json`.
+- `idem_repo.py` turns it into a rivers `CodeRepository`: each asset appends `start` and `done` with its pid to an
+  effect log and sleeps `FLOW_STEP_MS` between them. `run.py time` makes one run on rivers' embedded store
+  (SurrealKV); `run.py crash` SIGKILLs the run's process group after N seconds and resumes **the same run id** with
+  `materialize(resume=True)`, K times, then lets it finish; `analyse.py` splits the effect log by attempt.
+
+| Run (12-core machine) | Result |
+| --- | --- |
+| Steps do nothing, parallel executor, 8 workers | 1,702 of 1,702, order kept; load and resolve 0.93 s, run **19.9 s**; peak 235 MB in the scheduler, 188 MB in a worker; store 33 MB |
+| Steps do nothing, in-process executor | run 20.3 s, peak 227 MB |
+| Steps take 50 ms, 8 workers | run 20.3 s; 8 steps at once at most. The 50 ms of work hardly shows: about 12 ms of rivers' own time per step bounds the run |
+
+Kill and resume, steps of 50 ms (the store syncs every write: `sync="every"` in its log):
+
+| Trial | Kills | What rivers' resume knew of the steps that had finished | Finished steps run again |
+| --- | --- | --- | --- |
+| 8 workers, kill after 8 s | 2 (the third run finished first) | 602 of 993; then 1,216 of 1,673 | 391, then 457 |
+| 8 workers, after 5 s | 3 | 303 of 555; 672 of 921; 966 of 1,280 | 252, 249, 314 |
+| 8 workers, after 12 s | 1 | 892 of 1,627 | 735 |
+| in-process, after 8 s | 3 | 131 of 133; 270 of 273; 409 of 411 | 2, 3, 2 |
+
+In every trial every asset finished and no step started before its upstream had finished. But **a completion is
+recorded through an in-memory queue** (`event writer queue depth high — storage may be falling behind`, up to 876
+deep), so a kill loses what was queued, and resume runs those steps again: up to 45 % of the finished steps with 8
+workers. That is harmless for an idempotent step and a second effect for one that is not; rivers has no notion of
+the difference (no intent record, no "not idempotent, do not retry"). A step in flight at the kill is simply run
+again.
+
+**Two processes on one store.** The embedded store takes a process lock: a second `materialize` on the same
+directory retried for 21 s until the first finished, then made its own run. A second scheduler for failover
+therefore needs a SurrealDB server, which is the Business Source Licence part.
+
+**Finding.** rivers does what its documentation says and is fast to set up, and scheduling 1,702 steps costs it
+about 20 s against the spike's 9.8 s for 1,802 (P5.2, before the incremental fold). It confirms F1 rather than
+changing it: its resume breaks RFC 0312 §4.1 rule 2 (a completion lived only in its memory) and rule 4 (a step that is not
+idempotent is run again), and multi-process operation needs the non-open-source server.
 
 ## P5.2 The state model
 
