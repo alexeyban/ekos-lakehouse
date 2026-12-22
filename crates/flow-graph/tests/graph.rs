@@ -261,8 +261,14 @@ fn a_source_outside_the_plan_is_external_and_named() {
 fn the_ledger_lineage_is_compared_both_ways() {
     use flow_graph::lineage::{LedgerEdge, LedgerRef, cross_check};
     let g = build(&fixture()).unwrap();
+    // Both spellings EKOS writes: a path under an observed `.`, and a `[[sources]]` key (`pipeline:dbt`).
     let model = |n: &str| LedgerRef::Model {
-        project: "pipeline/dbt".into(),
+        project: if n.starts_with("gold") {
+            "pipeline:dbt"
+        } else {
+            "pipeline/dbt"
+        }
+        .into(),
         name: n.into(),
     };
     let source = |t: &str| LedgerRef::Source {
