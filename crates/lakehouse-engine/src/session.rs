@@ -289,6 +289,8 @@ async fn provider(t: Table) -> DFResult<Arc<dyn TableProvider>> {
 /// An Iceberg table whose scan is given only the conditions it reads rightly. iceberg-datafusion 0.11
 /// takes `CAST(c AS t) = v` for `c = v`, and `NOT (a AND f(b))` for `NOT a`: the scan then leaves out rows
 /// that match, and filtering again after it does not bring them back.
+/// Reported and fixed upstream, not released yet: apache/datafusion-iceberg#36 (casts) and #44 (`NOT`), in
+/// the crate that moved there after 0.11.0. Drop this wrapper on a release with both.
 #[derive(Debug)]
 struct Scanned(IcebergStaticTableProvider);
 

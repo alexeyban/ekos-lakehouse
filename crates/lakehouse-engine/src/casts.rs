@@ -1,6 +1,7 @@
 //! Casts that lose something, kept as they are written. DataFusion 54.2 moves a cast from a column to the
 //! literal it is compared with: `CAST(amount AS INTEGER) = 3` becomes `amount = 3.00`, which 3.40 is not.
 //! The rows are gone without a word. A function in the cast's place is left alone.
+//! Fixed upstream in DataFusion 56.0.0 (apache/datafusion#23095); drop this on the move to it.
 
 use datafusion::arrow::compute::{CastOptions, cast_with_options};
 use datafusion::arrow::datatypes::{DataType, TimeUnit};
