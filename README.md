@@ -81,8 +81,8 @@ Trino wins 6 of them and is up to 2.4 times faster at a join, a distinct count a
 data is larger on disk after maintenance (28.6 against 18.1 MB on iDempiere).
 
 **Moving a project.** `lakehouse switch native` is a dry run on a clone; `--apply` is one commit, and `switch trino
---apply` goes back. `ekos-lake catalog move --copy-files --apply` re-registers the tables in another catalog and copies
-their files without rewriting a row (880 Dolibarr tables in 22 s). ekos-cdc keeps its offsets.
+--apply` goes back. `ekos-lakehouse lakehouse catalog move --to <lake.toml> --copy-files --apply` re-registers the tables
+in another catalog and copies their files without rewriting a row (880 Dolibarr tables in 22 s). ekos-cdc keeps its offsets.
 [docs/migrating-to-native.md](docs/migrating-to-native.md) has every step.
 
 **Not on the native profile yet:** Pentaho and Talend packages (constructs such as `UNNEST` and arrays are not
