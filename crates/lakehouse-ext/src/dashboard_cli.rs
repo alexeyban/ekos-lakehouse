@@ -177,6 +177,66 @@ fn prepare(ctx: &CommandContext<'_>, s: &Settings, repo: &Path) -> anyhow::Resul
     })
 }
 
+/// `lakehouse dashboards datasets` (EKOS RFC 0319, P7.8): each gold mart's dataset from the
+/// ledger. Writing needs `superset-datasets = true`; `--dry-run` writes nothing.
+pub fn datasets(
+    ctx: &CommandContext<'_>,
+    s: &Settings,
+    repo: &Path,
+    dry: bool,
+    json_out: bool,
+) -> anyhow::Result<()> {
+    use crate::dataset_sync as sync;
+    anyhow::ensure!(
+        dry || s.dashboards.superset_datasets == Some(true),
+        "writing datasets to Superset is off: set superset-datasets = true in \
+         [extensions.lakehouse.dashboards] (or use --dry-run)"
+    );
+    let p = prepare(ctx, s, repo)?;
+    let db = p.settings.superset_database_id.ok_or_else(|| {
+        anyhow::anyhow!("set superset-database-id in [extensions.lakehouse.dashboards]")
+    })?;
+    let schema = p
+        .settings
+        .superset_schema
+        .clone()
+        .unwrap_or_else(|| p.target.gold_schema.clone());
+    let (products, domains) = {
+        let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+        let objects = store.all_objects()?;
+        (
+            ekos_govern::products::latest(&objects),
+            ekos_govern::domains::latest(&objects),
+        )
+    };
+    let marts = dash::marts_of(&crate::ask_cmd::existing_marts(repo).0, &p.plan);
+    let wanted: Vec<sync::Desired> = marts
+        .iter()
+        .map(|m| sync::desired(m, &schema, &products, &domains))
+        .collect();
+    let settings = p.settings.clone();
+    let out = crate::off_runtime(move || {
+        let sup = Superset::connect(&settings)?;
+        sync::sync(&sup, db, &wanted, dry)
+    })?;
+    if out.iter().any(|o| o.wrote) {
+        let store = crate::facts::open_store_waiting(ctx.config, ctx.cwd)?;
+        let run = format!("datasets-{}", crate::monitor::now());
+        for o in out.iter().filter(|o| o.wrote) {
+            sync::record(store.as_ref(), &run, o)?;
+        }
+    }
+    if json_out {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&json!({"datasets": out, "dry_run": dry}))?
+        );
+    } else {
+        print!("{}", sync::render(&out, dry));
+    }
+    Ok(())
+}
+
 /// No engine configured: a command that needs one says so when it asks.
 struct NoEngine;
 

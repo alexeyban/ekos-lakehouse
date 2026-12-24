@@ -14,6 +14,7 @@ pub mod dashboard_change;
 mod dashboard_cli;
 pub mod dashboard_tool;
 pub mod dashboards;
+pub mod dataset_sync;
 pub mod deletes;
 pub mod docs;
 pub mod doctor;
@@ -1633,6 +1634,26 @@ impl EkosExtension for LakehouseExtension {
                                         .help("Say what would change; write nothing"),
                                 ),
                         )
+                        .subcommand(
+                            clap::Command::new("datasets")
+                                .about(
+                                    "Give each gold mart its dataset in Superset with descriptions, \
+                                     metrics, owners and certification from the ledger (EKOS RFC \
+                                     0319; needs superset-datasets = true)",
+                                )
+                                .arg(
+                                    clap::Arg::new("dry-run")
+                                        .long("dry-run")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Say what would change; write nothing"),
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
                         .subcommands(dashboard_cli::commands()),
                 )
                 .subcommand(
@@ -1854,6 +1875,8 @@ impl EkosExtension for LakehouseExtension {
                 Class::External,
                 false,
             ),
+            // EKOS RFC 0319 (P7.8): writes datasets in Superset from the ledger.
+            ("lakehouse dashboards datasets", Class::External, false),
             // EKOS RFC 0258 phases 1, 2, 4, 5 (and RFC 0248 §2.4's bundle): every write reaches
             // Superset (and the engine for a sandbox mart build); a merge is a person's decision.
             ("lakehouse dashboards publish", Class::External, false),
@@ -5396,6 +5419,13 @@ fn dashboards_cmd(
             }
             Ok(())
         }
+        Some(("datasets", m)) => dashboard_cli::datasets(
+            ctx,
+            &settings,
+            &pipeline_dir(&settings, ctx),
+            m.get_flag("dry-run"),
+            m.get_flag("json"),
+        ),
         Some((name, sub)) if dashboard_cli::handles(name) => {
             dashboard_cli::run(ctx, &settings, &pipeline_dir(&settings, ctx), name, sub)
         }

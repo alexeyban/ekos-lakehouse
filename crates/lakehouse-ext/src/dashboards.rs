@@ -45,6 +45,9 @@ pub struct DashboardsSettings {
     pub superset_header: Option<bool>,
     /// The console page the header links to (the chain), e.g. `https://ekos.example/ext/lakehouse`.
     pub console_url: Option<String>,
+    /// EKOS RFC 0319 (P7.8): write each gold mart's dataset — descriptions, metrics, owners and
+    /// certification — from the ledger. Default false: `datasets` refuses, except `--dry-run`.
+    pub superset_datasets: Option<bool>,
     /// EKOS RFC 0258 phase 1: the Superset database (its id) new datasets are created on.
     pub superset_database_id: Option<i64>,
     /// The schema those datasets run in (default: the gold schema).

@@ -41,6 +41,7 @@ ekos-sql-dialect-sdk = { git = "https://github.com/alexeyban/EKOS", branch = "ma
 ekos-lakehouse-trino.workspace = true
 ekos-lakehouse-lake-client.workspace = true
 ekos-lakehouse-lake-sql.workspace = true
+ekos-govern.workspace = true
 ekos-kir.workspace = true
 ekos-ledger.workspace = true
 ekos-semantic.workspace = true
