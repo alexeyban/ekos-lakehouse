@@ -1645,6 +1645,20 @@ impl EkosExtension for LakehouseExtension {
                                 ),
                         )
                         .subcommand(
+                            clap::Command::new("list")
+                                .about(
+                                    "Every Superset dashboard with its bundle key (if any), author and \
+                                     open change branches (EKOS RFC 0319; reads the ledger and the \
+                                     pipeline repository)",
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
+                        .subcommand(
                             clap::Command::new("charts")
                                 .about(
                                     "Every recorded chart with the mart and measures its trace \
@@ -1900,6 +1914,8 @@ impl EkosExtension for LakehouseExtension {
             ),
             // EKOS RFC 0319 (P7.9): the recorded charts, from the ledger and the marts' files.
             ("lakehouse dashboards charts", Class::Read, false),
+            // EKOS RFC 0319 (P7.11): the dashboards a change can start from.
+            ("lakehouse dashboards list", Class::Read, false),
             // EKOS RFC 0319 (P7.8): writes datasets in Superset from the ledger.
             ("lakehouse dashboards datasets", Class::External, false),
             // EKOS RFC 0258 phases 1, 2, 4, 5 (and RFC 0248 §2.4's bundle): every write reaches
@@ -5597,6 +5613,25 @@ fn dashboards_cmd(
             })?;
             for s in &said {
                 println!("{s}");
+            }
+            Ok(())
+        }
+        Some(("list", m)) => {
+            let repo = pipeline_dir(&settings, ctx);
+            let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+            let v = dashboard_cli::list_json(&store.all_objects()?, &repo);
+            if m.get_flag("json") {
+                println!("{}", serde_json::to_string_pretty(&v)?);
+            } else {
+                for r in v["dashboards"].as_array().into_iter().flatten() {
+                    println!(
+                        "{:<6} {:<40} {:<20} {}",
+                        r["superset_id"],
+                        r["title"].as_str().unwrap_or_default(),
+                        r["key"].as_str().unwrap_or("-"),
+                        r["state"].as_str().unwrap_or_default()
+                    );
+                }
             }
             Ok(())
         }

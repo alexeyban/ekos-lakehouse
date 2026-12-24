@@ -239,6 +239,7 @@ pub fn pages() -> Vec<ConsolePage> {
         requirements_page(),
         marts_page(),
         trace_page(),
+        dashboard_change_page(),
         extraction_page(),
         pentaho_page(),
         talend_page(),
@@ -312,6 +313,134 @@ fn trace_page() -> ConsolePage {
             },
         ],
         ..Default::default()
+    }
+}
+
+/// EKOS RFC 0319 §4.4 point 9 (P7.11): RFC 0258's change flow, started from the dashboard. The health header
+/// links here with `?superset-dashboard=<id>`. A dashboard EKOS did not publish is adopted first; a change to
+/// someone else's dashboard becomes a copy on a branch, whose merge its author or a reviewer decides.
+fn dashboard_change_page() -> ConsolePage {
+    let on_dashboard = |label, verb: &'static str| Action {
+        label,
+        command: vec!["lakehouse", "dashboards", verb],
+        binds: vec![("superset-dashboard", "superset-dashboard")],
+        inputs: vec![("text", "What to change, in words")],
+        ..Default::default()
+    };
+    let on_branch = |label, verb: &'static str| Action {
+        label,
+        command: vec!["lakehouse", "dashboards", verb],
+        binds: vec![("branch", "branch")],
+        ..Default::default()
+    };
+    ConsolePage {
+        id: "dashboard-change",
+        title: "Change a dashboard",
+        description: "Ask for a change to a dashboard in words. A local model turns the words into terms; \
+                      a change to what a chart counts is published only if it reconciles with silver \
+                      (a change of how it is drawn needs no reconciliation). Your own \
+                      dashboard changes in place as a new version; anyone else's becomes a copy on a \
+                      branch, and its author (or a reviewer) decides the merge. A dashboard EKOS did \
+                      not publish is adopted first: its charts are read back as terms over the gold \
+                      marts, and nothing in Superset changes.",
+        params: vec![
+            PageParam {
+                name: "superset-dashboard",
+                label: "Dashboard",
+                source: "dashboards",
+                rows: "/dashboards",
+                key: "/superset_id",
+            },
+            PageParam {
+                name: "branch",
+                label: "Change (branch)",
+                source: "branches",
+                rows: "/branches",
+                key: "/branch",
+            },
+        ],
+        panels: vec![
+            Panel {
+                id: "dashboards",
+                title: "Dashboards (click one)",
+                command: vec!["lakehouse", "dashboards", "list", "--json"],
+                view: View::Table {
+                    rows: "/dashboards",
+                    columns: vec![
+                        Column::new("/superset_id", "Superset id"),
+                        Column::new("/title", "Title"),
+                        Column::new("/key", "Key"),
+                        Column::new("/author", "Author"),
+                        Column::badge("/state", "State"),
+                        Column::new("/open_branches", "Open changes"),
+                    ],
+                },
+                empty: "No dashboard recorded: run `lakehouse dashboards sync`.",
+                ..Default::default()
+            },
+            Panel {
+                id: "branches",
+                title: "Changes asked for (click one)",
+                command: vec!["lakehouse", "dashboards", "branches", "--json"],
+                params: vec!["superset-dashboard"],
+                view: View::Table {
+                    rows: "/branches",
+                    columns: vec![
+                        Column::new("/branch", "Branch"),
+                        Column::new("/author", "Asked by"),
+                        Column::badge("/request", "Merge request"),
+                        Column::new("/copy", "Copy in Superset"),
+                    ],
+                },
+                empty: "No change asked for on this dashboard.",
+            },
+            Panel {
+                id: "versions",
+                title: "Versions",
+                command: vec!["lakehouse", "dashboards", "versions", "--json"],
+                params: vec!["superset-dashboard"],
+                view: View::Table {
+                    rows: "/recent",
+                    columns: vec![
+                        Column::new("/version", "Version"),
+                        Column::new("/commit", "Commit"),
+                        Column::new("/author", "By"),
+                        Column::new("/at", "When"),
+                        Column::new("/request", "Asked for"),
+                    ],
+                },
+                empty: "No version: adopt or publish the dashboard first.",
+            },
+        ],
+        actions: vec![
+            Action {
+                label: "Adopt this dashboard",
+                command: vec!["lakehouse", "dashboards", "adopt"],
+                binds: vec![("superset-id", "superset-dashboard")],
+                ..Default::default()
+            },
+            Action {
+                flags: vec!["preview"],
+                ..on_dashboard("Preview a change", "change")
+            },
+            Action {
+                confirm: Some(
+                    "A local model turns your words into a change of terms; a change to what a chart \
+                     counts is published only if it reconciles with silver. Someone else's dashboard is \
+                     changed as a copy.",
+                ),
+                ..on_dashboard("Ask for the change", "change")
+            },
+            on_branch("Show the change as a review", "review"),
+            on_branch("Request the merge", "request-merge"),
+            Action {
+                confirm: Some(
+                    "Merging accepts the change into the original dashboard. Only its author or a \
+                     reviewer may.",
+                ),
+                ..on_branch("Merge (the dashboard's author or a reviewer)", "merge")
+            },
+        ],
     }
 }
 
@@ -1639,6 +1768,7 @@ mod tests {
                 "requirements",
                 "marts",
                 "trace",
+                "dashboard-change",
                 "extraction",
                 "pentaho",
                 "talend",

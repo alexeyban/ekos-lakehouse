@@ -814,3 +814,80 @@ fn a_bundle_the_fork_wrote_is_committed_as_its_authors_version() {
     let v = versions(b.dir.path(), "dash-9").unwrap();
     assert_eq!((v.len(), v[0].author.as_str()), (1, "sam"));
 }
+
+// ─────────────────────────────── EKOS RFC 0319 P7.11 ───────────────────────────────
+
+/// A link from the dashboard names it by its Superset id: the key is looked up from the bundles, the list joins
+/// the ledger's dashboards with them, and a change asked for by someone else shows as an open branch.
+#[test]
+fn a_dashboard_is_found_by_its_superset_id_and_its_changes_are_listed() {
+    let b = bed();
+    let cx = ctx(b.dir.path(), &b.sup, &b.engine, b.state.path());
+    let d = publish_new(&cx, dashboard("sales"), "alice").unwrap();
+    let sid = d.superset.as_ref().unwrap().dashboard_id;
+    assert_eq!(
+        crate::dashboard_cli::key_of_superset(b.dir.path(), &sid.to_string()).unwrap(),
+        "sales"
+    );
+    let err = crate::dashboard_cli::key_of_superset(b.dir.path(), "999").unwrap_err();
+    assert!(err.to_string().contains("adopt it first"), "{err}");
+    assert!(crate::dashboard_cli::key_of_superset(b.dir.path(), "x").is_err());
+
+    let v = change(
+        &cx,
+        ask(
+            "sales",
+            "bob",
+            json!({"charts": [{"chart": "c1", "viz": "line"}]}),
+        ),
+    )
+    .unwrap();
+    assert!(
+        v["branch"].as_str().is_some(),
+        "someone else's change is a copy: {v}"
+    );
+
+    let ledger_dash = |id: i64, title: &str| {
+        let mut o = ekos_kir::KirObject::new(
+            title,
+            ekos_kir::ObjectKind::Custom(crate::bi_assets::DASHBOARD_KIND.into()),
+        );
+        o.id = crate::bi_assets::dashboard_id(id);
+        o.properties.insert("bi_id".into(), json!(id));
+        o
+    };
+    let objects = vec![ledger_dash(sid, "Sales"), ledger_dash(77, "Made by hand")];
+    let list = crate::dashboard_cli::list_json(&objects, b.dir.path());
+    let rows = list["dashboards"].as_array().unwrap();
+    let row = |id: i64| rows.iter().find(|r| r["superset_id"] == id).unwrap();
+    assert_eq!(row(sid)["key"], "sales");
+    assert_eq!(row(sid)["open_branches"], 1);
+    assert_eq!(row(77)["key"], Value::Null);
+    assert!(row(77)["state"].as_str().unwrap().contains("adopt"));
+}
+
+/// A change that asks for what the dashboard already shows publishes nothing (found live on Dolibarr: a chart that
+/// was already a line chart got a branch and a copy).
+#[test]
+fn a_change_that_changes_nothing_publishes_nothing() {
+    let b = bed();
+    let cx = ctx(b.dir.path(), &b.sup, &b.engine, b.state.path());
+    let d = publish_new(&cx, dashboard("sales"), "alice").unwrap();
+    let viz = d.charts[0].presentation.viz.clone();
+    let before = head(b.dir.path());
+    let v = change(
+        &cx,
+        ask(
+            "sales",
+            "bob",
+            json!({"charts": [{"chart": "c1", "viz": viz}]}),
+        ),
+    )
+    .unwrap();
+    assert_eq!(v["status"], "unchanged", "{v}");
+    assert_eq!(head(b.dir.path()), before, "no version");
+    assert!(
+        branches(b.dir.path(), Some("sales")).unwrap().is_empty(),
+        "no copy"
+    );
+}

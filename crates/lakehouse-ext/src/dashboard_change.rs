@@ -947,6 +947,8 @@ pub fn change(cx: &Ctx<'_>, req: ChangeRequest<'_>) -> anyhow::Result<Value> {
     }
     let mut marts = cx.marts();
     let mut classified: Vec<Classified> = vec![];
+    // A change that asks for what the dashboard already shows changes nothing: no version, no copy.
+    let mut differs = req.delta.title.as_ref().is_some_and(|t| *t != b.title);
     for d in &req.delta.charts {
         let Some(c) = b.chart(&d.chart) else {
             anyhow::bail!("{key} has no chart {:?}", d.chart);
@@ -957,7 +959,14 @@ pub fn change(cx: &Ctx<'_>, req: ChangeRequest<'_>) -> anyhow::Result<Value> {
                 return Ok(json!({"status": "refused", "reason": format!("chart {}: {e}", c.key)}));
             }
         };
+        differs |= p != c.presentation || r != c.request;
         classified.push(dash::classify(c, p, r, &cx.plan, &marts, &cx.target));
+    }
+    if !differs {
+        return Ok(json!({
+            "status": "unchanged",
+            "reason": "the change asks for what the dashboard already shows: nothing is published",
+        }));
     }
     let blocked: Vec<&Classified> = classified
         .iter()

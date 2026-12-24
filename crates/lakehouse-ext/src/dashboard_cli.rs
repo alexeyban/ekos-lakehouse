@@ -50,6 +50,35 @@ fn who() -> clap::Arg {
         .help("Who asks (default: $USER; the console sets it)")
 }
 
+/// EKOS RFC 0319 P7.11: a dashboard by its Superset id, as a link from the dashboard names it.
+fn superset_dashboard() -> clap::Arg {
+    arg(
+        "superset-dashboard",
+        "The dashboard by its Superset id (its bundle's key is looked up)",
+    )
+}
+
+/// The bundle key of the dashboard Superset knows as `id`: the main-line bundle published or adopted from it.
+pub fn key_of_superset(repo: &Path, id: &str) -> anyhow::Result<String> {
+    let want: i64 = id.parse().map_err(|_| {
+        anyhow::anyhow!("--superset-dashboard takes a Superset id (a number): {id}")
+    })?;
+    dc::keys(repo)
+        .into_iter()
+        .find(|k| {
+            dc::bundle_now(repo, k)
+                .ok()
+                .and_then(|b| b.superset.map(|s| s.dashboard_id))
+                == Some(want)
+        })
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "Superset dashboard {want} has no bundle yet: adopt it first \
+                 (`lakehouse dashboards adopt --superset-id {want}`)"
+            )
+        })
+}
+
 fn json_flag() -> clap::Arg {
     flag("json", "Machine-readable output")
 }
@@ -66,7 +95,9 @@ pub fn commands() -> Vec<clap::Command> {
         Command::new("change")
             .about("Change a published dashboard by terms (RFC 0258 §3.2): a new version, or a copy \
                     on a branch for someone else's")
-            .arg(arg("dashboard", "The dashboard's key, or a branch of it (ekos/dash/<key>/<id>)").required(true))
+            .arg(arg("dashboard", "The dashboard's key, or a branch of it (ekos/dash/<key>/<id>)")
+                .required_unless_present("superset-dashboard"))
+            .arg(superset_dashboard().conflicts_with("dashboard"))
             .arg(arg("delta", "The change as JSON terms (a delta)"))
             .arg(arg("text", "The change in words: a local model turns it into a delta"))
             .group(clap::ArgGroup::new("what").args(["delta", "text"]).required(true))
@@ -85,6 +116,7 @@ pub fn commands() -> Vec<clap::Command> {
         Command::new("versions")
             .about("Every version of a dashboard: author, request, term diff")
             .arg(arg("dashboard", "The dashboard's key"))
+            .arg(superset_dashboard().conflicts_with("dashboard"))
             .arg(json_flag()),
         Command::new("diff")
             .about("Terms first, SQL second, between two versions or branches")
@@ -95,6 +127,7 @@ pub fn commands() -> Vec<clap::Command> {
         Command::new("branches")
             .about("Open branches (copies), with their pull requests")
             .arg(arg("dashboard", "Only this dashboard's"))
+            .arg(superset_dashboard().conflicts_with("dashboard"))
             .arg(json_flag()),
         Command::new("review")
             .about("A branch's change as a pull request shows it: terms, SQL, both charts side by side")
@@ -175,6 +208,67 @@ fn prepare(ctx: &CommandContext<'_>, s: &Settings, repo: &Path) -> anyhow::Resul
         conn: s.trino_connection().ok(),
         state_dir: ctx.config.ekos_dir(ctx.cwd).join("lakehouse"),
     })
+}
+
+/// `lakehouse dashboards list` (EKOS RFC 0319, P7.11): every Superset dashboard the ledger holds (P7.10's
+/// `LakehouseDashboard`s, not removed) and every bundle, joined on the Superset id: its key when it has one
+/// (published or adopted), its author and its open branches. Reads the ledger and the pipeline repository only.
+pub fn list_json(objects: &[ekos_kir::KirObject], repo: &Path) -> Value {
+    use crate::bi_assets::DASHBOARD_KIND;
+    let mut latest: BTreeMap<i64, &ekos_kir::KirObject> = BTreeMap::new();
+    for o in objects
+        .iter()
+        .filter(|o| matches!(&o.kind, ekos_kir::ObjectKind::Custom(k) if k == DASHBOARD_KIND))
+    {
+        let Some(id) = o.properties.get("bi_id").and_then(Value::as_i64) else {
+            continue;
+        };
+        if latest
+            .get(&id)
+            .is_none_or(|old| o.created_at >= old.created_at)
+        {
+            latest.insert(id, o);
+        }
+    }
+    let bundles: Vec<(String, Bundle)> = dc::keys(repo)
+        .into_iter()
+        .filter_map(|k| dc::bundle_now(repo, &k).ok().map(|b| (k, b)))
+        .collect();
+    let branches = dc::branches(repo, None).unwrap_or_default();
+    let open = |key: &str| {
+        branches
+            .iter()
+            .filter(|(br, _)| dc::branch_key(br).ok().as_deref() == Some(key))
+            .count()
+    };
+    let mut rows: Vec<Value> = vec![];
+    for (id, o) in &latest {
+        if o.properties.get("removed").and_then(Value::as_bool) == Some(true) {
+            continue;
+        }
+        let b = bundles
+            .iter()
+            .find(|(_, b)| b.superset.as_ref().map(|s| s.dashboard_id) == Some(*id));
+        rows.push(json!({
+            "superset_id": id, "title": o.name,
+            "key": b.map(|(k, _)| k.clone()),
+            "author": b.map(|(_, b)| b.author.clone()),
+            "state": if b.is_some() { "has a bundle" } else { "no bundle: adopt it to change it" },
+            "open_branches": b.map(|(k, _)| open(k)).unwrap_or(0),
+        }));
+    }
+    // A bundle whose dashboard the ledger has not read yet (before the next `dashboards sync`).
+    for (k, b) in &bundles {
+        let sid = b.superset.as_ref().map(|s| s.dashboard_id);
+        if sid.is_some_and(|i| latest.contains_key(&i)) {
+            continue;
+        }
+        rows.push(json!({
+            "superset_id": sid, "title": b.title, "key": k, "author": b.author,
+            "state": "has a bundle; not read from Superset yet", "open_branches": open(k),
+        }));
+    }
+    json!({"dashboards": rows})
 }
 
 /// `lakehouse dashboards datasets` (EKOS RFC 0319, P7.8): each gold mart's dataset from the
@@ -358,7 +452,14 @@ pub fn run(
         .flatten()
         .copied()
         .unwrap_or(false);
-    let get = |k: &str| m.try_get_one::<String>(k).ok().flatten().cloned();
+    let by_superset = match m.try_get_one::<String>("superset-dashboard").ok().flatten() {
+        Some(id) => Some(key_of_superset(repo, id)?),
+        None => None,
+    };
+    let get = |k: &str| match (k, &by_superset) {
+        ("dashboard", Some(key)) => Some(key.clone()),
+        _ => m.try_get_one::<String>(k).ok().flatten().cloned(),
+    };
     let v: Value = match name {
         "versions" => versions_json(repo, get("dashboard").as_deref())?,
         "diff" => {
@@ -408,7 +509,16 @@ pub fn run(
             };
             let name = name.to_string();
             let m = m.clone();
-            with_ctx(p, move |cx| dispatch(cx, &name, &m, user.as_deref(), delta))?
+            with_ctx(p, move |cx| {
+                dispatch(
+                    cx,
+                    &name,
+                    &m,
+                    user.as_deref(),
+                    delta,
+                    by_superset.as_deref(),
+                )
+            })?
         }
     };
     print(&v, json_out)?;
@@ -433,8 +543,12 @@ fn dispatch(
     m: &clap::ArgMatches,
     user: Option<&str>,
     delta: Option<dash::Delta>,
+    by_superset: Option<&str>,
 ) -> anyhow::Result<Value> {
-    let get = |k: &str| m.try_get_one::<String>(k).ok().flatten().cloned();
+    let get = |k: &str| match (k, by_superset) {
+        ("dashboard", Some(key)) => Some(key.to_string()),
+        _ => m.try_get_one::<String>(k).ok().flatten().cloned(),
+    };
     let on = |k: &str| {
         m.try_get_one::<bool>(k)
             .ok()

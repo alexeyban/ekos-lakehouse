@@ -49,6 +49,10 @@ pub struct DashboardsSettings {
     /// `https://ekos.example/w/3/x/lakehouse/trace`. When set, `publish-health` adds a line to
     /// each chart's description linking to it with `?superset-chart=<id>`.
     pub console_trace_url: Option<String>,
+    /// EKOS RFC 0319 (P7.11): the console's dashboard change page, e.g.
+    /// `https://ekos.example/w/3/x/lakehouse/dashboard-change`. When set, the health header links to it with
+    /// `?superset-dashboard=<id>`.
+    pub console_change_url: Option<String>,
     /// EKOS RFC 0319 (P7.8): write each gold mart's dataset — descriptions, metrics, owners and
     /// certification — from the ledger. Default false: `datasets` refuses, except `--dry-run`.
     pub superset_datasets: Option<bool>,
@@ -368,7 +372,11 @@ pub fn when(at: i64) -> String {
 
 /// The header's markdown: the state, data as of, the first facts, a link to the chain — and what
 /// the state is not.
-pub fn header_text(d: &DashboardHealth, console_url: Option<&str>) -> String {
+pub fn header_text(
+    d: &DashboardHealth,
+    console_url: Option<&str>,
+    change_url: Option<&str>,
+) -> String {
     let mut s = format!(
         "**Data pipeline: {}** · data as of {}",
         d.state.name().replace('_', " "),
@@ -376,6 +384,14 @@ pub fn header_text(d: &DashboardHealth, console_url: Option<&str>) -> String {
     );
     if let Some(u) = console_url {
         s.push_str(&format!(" · [the chain in EKOS]({u})"));
+    }
+    // EKOS RFC 0319 P7.11: RFC 0258's change flow, started from the dashboard.
+    if let Some(u) = change_url {
+        s.push_str(&format!(
+            " · [ask for a change]({}?superset-dashboard={})",
+            u.trim_end_matches('/'),
+            d.dashboard_id
+        ));
     }
     s.push_str("\n\n");
     for e in d.evidence.iter().take(3) {
@@ -704,7 +720,7 @@ pub fn publish(
     for d in health {
         let current = sup.dashboard(d.dashboard_id)?;
         let mut body = serde_json::Map::new();
-        let text = header_text(d, s.console_url.as_deref());
+        let text = header_text(d, s.console_url.as_deref(), s.console_change_url.as_deref());
         match with_header(current["position_json"].as_str(), &text)? {
             Some(p) if current["position_json"].as_str() != Some(p.as_str()) => {
                 body.insert("position_json".into(), json!(p));
@@ -1017,7 +1033,17 @@ mod tests {
         let layout = r#"{"ROOT_ID":{"type":"ROOT","id":"ROOT_ID","children":["GRID_ID"]},
             "GRID_ID":{"type":"GRID","id":"GRID_ID","children":["ROW-0"],"parents":["ROOT_ID"]},
             "ROW-0":{"type":"ROW","id":"ROW-0","children":[]}}"#;
-        let bad = header_text(&health_of(DashState::Failing), Some("https://c/x"));
+        let bad = header_text(
+            &health_of(DashState::Failing),
+            Some("https://c/x"),
+            Some("https://c/w/3/x/lakehouse/dashboard-change/"),
+        );
+        assert!(
+            bad.contains(
+                "[ask for a change](https://c/w/3/x/lakehouse/dashboard-change?superset-dashboard="
+            ),
+            "{bad}"
+        );
         assert!(bad.contains("**Data pipeline: failing**"));
         assert!(bad.contains("public.orders is failing"));
         assert!(bad.contains("data as of 2025-11-11 06:00 UTC"));
@@ -1026,7 +1052,7 @@ mod tests {
         let once = with_header(Some(layout), &bad).unwrap().unwrap();
         let twice = with_header(
             Some(&once),
-            &header_text(&health_of(DashState::Trusted), None),
+            &header_text(&health_of(DashState::Trusted), None, None),
         )
         .unwrap()
         .unwrap();
