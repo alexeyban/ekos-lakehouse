@@ -3811,7 +3811,7 @@ fn policies_cmd(
         None => chrono::Utc::now().format("%Y-%m-%d").to_string(),
     };
     let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
-    let c = ekos_read::govern::load(ctx.config, ctx.cwd, store.as_ref())?;
+    let c = ekos::commands::govern::catalog(ctx.config, ctx.cwd, store.as_ref())?;
     let compiled = ekos_govern::compile::compile(
         &c.policies,
         &c.labels.labels,
@@ -4119,7 +4119,7 @@ async fn marts_cmd(
         Some(("dashboards", m)) => {
             let mart = m.get_one::<String>("mart").expect("required");
             let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
-            let c = ekos_read::govern::load(ctx.config, ctx.cwd, store.as_ref())?;
+            let c = ekos::commands::govern::catalog(ctx.config, ctx.cwd, store.as_ref())?;
             let rels = |id: &ekos_kir::KirId| store.relationships_for(id).unwrap_or_default();
             let tables = vec![
                 format!("lakehouse/gold/gold__{mart}"),
