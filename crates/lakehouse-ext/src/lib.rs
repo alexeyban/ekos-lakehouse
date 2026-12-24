@@ -23,6 +23,7 @@ pub mod engines;
 pub mod evidence;
 pub mod extraction;
 pub mod facts;
+pub mod flow_page;
 mod gold_cmd;
 pub mod gold_duckdb;
 pub mod graph_check;
@@ -1534,6 +1535,42 @@ impl EkosExtension for LakehouseExtension {
                         .about("ekos-flow's graph of the pipeline repository (EKOS RFC 0312 §3)")
                         .subcommand_required(true)
                         .subcommand(
+                            clap::Command::new("show")
+                                .about(
+                                    "The graph's assets by kind, its schedules and the pipeline's steps with what \
+                                     each needs (EKOS RFC 0320's Flow page). Reads only",
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
+                        .subcommand(
+                            clap::Command::new("health")
+                                .about("Whether there is a pipeline repository to read: `{ok, reason}` (the Flow page's check)")
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
+                        .subcommand(
+                            clap::Command::new("runs")
+                                .about(
+                                    "ekos-flow's runs from its state store (EKOS_FLOW_STATE, else the pipeline \
+                                     repository's .ekos-flow/state.sqlite): status, steps, the first failure. Reads only",
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
+                        .subcommand(
                             clap::Command::new("check")
                                 .about(
                                     "The graph against the lineage EKOS compiled from the same files: \
@@ -1930,6 +1967,9 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse policies compile", Class::Write, false),
             // EKOS RFC 0312 P5.5: the repository's files and the compiled model, read only.
             ("lakehouse graph check", Class::Read, false),
+            ("lakehouse graph show", Class::Read, false),
+            ("lakehouse graph runs", Class::Read, false),
+            ("lakehouse graph health", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
             ("lakehouse run", Class::External, false),
             // RFC 0226: the state directory only. A change and an approval are a person's.
@@ -2770,7 +2810,35 @@ impl EkosExtension for LakehouseExtension {
             Some(("policies", m)) => policies_cmd(ctx, engines, m),
             Some(("graph", m)) => match m.subcommand() {
                 Some(("check", m)) => graph_check_cmd(ctx, engines, m),
-                _ => anyhow::bail!("lakehouse graph: give `check`"),
+                Some(("health", _)) => {
+                    let settings = settings_in(ctx, engines)?;
+                    let lock = pipeline_dir(&settings, ctx).join("lakehouse.lock.json");
+                    let ok = lock.is_file();
+                    let reason = if ok {
+                        String::new()
+                    } else {
+                        format!(
+                            "no pipeline repository at {} yet",
+                            lock.parent().unwrap_or(&lock).display()
+                        )
+                    };
+                    println!("{}", serde_json::json!({ "ok": ok, "reason": reason }));
+                    Ok(())
+                }
+                Some((which @ ("show" | "runs"), m)) => {
+                    let settings = settings_in(ctx, engines)?;
+                    let repo = pipeline_dir(&settings, ctx);
+                    let v = if which == "show" {
+                        flow_page::graph_json(&flow_graph::build(&repo)?)?
+                    } else {
+                        flow_page::runs_json(&flow_page::state_location(&repo))?
+                    };
+                    // The page reads JSON; a person gets the same, indented.
+                    let _ = m.get_flag("json");
+                    println!("{}", serde_json::to_string_pretty(&v)?);
+                    Ok(())
+                }
+                _ => anyhow::bail!("lakehouse graph: give `check`, `show`, `runs` or `health`"),
             },
             Some(("proposals", m)) => {
                 let settings = settings_in(ctx, engines)?;

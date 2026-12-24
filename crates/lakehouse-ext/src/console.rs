@@ -240,6 +240,7 @@ pub fn pages() -> Vec<ConsolePage> {
         requirements_page(),
         marts_page(),
         capture_page(),
+        flow_page(),
         trace_page(),
         dashboard_change_page(),
         extraction_page(),
@@ -247,6 +248,81 @@ pub fn pages() -> Vec<ConsolePage> {
         talend_page(),
         migration_page(),
     ]
+}
+
+/// EKOS RFC 0320 §4.1: the Flow module — ekos-flow's graph of the pipeline repository and its runs, read only.
+/// Shown where a pipeline repository exists (`lakehouse graph show` answers).
+fn flow_page() -> ConsolePage {
+    let graph = || vec!["lakehouse", "graph", "show", "--json"];
+    ConsolePage {
+        id: "flow",
+        module: "flow",
+        health: vec!["lakehouse", "graph", "health", "--json"],
+        title: "Flow",
+        description: "ekos-flow runs the pipeline as a graph of steps nobody writes: it is read from the \
+                      pipeline repository's own files. The schedules, what each step needs, and the runs \
+                      the scheduler recorded.",
+        panels: vec![
+            Panel {
+                id: "graph",
+                title: "The graph",
+                command: graph(),
+                view: View::Fields {
+                    fields: vec![
+                        Column::new("/assets", "Assets"),
+                        Column::new("/edges", "Edges"),
+                        Column::new("/pipeline_cron", "Pipeline schedule"),
+                        Column::new("/maintenance_cron", "Maintenance schedule"),
+                        Column::new("/commit", "Read at commit"),
+                    ],
+                },
+                empty: "No pipeline repository yet: generate the pipeline first.",
+                ..Default::default()
+            },
+            Panel {
+                id: "kinds",
+                title: "Assets by kind",
+                command: graph(),
+                view: View::Table {
+                    rows: "/kinds",
+                    columns: vec![
+                        Column::new("/kind", "Kind"),
+                        Column::new("/assets", "Assets"),
+                    ],
+                },
+                empty: "",
+                ..Default::default()
+            },
+            Panel {
+                id: "runs",
+                title: "Runs",
+                command: vec!["lakehouse", "graph", "runs", "--json"],
+                view: View::Table {
+                    rows: "/runs",
+                    columns: vec![
+                        Column::new("/run", "Run"),
+                        Column::badge("/status", "Status"),
+                        Column::new("/counts", "Steps"),
+                        Column::new("/failure", "First failure"),
+                    ],
+                },
+                empty: "No run recorded by ekos-flow yet (`ekos-flow run` or `serve` from the pipeline repository).",
+                ..Default::default()
+            },
+            Panel {
+                id: "steps",
+                title: "Pipeline steps",
+                command: graph(),
+                view: View::Table {
+                    rows: "/steps",
+                    columns: vec![Column::new("/step", "Step"), Column::new("/needs", "Needs")],
+                },
+                empty: "",
+                ..Default::default()
+            },
+        ],
+        ..Default::default()
+    }
 }
 
 /// EKOS RFC 0320 §4.1 (P7.13): the Capture module — ekos-cdc's streaming, shown only where
@@ -1879,6 +1955,7 @@ mod tests {
                 "requirements",
                 "marts",
                 "capture",
+                "flow",
                 "trace",
                 "dashboard-change",
                 "extraction",

@@ -18,6 +18,7 @@ chrono = "0.4"
 ekos.workspace = true
 ekos-common.workspace = true
 ekos-lakehouse-flow-graph.workspace = true
+ekos-lakehouse-flow-core.workspace = true
 ekos-compiler-core.workspace = true
 ekos-lakehouse-bronze.workspace = true
 ekos-lakehouse-silver.workspace = true
