@@ -53,6 +53,9 @@ pub struct DashboardsSettings {
     /// `https://ekos.example/w/3/x/lakehouse/dashboard-change`. When set, the health header links to it with
     /// `?superset-dashboard=<id>`.
     pub console_change_url: Option<String>,
+    /// EKOS RFC 0320 (P7.16): the console's lakehouse pages, e.g. `https://ekos.example/w/3/x/lakehouse`. When set,
+    /// the health header links back to each mart the dashboard reads (`…/marts?mart=<name>`).
+    pub console_pages_url: Option<String>,
     /// EKOS RFC 0318 §5.1 (P6.18, P7.15): the Superset database (its id) that is the EKOS SQL endpoint; `ekos:`
     /// roles get access to it and to its datasets the catalog's grants reach.
     pub superset_endpoint_database_id: Option<i64>,
@@ -377,10 +380,35 @@ pub fn when(at: i64) -> String {
 
 /// The header's markdown: the state, data as of, the first facts, a link to the chain — and what
 /// the state is not.
+/// The gold marts a dashboard's charts read, by name, from their chains.
+pub fn marts_of(d: &DashboardHealth) -> Vec<String> {
+    let mut out: Vec<String> = d
+        .charts
+        .iter()
+        .flat_map(|c| c.chain.iter())
+        .filter(|n| n.layer == "gold")
+        .map(|n| n.table.rsplit('.').next().unwrap_or(&n.table).to_string())
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
 pub fn header_text(
     d: &DashboardHealth,
     console_url: Option<&str>,
     change_url: Option<&str>,
+) -> String {
+    header_with_marts(d, console_url, change_url, None)
+}
+
+/// [`header_text`], with a link back to each mart's page in the console (EKOS RFC 0320 P7.16: deep links both
+/// ways) when `pages_url` names the lakehouse pages (`…/w/<id>/x/lakehouse`).
+pub fn header_with_marts(
+    d: &DashboardHealth,
+    console_url: Option<&str>,
+    change_url: Option<&str>,
+    pages_url: Option<&str>,
 ) -> String {
     let mut s = format!(
         "**Data pipeline: {}** · data as of {}",
@@ -397,6 +425,16 @@ pub fn header_text(
             u.trim_end_matches('/'),
             d.dashboard_id
         ));
+    }
+    if let Some(base) = pages_url {
+        let base = base.trim_end_matches('/');
+        let links: Vec<String> = marts_of(d)
+            .iter()
+            .map(|m| format!("[{m}]({base}/marts?mart={m})"))
+            .collect();
+        if !links.is_empty() {
+            s.push_str(&format!(" · in EKOS: {}", links.join(", ")));
+        }
     }
     s.push_str("\n\n");
     for e in d.evidence.iter().take(3) {
@@ -725,7 +763,12 @@ pub fn publish(
     for d in health {
         let current = sup.dashboard(d.dashboard_id)?;
         let mut body = serde_json::Map::new();
-        let text = header_text(d, s.console_url.as_deref(), s.console_change_url.as_deref());
+        let text = header_with_marts(
+            d,
+            s.console_url.as_deref(),
+            s.console_change_url.as_deref(),
+            s.console_pages_url.as_deref(),
+        );
         match with_header(current["position_json"].as_str(), &text)? {
             Some(p) if current["position_json"].as_str() != Some(p.as_str()) => {
                 body.insert("position_json".into(), json!(p));
@@ -982,6 +1025,38 @@ mod tests {
             with_trace_link(Some("Net of tax."), url, 7).unwrap(),
             format!("Net of tax.\n\n{first}")
         );
+    }
+
+    #[test]
+    fn the_header_links_back_to_each_mart_a_chart_reads() {
+        use ekos_lakehouse_health::dashboard::{ChainNode, ChartHealth};
+        let mut d = health_of(DashState::Trusted);
+        let node = |layer: &str, table: &str| ChainNode {
+            layer: layer.into(),
+            table: table.into(),
+            state: "fresh".into(),
+        };
+        d.charts = vec![ChartHealth {
+            chart_id: 1,
+            name: "Sales".into(),
+            dataset: "gold_doli.x".into(),
+            state: DashState::Trusted,
+            evidence: vec![],
+            data_as_of: None,
+            chain: vec![
+                node("gold", "gold.sales_by_product_month"),
+                node("silver", "dolibarr__llx_facture"),
+                node("gold", "gold.sales_by_product_month"),
+            ],
+            not_evaluated: vec![],
+        }];
+        assert_eq!(marts_of(&d), ["sales_by_product_month"]);
+        let h = header_with_marts(&d, None, None, Some("https://c/w/3/x/lakehouse/"));
+        assert!(
+            h.contains("in EKOS: [sales_by_product_month](https://c/w/3/x/lakehouse/marts?mart=sales_by_product_month)"),
+            "{h}"
+        );
+        assert!(!header_with_marts(&d, None, None, None).contains("in EKOS"));
     }
 
     #[test]

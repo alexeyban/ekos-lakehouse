@@ -1096,6 +1096,20 @@ impl EkosExtension for LakehouseExtension {
                                 .arg(clap::Arg::new("mart").long("mart").help("Show this mart in full")),
                         )
                         .subcommand(
+                            clap::Command::new("dashboards")
+                                .about(
+                                    "The BI dashboards that read a gold mart, each with its link into the \
+                                     console's BI page (EKOS RFC 0320; reads the ledger only)",
+                                )
+                                .arg(clap::Arg::new("mart").long("mart").required(true).help("The mart"))
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
+                                ),
+                        )
+                        .subcommand(
                             clap::Command::new("graph")
                                 .about(
                                     "The mart as a chain of steps, each joined to the term it was \
@@ -1941,6 +1955,8 @@ impl EkosExtension for LakehouseExtension {
             // Edits ekos.toml: where the machine-readable twin may go.
             ("lakehouse docs twin", Class::Admin, false),
             ("lakehouse marts show", Class::Read, false),
+            // EKOS RFC 0320 (P7.16): the mart's dashboards, from the ledger.
+            ("lakehouse marts dashboards", Class::Read, false),
             // EKOS RFC 0257: reads the repository and the deployed plan only.
             ("lakehouse marts graph", Class::Read, false),
             // EKOS RFC 0257 §3.3: counts on the engine (aggregates only, never stored).
@@ -4100,6 +4116,39 @@ async fn marts_cmd(
         Ok((mart, f))
     };
     match m.subcommand() {
+        Some(("dashboards", m)) => {
+            let mart = m.get_one::<String>("mart").expect("required");
+            let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+            let c = ekos_read::govern::load(ctx.config, ctx.cwd, store.as_ref())?;
+            let rels = |id: &ekos_kir::KirId| store.relationships_for(id).unwrap_or_default();
+            let tables = vec![
+                format!("lakehouse/gold/gold__{mart}"),
+                format!("lakehouse/gold/{mart}"),
+            ];
+            let rows: Vec<serde_json::Value> = ekos_govern::lineage::dashboards_reading(
+                &c.index, &tables, &rels,
+            )
+            .into_iter()
+            .map(|d| {
+                serde_json::json!({
+                    "dashboard": d.name, "bi_id": d.bi_id, "charts": d.charts.join(", "),
+                    "open": d.bi_id.map(|i| format!("/bi?path=/bi/superset/dashboard/{i}/")),
+                })
+            })
+            .collect();
+            if m.get_flag("json") {
+                println!("{}", serde_json::json!({"mart": mart, "dashboards": rows}));
+            } else {
+                for r in &rows {
+                    println!(
+                        "{}  ({})",
+                        r["dashboard"].as_str().unwrap_or_default(),
+                        r["charts"].as_str().unwrap_or_default()
+                    );
+                }
+            }
+            Ok(())
+        }
         Some(("show", m)) => {
             let v = marts::show(
                 &req_dir,

@@ -720,6 +720,20 @@ fn marts_page() -> ConsolePage {
                 ..Default::default()
             },
             Panel {
+                id: "dashboards",
+                title: "Dashboards on this mart",
+                command: vec!["lakehouse", "marts", "dashboards", "--json"],
+                params: vec!["mart"],
+                view: View::Table {
+                    rows: "/dashboards",
+                    columns: vec![
+                        Column::link("/dashboard", "Dashboard (opens in BI)", "/open"),
+                        Column::new("/charts", "Charts reading it"),
+                    ],
+                },
+                empty: "No dashboard reads this mart (as `lakehouse dashboards sync` last read Superset).",
+            },
+            Panel {
                 id: "mart",
                 title: "Mart",
                 command: show(),
