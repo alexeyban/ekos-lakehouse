@@ -18,6 +18,7 @@ pub fn pages() -> Vec<ConsolePage> {
     vec![
         ConsolePage {
             id: "lakehouse",
+            module: "lakehouse",
             title: "Lakehouse",
             description: "PostgreSQL to Iceberg, bronze to gold: the state of every table, how each one \
                       loads, and the schema changes and marts waiting for a merge. Buttons run as \
@@ -238,6 +239,7 @@ pub fn pages() -> Vec<ConsolePage> {
         docs_page(),
         requirements_page(),
         marts_page(),
+        capture_page(),
         trace_page(),
         dashboard_change_page(),
         extraction_page(),
@@ -247,12 +249,93 @@ pub fn pages() -> Vec<ConsolePage> {
     ]
 }
 
+/// EKOS RFC 0320 §4.1 (P7.13): the Capture module — ekos-cdc's streaming, shown only where
+/// ekos-cdc is configured and installed (`lakehouse cdc health`). Start and stop belong to ekos-flow
+/// (RFC 0320), not to this page.
+fn capture_page() -> ConsolePage {
+    let overview = || vec!["lakehouse", "cdc", "overview", "--json"];
+    ConsolePage {
+        id: "capture",
+        module: "capture",
+        health: vec!["lakehouse", "cdc", "health", "--json"],
+        title: "Capture",
+        description: "Change data capture with ekos-cdc: each source's position and how far \
+                      behind the source it is, the tables it streams into bronze, and the last \
+                      preflight with the DBA script it asks for. From the ledger's progress facts, \
+                      written at most once a minute while ekos-cdc runs.",
+        panels: vec![
+            Panel {
+                id: "sources",
+                title: "Sources",
+                command: overview(),
+                view: View::Table {
+                    rows: "/sources",
+                    columns: vec![
+                        Column::new("/source", "Source"),
+                        Column::new("/lag_ms", "Behind the source (ms)"),
+                        Column::new("/at", "Last progress"),
+                        Column::new("/minutes_since", "Minutes ago"),
+                        Column::new("/position", "Stored position"),
+                        Column::new("/events", "Events (last fact)"),
+                    ],
+                },
+                empty: "No progress recorded yet: run `lakehouse cdc run`.",
+                ..Default::default()
+            },
+            Panel {
+                id: "tables",
+                title: "Tables streamed",
+                command: overview(),
+                view: View::Table {
+                    rows: "/tables",
+                    columns: vec![
+                        Column::new("/table", "Table"),
+                        Column::new("/events_last_minute", "Events (last fact)"),
+                    ],
+                },
+                empty: "No table of the deployed plan is in mode cdc.",
+                ..Default::default()
+            },
+            Panel {
+                id: "preflight",
+                title: "Last preflight",
+                command: overview(),
+                view: View::Fields {
+                    fields: vec![
+                        Column::new("/preflight/at", "When"),
+                        Column::badge("/preflight/ok", "Passed"),
+                        Column::new("/preflight/failed", "Checks missing"),
+                        Column::new("/preflight/error", "Could not check"),
+                    ],
+                },
+                empty: "No preflight yet.",
+                ..Default::default()
+            },
+            Panel {
+                id: "script",
+                title: "DBA script",
+                command: overview(),
+                view: View::Text { pointer: "/script" },
+                empty: "",
+                ..Default::default()
+            },
+        ],
+        actions: vec![Action {
+            label: "Run the preflight",
+            command: vec!["lakehouse", "cdc", "preflight"],
+            ..Default::default()
+        }],
+        ..Default::default()
+    }
+}
+
 /// EKOS RFC 0319 §4.3 (P7.9): where a dashboard number comes from. Stage 1's lineage panel is
 /// this console page; a Superset chart's description links to it with `?superset-chart=<id>`
 /// (`publish-health`), and in stage 2 the same command feeds the extension's `explore.panel`.
 fn trace_page() -> ConsolePage {
     ConsolePage {
         id: "trace",
+        module: "bi",
         title: "Where a number comes from",
         description: "Pick a chart: each measure it shows is traced from the gold mart through \
                       silver and bronze to the source column, the code that writes it, and the \
@@ -335,6 +418,8 @@ fn dashboard_change_page() -> ConsolePage {
     };
     ConsolePage {
         id: "dashboard-change",
+        module: "bi",
+        health: vec![],
         title: "Change a dashboard",
         description: "Ask for a change to a dashboard in words. A local model turns the words into terms; \
                       a change to what a chart counts is published only if it reconciles with silver \
@@ -448,6 +533,7 @@ fn dashboard_change_page() -> ConsolePage {
 fn migration_page() -> ConsolePage {
     ConsolePage {
         id: "migration",
+        module: "lakehouse",
         title: "Migration",
         description: "Each Talend project and Pentaho package, step by step: scan, assess, translate, \
                       review, verify, evidence. A step that waits for a person says what to do; \
@@ -478,6 +564,7 @@ fn docs_page() -> ConsolePage {
     let show = || vec!["lakehouse", "docs", "show", "--json"];
     ConsolePage {
         id: "docs",
+        module: "lakehouse",
         title: "Documentation",
         description: "Step 2: the source estate as wiki pages, written from the ledger alone — the data \
                       model by area, one page per table and routine, the schema history, the \
@@ -598,6 +685,8 @@ fn marts_page() -> ConsolePage {
     };
     ConsolePage {
         id: "marts",
+        module: "lakehouse",
+        health: vec![],
         title: "Marts",
         description: "Step 7: each approved requirement becomes a gold mart. Propose drafts the dbt \
                       model on a branch (nothing invented: every part of it comes from the \
@@ -837,6 +926,8 @@ fn requirements_page() -> ConsolePage {
     };
     ConsolePage {
         id: "requirements",
+        module: "lakehouse",
+        health: vec![],
         title: "Requirements",
         description: "Step 4: describe a mart in plain words and the configured model drafts its \
                       metadata (grain, dimensions, measures, filters); EKOS then resolves every \
@@ -975,6 +1066,8 @@ fn extraction_page() -> ConsolePage {
     };
     ConsolePage {
         id: "extraction",
+        module: "lakehouse",
+        health: vec![],
         title: "Extraction",
         description: "Step 5: how each table lands in bronze, with the evidence for it — the load \
                       mode, how deletes are found, type mappings, masks — and step 3's decisions \
@@ -1211,6 +1304,8 @@ fn talend_page() -> ConsolePage {
     let report = || vec!["lakehouse", "talend", "report", "--json"];
     ConsolePage {
         id: "talend",
+        module: "lakehouse",
+        health: vec![],
         title: "Talend → dbt",
         description: "Talend projects translated into silver and gold dbt models and snapshots (RFC \
                       0268). Pick a project, then a component. Every model says how faithfully it was \
@@ -1438,6 +1533,8 @@ fn pentaho_page() -> ConsolePage {
     let report = || vec!["lakehouse", "pentaho", "report", "--json"];
     ConsolePage {
         id: "pentaho",
+        module: "lakehouse",
+        health: vec![],
         title: "Pentaho → dbt",
         description: "Kettle packages translated into silver and gold dbt models (RFC 0200). Pick a \
                       package, then a step. Every step says how faithfully it was carried over: \
@@ -1767,6 +1864,7 @@ mod tests {
                 "docs",
                 "requirements",
                 "marts",
+                "capture",
                 "trace",
                 "dashboard-change",
                 "extraction",

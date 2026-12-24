@@ -671,6 +671,142 @@ pub fn status(settings: &Settings, plan: &Plan, dir: &Path) -> Result<Value> {
     }))
 }
 
+fn now_ms() -> i64 {
+    chrono::Utc::now().timestamp_millis()
+}
+
+fn when(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms)
+        .map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
+        .unwrap_or_default()
+}
+
+/// The last preflight, kept for the console's Capture page (`preflight.json` beside the
+/// configuration). Its DBA script is shown there; nothing secret is in it.
+pub fn save_preflight(dir: &Path, pf: &Preflight) {
+    let mut v = serde_json::to_value(pf).unwrap_or_default();
+    v["at"] = json!(when(now_ms()));
+    let _ = std::fs::create_dir_all(dir);
+    let _ = std::fs::write(dir.join("preflight.json"), v.to_string());
+}
+
+/// EKOS RFC 0320 §4.1 (P7.13): what the Capture page shows, from the ledger's
+/// `LakehouseCdcProgress` facts, the deployed plan and the files beside ekos-cdc's configuration.
+/// Pure over what it is given.
+pub fn overview(plan: Option<&Plan>, dir: &Path, objects: &[KirObject], now_ms: i64) -> Value {
+    let mut latest: BTreeMap<String, &KirObject> = BTreeMap::new();
+    for o in objects
+        .iter()
+        .filter(|o| matches!(&o.kind, ObjectKind::Custom(k) if k == PROGRESS_KIND))
+    {
+        let Some(src) = o.properties.get("source").and_then(Value::as_str) else {
+            continue;
+        };
+        let at = |x: &KirObject| {
+            x.properties
+                .get("at_ms")
+                .and_then(Value::as_i64)
+                .unwrap_or(0)
+        };
+        if latest.get(src).is_none_or(|old| at(o) >= at(old)) {
+            latest.insert(src.to_string(), o);
+        }
+    }
+    let sources: Vec<Value> = latest
+        .iter()
+        .map(|(src, o)| {
+            let p = &o.properties;
+            let at_ms = p.get("at_ms").and_then(Value::as_i64).unwrap_or(0);
+            json!({
+                "source": src,
+                "at": when(at_ms),
+                "minutes_since": (now_ms - at_ms).max(0) / 60_000,
+                "lag_ms": p.get("milliseconds_behind_source"),
+                "position": stored_position(dir, src).map(|x| x.to_string()),
+                "offset": p.get("offset"),
+                "events": p.get("events"),
+            })
+        })
+        .collect();
+    let events_of = |table: &str| -> Value {
+        latest
+            .values()
+            .find_map(|o| o.properties.get("tables")?.get(table).cloned())
+            .unwrap_or(Value::Null)
+    };
+    let tables: Vec<Value> = plan
+        .map(|p| {
+            p.tables
+                .iter()
+                .filter(|t| matches!(t.decision.mode, LoadMode::Cdc))
+                .map(|t| {
+                    let name = format!("{}.{}", t.schema, t.table);
+                    json!({"table": name, "events_last_minute": events_of(&name)})
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let preflight = std::fs::read_to_string(dir.join("preflight.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let script = preflight
+        .as_ref()
+        .and_then(|p| p["script"].as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default();
+    json!({
+        "sources": sources,
+        "tables": tables,
+        "preflight": preflight.as_ref().map(|p| json!({
+            "at": p["at"], "ok": p["ok"], "error": p["error"],
+            "failed": p["checks"].as_array().map(|c| c.iter()
+                .filter(|x| x["ok"] != json!(true))
+                .map(|x| x["name"].clone()).collect::<Vec<_>>()).unwrap_or_default(),
+        })),
+        "script": if script.is_empty() { "No DBA script: run the preflight.".to_string() } else { script },
+    })
+}
+
+/// Whether a program can be run: a path that exists, or a name found on `PATH`.
+fn installed(bin: &str) -> bool {
+    let p = Path::new(bin);
+    if p.components().count() > 1 {
+        return p.is_file();
+    }
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|d| d.join(bin).is_file()))
+}
+
+/// EKOS RFC 0320 §4.1: the Capture module's health — configured, installed, and something to
+/// stream. Reads no ledger, so the console's menu can ask often.
+pub fn health(settings: &Settings, plan: Option<&Plan>) -> Value {
+    let no = |why: String| json!({"ok": false, "reason": why});
+    if settings.cdc_target().is_none() {
+        return no(
+            "ekos-cdc is not configured for this project ([extensions.lakehouse.cdc])".into(),
+        );
+    }
+    let bin = settings.cdc.binary();
+    if !installed(&bin) {
+        return no(format!("ekos-cdc is not installed: `{bin}` was not found"));
+    }
+    let streamed = plan.map_or(0, |p| {
+        p.tables
+            .iter()
+            .filter(|t| matches!(t.decision.mode, LoadMode::Cdc))
+            .count()
+    });
+    if streamed == 0 {
+        return no("no table of the deployed plan is streamed (mode cdc)".into());
+    }
+    json!({"ok": true, "reason": format!("{streamed} table(s) streamed by `{bin}`")})
+}
+
 pub fn command() -> clap::Command {
     let json_flag = || {
         clap::Arg::new("json")
@@ -704,6 +840,16 @@ pub fn command() -> clap::Command {
         .subcommand(
             clap::Command::new("status")
                 .about("Each CDC table's committed position in bronze and ekos-cdc's stored offset; read-only")
+                .arg(json_flag()),
+        )
+        .subcommand(
+            clap::Command::new("overview")
+                .about("Each source's last position, lag and events, the tables streamed, the last preflight and its DBA script — from the ledger and local files only (EKOS RFC 0320's Capture page)")
+                .arg(json_flag()),
+        )
+        .subcommand(
+            clap::Command::new("health")
+                .about("Whether ekos-cdc is installed and configured for this project: {\"ok\", \"reason\"} (the console's Capture module)")
                 .arg(json_flag()),
         )
 }
@@ -741,6 +887,7 @@ pub fn dispatch(
                 &tables,
                 &dir,
             );
+            save_preflight(&dir, &pf);
             if m.get_flag("json") {
                 println!("{}", serde_json::to_string(&pf)?);
             } else {
@@ -849,6 +996,49 @@ pub fn dispatch(
             }
             Ok(())
         }
+        Some(("overview", m)) => {
+            let repo = crate::pipeline_dir(settings, ctx);
+            let plan = crate::plan_cmd::read_lock_for(&repo, settings).ok();
+            let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+            let v = overview(plan.as_ref(), &dir, &store.all_objects()?, now_ms());
+            if m.get_flag("json") {
+                println!("{v}");
+            } else {
+                for src in v["sources"].as_array().into_iter().flatten() {
+                    println!(
+                        "{}  lag {} ms  position {}  last progress {}",
+                        src["source"].as_str().unwrap_or("?"),
+                        src["lag_ms"],
+                        src["position"].as_str().unwrap_or("-"),
+                        src["at"].as_str().unwrap_or("-")
+                    );
+                }
+                println!(
+                    "{} table(s) streamed",
+                    v["tables"].as_array().map_or(0, Vec::len)
+                );
+            }
+            Ok(())
+        }
+        Some(("health", m)) => {
+            let repo = crate::pipeline_dir(settings, ctx);
+            let plan = crate::plan_cmd::read_lock_for(&repo, settings).ok();
+            let v = health(settings, plan.as_ref());
+            if m.get_flag("json") {
+                println!("{v}");
+            } else {
+                println!(
+                    "{}: {}",
+                    if v["ok"] == json!(true) {
+                        "ok"
+                    } else {
+                        "not available"
+                    },
+                    v["reason"].as_str().unwrap_or("")
+                );
+            }
+            Ok(())
+        }
         Some(("status", m)) => {
             let repo = crate::pipeline_dir(settings, ctx);
             let plan = crate::plan_cmd::read_lock_for(&repo, settings)?;
@@ -884,6 +1074,81 @@ pub fn dispatch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// EKOS RFC 0320 §4.1 (P7.13): the Capture page's data — the latest progress per source, the
+    /// tables streamed with their last events, and the last preflight with its DBA script.
+    #[test]
+    fn the_overview_shows_lag_tables_and_the_last_preflight() {
+        let d = tempfile::tempdir().unwrap();
+        let settings = ekos_lakehouse_bronze::plan::PlanSettings {
+            source_engine: ekos_lakehouse_bronze::SourceEngine::ORACLE,
+            ..Default::default()
+        };
+        let mut plan = ekos_lakehouse_bronze::plan::plan_with(
+            &[
+                source("C_INVOICE", true, false),
+                source("T_REPORT", false, false),
+            ],
+            &settings,
+            &Default::default(),
+        );
+        propose(
+            &mut plan,
+            &Preflight {
+                ok: true,
+                ..Default::default()
+            },
+        );
+        let line = |ts: i64, lag: u64, n: u64| ProgressLine {
+            ts_ms: ts,
+            offset: json!({"scn": ts.to_string()}),
+            events: [("idem.ADEMPIERE.C_INVOICE".to_string(), n)].into(),
+            milliseconds_behind_source: lag,
+        };
+        let older = progress_fact("idem", &[line(60_000, 900, 4)]).unwrap();
+        let newer = progress_fact("idem", &[line(180_000, 12, 2)]).unwrap();
+        let empty = overview(Some(&plan), d.path(), &[], 0);
+        assert!(empty["sources"].as_array().unwrap().is_empty());
+        assert!(
+            empty["script"]
+                .as_str()
+                .unwrap()
+                .contains("run the preflight")
+        );
+
+        save_preflight(
+            d.path(),
+            &Preflight {
+                ok: false,
+                checks: vec![json!({"name": "supplemental logging", "ok": false})],
+                script: vec!["ALTER DATABASE ADD SUPPLEMENTAL LOG DATA;".into()],
+                error: None,
+            },
+        );
+        let v = overview(Some(&plan), d.path(), &[newer, older], 240_000);
+        let src = &v["sources"][0];
+        assert_eq!(src["source"], "idem");
+        assert_eq!(src["lag_ms"], json!(12), "the newest fact");
+        assert_eq!(src["minutes_since"], json!(1));
+        assert_eq!(
+            v["tables"],
+            json!([{"table": "ADEMPIERE.C_INVOICE", "events_last_minute": 2}])
+        );
+        assert_eq!(v["preflight"]["ok"], json!(false));
+        assert_eq!(v["preflight"]["failed"], json!(["supplemental logging"]));
+        assert_eq!(v["script"], "ALTER DATABASE ADD SUPPLEMENTAL LOG DATA;");
+    }
+
+    #[test]
+    fn a_program_is_installed_when_its_path_or_name_resolves() {
+        let d = tempfile::tempdir().unwrap();
+        let bin = d.path().join("ekos-cdc");
+        assert!(!installed(bin.to_str().unwrap()));
+        std::fs::write(&bin, "").unwrap();
+        assert!(installed(bin.to_str().unwrap()));
+        assert!(installed("sh"), "found on PATH");
+        assert!(!installed("surely-not-a-program-ekos-cdc"));
+    }
 
     #[test]
     fn progress_lines_fold_into_one_fact_without_values() {

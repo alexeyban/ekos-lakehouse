@@ -1853,6 +1853,9 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse cdc preflight", Class::External, false),
             ("lakehouse cdc run", Class::External, false),
             ("lakehouse cdc status", Class::Read, false),
+            // EKOS RFC 0320 (P7.13): the console's Capture page and its module check.
+            ("lakehouse cdc overview", Class::Read, false),
+            ("lakehouse cdc health", Class::Read, false),
             // EKOS RFC 0304: writes one row to the source's signal table (as the capture user).
             ("lakehouse cdc resnapshot", Class::External, false),
             ("lakehouse tables", Class::Read, false),
