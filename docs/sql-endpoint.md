@@ -37,6 +37,30 @@ psql "host=… port=5433 user=superset dbname=iceberg sslmode=verify-full sslroo
   taken, for that client alone.
 - `EKOS_LAKE_LOG=info` logs each sign-in and each query's user, rows and time. Never the statement.
 
+## Policies: row filters and column masks (EKOS RFC 0318)
+
+```toml
+[endpoint]
+policies = ".ekos/lakehouse/endpoint-policies.json"   # from `lakehouse policies compile`
+```
+
+`lakehouse policies compile` reads the catalog's **approved, unexpired** policies (EKOS `ekos govern policy …`, two
+people: an owner writes, another approves) with its labels, and writes the file the endpoint reads. Name each role
+after the group a policy grants to (`to: { group: analysts }` → `[endpoint.roles.analysts]`).
+
+- **Rows.** A table a role holds a grant on shows the rows any of its grants admits (`row_filter`, OR-ed); a grant
+  without a filter shows them all.
+- **Columns.** Once a policy file is set, a **labelled column is `null` for every role** unless a grant names the
+  column, or one of its labels, with a kinder mask: `hash` (SHA-256 in hex), `partial` (the first two characters and
+  `***`), `none` (in clear). A missing value stays missing.
+- **Where.** The mask replaces the column inside the scan, before any join, aggregate or filter sees it: a `WHERE` on
+  the clear value matches nothing.
+- **Changes.** The file is read again with the table list (`refresh-secs`); one that does not parse leaves the last
+  good one in force. A file that cannot be read stops the start.
+- **Superset** reads the endpoint as the person's role through `ekos_superset.endpoint` (`DB_CONNECTION_MUTATOR`),
+  and `lakehouse dashboards access` keeps its `ekos:<group>` roles. See EKOS `docs/deployment.md`.
+- **Not yet:** `min_group_size`, an audit fact per access decision, the gold publication check.
+
 ## Arrow Flight SQL
 
 The same users, roles, SQL and limits, with the rows in Arrow's form: ADBC (Python, R, Go) and the Flight SQL JDBC driver.

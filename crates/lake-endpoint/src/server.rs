@@ -47,6 +47,8 @@ pub struct Server {
     /// Where queries are planned and run. An operator may compute for seconds without a pause; on the
     /// connections' own threads that stops every client, and the clock that should stop the query.
     pub(crate) work: Handle,
+    /// EKOS RFC 0318 §5.1: row filters and masks, when `[endpoint] policies` names a file.
+    pub(crate) policies: Option<Arc<crate::policy::Policies>>,
 }
 
 impl std::fmt::Debug for Server {
@@ -128,6 +130,7 @@ impl Server {
         )?;
         let shown = Arc::new(Catalogue {
             seen,
+            policies: self.policies.clone(),
             lake: self.lake.clone(),
             pg: OnceLock::from(Arc::new(pg) as Arc<dyn datafusion::catalog::SchemaProvider>),
         });
@@ -242,6 +245,12 @@ pub async fn serve(
     let lake = catalog::open(c).await.context("open the lake")?;
     let listing = Arc::new(Listing::new(lake.clone()));
     let n = listing.refresh().await.context("list the tables")?;
+    let policies = match &e.policies {
+        Some(path) => Some(Arc::new(
+            crate::policy::Policies::read(path).context("[endpoint] policies")?,
+        )),
+        None => None,
+    };
     let server = Arc::new(Server {
         users,
         reader: Reader::new(),
@@ -252,6 +261,7 @@ pub async fn serve(
         clients: Mutex::default(),
         next: AtomicI32::new(1000),
         work: workers()?,
+        policies: policies.clone(),
     });
     let every = Duration::from_secs(e.refresh_secs);
     tokio::spawn(async move {
@@ -259,6 +269,9 @@ pub async fn serve(
             tokio::time::sleep(every).await;
             if let Err(e) = listing.refresh().await {
                 tracing::warn!("the list of tables was not refreshed: {e:#}");
+            }
+            if let Some(p) = &policies {
+                p.reload();
             }
         }
     });

@@ -41,6 +41,7 @@ pub mod native;
 pub mod pentaho_cmd;
 pub mod pentaho_verify;
 pub mod plan_cmd;
+pub mod policies;
 pub mod reconcile;
 pub mod requirements;
 pub mod run_cmd;
@@ -51,6 +52,7 @@ pub mod source_oracle;
 pub mod source_sqlserver;
 pub mod spec;
 pub mod sql_fixture;
+pub mod superset_access;
 pub mod switch;
 pub mod sync;
 pub mod talend_cmd;
@@ -1545,6 +1547,33 @@ impl EkosExtension for LakehouseExtension {
                         ),
                 )
                 .subcommand(
+                    clap::Command::new("policies")
+                        .about(
+                            "EKOS RFC 0318 §5.1: the catalog's approved policies as the SQL endpoint \
+                             applies them (row filters, column masks; labelled columns masked unless granted)",
+                        )
+                        .subcommand_required(true)
+                        .subcommand(
+                            clap::Command::new("compile")
+                                .about(
+                                    "Compile the approved policies with the catalog's labels and write the \
+                                     endpoint's document (`[endpoint] policies`), tables named as the lake serves them",
+                                )
+                                .arg(clap::Arg::new("out").long("out").help(
+                                    "Where to write it (default <state>/lakehouse/endpoint-policies.json)",
+                                ))
+                                .arg(clap::Arg::new("as-of").long("as-of").help(
+                                    "The day expiry is decided against (YYYY-MM-DD; default today)",
+                                ))
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Print the document"),
+                                ),
+                        ),
+                )
+                .subcommand(
                     clap::Command::new("trace")
                         .about(
                             "One measure from a chart to the mart, silver, bronze, the source column, \
@@ -1642,6 +1671,29 @@ impl EkosExtension for LakehouseExtension {
                                         .long("dry-run")
                                         .action(clap::ArgAction::SetTrue)
                                         .help("Say what would change; write nothing"),
+                                ),
+                        )
+                        .subcommand(
+                            clap::Command::new("access")
+                                .about(
+                                    "The catalog's grants as Superset roles `ekos:<group>`: access to the SQL \
+                                     endpoint's connection and the datasets the grants reach; drift put back \
+                                     (EKOS RFC 0318; needs superset-access = true)",
+                                )
+                                .arg(clap::Arg::new("policies").long("policies").help(
+                                    "The endpoint's policy document (default <state>/lakehouse/endpoint-policies.json)",
+                                ))
+                                .arg(
+                                    clap::Arg::new("dry-run")
+                                        .long("dry-run")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Say what would change; write nothing"),
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
                                 ),
                         )
                         .subcommand(
@@ -1860,6 +1912,8 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse cdc resnapshot", Class::External, false),
             ("lakehouse tables", Class::Read, false),
             ("lakehouse trace", Class::Read, false),
+            // EKOS RFC 0318 §5.1 (P6.17): writes the endpoint's policy file in the project's state.
+            ("lakehouse policies compile", Class::Write, false),
             // EKOS RFC 0312 P5.5: the repository's files and the compiled model, read only.
             ("lakehouse graph check", Class::Read, false),
             // Starts a Dagster run: the source is read and bronze written (RFC 0227).
@@ -1919,6 +1973,8 @@ impl EkosExtension for LakehouseExtension {
             ("lakehouse dashboards charts", Class::Read, false),
             // EKOS RFC 0319 (P7.11): the dashboards a change can start from.
             ("lakehouse dashboards list", Class::Read, false),
+            // EKOS RFC 0318 §5.1 (P6.18, P7.15): writes roles in Superset.
+            ("lakehouse dashboards access", Class::External, false),
             // EKOS RFC 0319 (P7.8): writes datasets in Superset from the ledger.
             ("lakehouse dashboards datasets", Class::External, false),
             // EKOS RFC 0258 phases 1, 2, 4, 5 (and RFC 0248 §2.4's bundle): every write reaches
@@ -2695,6 +2751,7 @@ impl EkosExtension for LakehouseExtension {
             }
             Some(("spec", m)) => spec_cmd(ctx, engines, m),
             Some(("trace", m)) => trace_cmd(ctx, engines, m),
+            Some(("policies", m)) => policies_cmd(ctx, engines, m),
             Some(("graph", m)) => match m.subcommand() {
                 Some(("check", m)) => graph_check_cmd(ctx, engines, m),
                 _ => anyhow::bail!("lakehouse graph: give `check`"),
@@ -3721,6 +3778,76 @@ fn graph_check_cmd(
 
 /// `lakehouse trace` (EKOS RFC 0326): reads the pipeline repository, the plan, the state
 /// directory and the ledger (read-only); writes nothing.
+/// `lakehouse policies compile` (EKOS RFC 0318 §5.1, P6.17).
+fn policies_cmd(
+    ctx: &CommandContext<'_>,
+    engines: &engines::Engines,
+    m: &clap::ArgMatches,
+) -> anyhow::Result<()> {
+    let Some(("compile", m)) = m.subcommand() else {
+        anyhow::bail!("lakehouse policies compile");
+    };
+    let settings = settings_in(ctx, engines)?;
+    let repo = pipeline_dir(&settings, ctx);
+    let plan = plan_cmd::read_lock_for(&repo, &settings)?;
+    let day = match m.get_one::<String>("as-of") {
+        Some(d) => d.clone(),
+        None => chrono::Utc::now().format("%Y-%m-%d").to_string(),
+    };
+    let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+    let c = ekos_read::govern::load(ctx.config, ctx.cwd, store.as_ref())?;
+    let compiled = ekos_govern::compile::compile(
+        &c.policies,
+        &c.labels.labels,
+        &c.index,
+        &c.products,
+        &c.places,
+        &day,
+    );
+    let (doc, unmapped) = policies::endpoint_document(&compiled, &plan);
+    let out = m
+        .get_one::<String>("out")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            ctx.config
+                .ekos_dir(ctx.cwd)
+                .join("lakehouse")
+                .join("endpoint-policies.json")
+        });
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(&out, serde_json::to_string_pretty(&doc)?)?;
+    if m.get_flag("json") {
+        println!("{}", serde_json::to_string_pretty(&doc)?);
+        return Ok(());
+    }
+    let labelled = doc["labelled"].as_object().map_or(0, |o| o.len());
+    println!(
+        "{} grant(s), {labelled} lake table(s) with labelled columns (masked unless granted), as of {day} → {}",
+        doc["grants"].as_array().map_or(0, Vec::len),
+        out.display()
+    );
+    for g in doc["grants"].as_array().into_iter().flatten() {
+        println!(
+            "  {:<32} role {:<20} {} table(s)",
+            g["policy"].as_str().unwrap_or_default(),
+            g["group"].as_str().unwrap_or_default(),
+            g["tables"].as_array().map_or(0, Vec::len)
+        );
+    }
+    for s in &compiled.skipped {
+        println!("  not compiled: {s}");
+    }
+    if !unmapped.is_empty() {
+        println!(
+            "  {} catalog table(s) are not in the lake (sources, scripts): not the endpoint's to enforce",
+            unmapped.len()
+        );
+    }
+    Ok(())
+}
+
 fn trace_cmd(
     ctx: &CommandContext<'_>,
     engines: &engines::Engines,
@@ -5616,6 +5743,66 @@ fn dashboards_cmd(
             })?;
             for s in &said {
                 println!("{s}");
+            }
+            Ok(())
+        }
+        Some(("access", m)) => {
+            let dry = m.get_flag("dry-run");
+            anyhow::ensure!(
+                dry || ds.superset_access == Some(true),
+                "writing roles to Superset is off: set superset-access = true in \
+                 [extensions.lakehouse.dashboards] (or use --dry-run)"
+            );
+            let db = ds.superset_endpoint_database_id.ok_or_else(|| {
+                anyhow::anyhow!(
+                    "set superset-endpoint-database-id in [extensions.lakehouse.dashboards]"
+                )
+            })?;
+            let path = m
+                .get_one::<String>("policies")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| {
+                    ctx.config
+                        .ekos_dir(ctx.cwd)
+                        .join("lakehouse")
+                        .join("endpoint-policies.json")
+                });
+            let doc: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(&path).map_err(|e| {
+                    anyhow::anyhow!(
+                        "{}: {e} (run `lakehouse policies compile` first)",
+                        path.display()
+                    )
+                })?)?;
+            let grants = doc["grants"].as_array().cloned().unwrap_or_default();
+            let out = off_runtime(|| {
+                let sup = dashboards::Superset::connect(&ds)?;
+                superset_access::sync(&sup, db, &grants, dry)
+            })?;
+            if m.get_flag("json") {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(
+                        &serde_json::json!({"roles": out, "dry_run": dry})
+                    )?
+                );
+            } else {
+                for o in &out {
+                    let verb = if dry { "would" } else { "did" };
+                    println!(
+                        "{}: {}{} added, {} removed ({verb})",
+                        o.role,
+                        if o.created { "created; " } else { "" },
+                        o.added.len(),
+                        o.removed.len()
+                    );
+                    for x in o.removed.iter().take(5) {
+                        println!("  drift, put back: {x}");
+                    }
+                    for x in &o.missing {
+                        println!("  Superset has no permission {x} yet");
+                    }
+                }
             }
             Ok(())
         }

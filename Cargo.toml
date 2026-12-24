@@ -63,6 +63,7 @@ ekos-plugin-mysql     = { git = "https://github.com/alexeyban/EKOS", branch = "m
 ekos-migrate          = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 # The governance catalog (EKOS RFC 0315–0318): data products and domains, for dataset owners (RFC 0319, P7.8).
 ekos-govern           = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
+ekos-read             = { git = "https://github.com/alexeyban/EKOS", branch = "main" }
 # The Talend project model (EKOS RFC 0262–0265). Pinned by revision: it depends on no other EKOS
 # crate, so it can move ahead of the rest without a workspace-wide EKOS update.
 ekos-talend = { git = "https://github.com/alexeyban/EKOS", rev = "bcbe516688bdc34f42a87b4af886f3366e1c8b1d" }

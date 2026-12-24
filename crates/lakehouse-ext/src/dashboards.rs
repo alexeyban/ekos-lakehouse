@@ -53,6 +53,11 @@ pub struct DashboardsSettings {
     /// `https://ekos.example/w/3/x/lakehouse/dashboard-change`. When set, the health header links to it with
     /// `?superset-dashboard=<id>`.
     pub console_change_url: Option<String>,
+    /// EKOS RFC 0318 §5.1 (P6.18, P7.15): the Superset database (its id) that is the EKOS SQL endpoint; `ekos:`
+    /// roles get access to it and to its datasets the catalog's grants reach.
+    pub superset_endpoint_database_id: Option<i64>,
+    /// Write those roles (`lakehouse dashboards access`). Default false: only `--dry-run` runs.
+    pub superset_access: Option<bool>,
     /// EKOS RFC 0319 (P7.8): write each gold mart's dataset — descriptions, metrics, owners and
     /// certification — from the ledger. Default false: `datasets` refuses, except `--dry-run`.
     pub superset_datasets: Option<bool>,

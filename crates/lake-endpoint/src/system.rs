@@ -75,6 +75,8 @@ impl CatalogInfo for Seen {
 #[derive(Debug)]
 pub struct Catalogue {
     pub seen: Seen,
+    /// EKOS RFC 0318 §5.1: when set, every table of the role's schemas goes through its rule.
+    pub policies: Option<Arc<crate::policy::Policies>>,
     pub lake: Arc<dyn LakeCatalog>,
     /// The library's `pg_catalog`, which it registers itself.
     pub pg: OnceLock<Arc<dyn SchemaProvider>>,
@@ -98,7 +100,17 @@ impl CatalogProvider for Catalogue {
             })),
             // Asked here and not of the listing: a table made a moment ago can be read at once.
             n if self.seen.role.schemas.allow(n) => {
-                Some(Arc::new(ClientNamespace(self.lake.clone(), n.into())))
+                let inner: Arc<dyn SchemaProvider> =
+                    Arc::new(ClientNamespace(self.lake.clone(), n.into()));
+                Some(match &self.policies {
+                    Some(p) => Arc::new(crate::policy::GuardedNamespace {
+                        inner,
+                        policies: p.clone(),
+                        role: self.seen.role.name.clone(),
+                        schema: n.to_string(),
+                    }),
+                    None => inner,
+                })
             }
             _ => None,
         }

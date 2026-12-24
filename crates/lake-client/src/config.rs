@@ -37,6 +37,9 @@ pub struct EndpointConfig {
     pub roles: BTreeMap<String, RoleConfig>,
     #[serde(default)]
     pub users: Vec<UserConfig>,
+    /// EKOS RFC 0318 §5.1: the policy document (`lakehouse policies compile`): row filters and column masks per
+    /// role; labelled columns are masked unless granted. Read at start and with the table list.
+    pub policies: Option<PathBuf>,
 }
 
 fn loopback() -> std::net::SocketAddr {
