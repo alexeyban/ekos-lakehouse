@@ -45,6 +45,10 @@ pub struct DashboardsSettings {
     pub superset_header: Option<bool>,
     /// The console page the header links to (the chain), e.g. `https://ekos.example/ext/lakehouse`.
     pub console_url: Option<String>,
+    /// EKOS RFC 0319 (P7.9): the console's trace page, e.g.
+    /// `https://ekos.example/w/3/x/lakehouse/trace`. When set, `publish-health` adds a line to
+    /// each chart's description linking to it with `?superset-chart=<id>`.
+    pub console_trace_url: Option<String>,
     /// EKOS RFC 0319 (P7.8): write each gold mart's dataset — descriptions, metrics, owners and
     /// certification — from the ledger. Default false: `datasets` refuses, except `--dry-run`.
     pub superset_datasets: Option<bool>,
@@ -118,14 +122,21 @@ fn prop<'a>(o: &'a KirObject, k: &str) -> Option<&'a str> {
 pub fn read(
     store: &dyn ekos_ledger::KnowledgeReader,
 ) -> anyhow::Result<(Vec<DashboardRecord>, BTreeMap<String, MartFacts>)> {
+    read_from(&store.all_objects()?)
+}
+
+/// [`read`] over objects already read (a caller that reads the ledger once).
+pub fn read_from(
+    objects: &[KirObject],
+) -> anyhow::Result<(Vec<DashboardRecord>, BTreeMap<String, MartFacts>)> {
     let mut records: BTreeMap<i64, (i64, DashboardRecord)> = BTreeMap::new();
     let mut marts: BTreeMap<String, MartFacts> = BTreeMap::new();
-    for o in store.all_objects()? {
+    for o in objects {
         let ObjectKind::Custom(kind) = &o.kind else {
             continue;
         };
         let at = o.created_at.timestamp_micros();
-        match (kind.as_str(), prop(&o, "metric"), prop(&o, "subject")) {
+        match (kind.as_str(), prop(o, "metric"), prop(o, "subject")) {
             (METRIC_KIND, Some(RECORD_METRIC), _) => {
                 let v = serde_json::to_value(&o.properties)?;
                 if let Ok(r) = serde_json::from_value::<DashboardRecord>(v) {
@@ -136,7 +147,7 @@ pub fn read(
                 }
             }
             (METRIC_KIND, Some("mart_reconcile"), _) => {
-                let Some(mart) = prop(&o, "table").and_then(|t| t.strip_prefix("gold.")) else {
+                let Some(mart) = prop(o, "table").and_then(|t| t.strip_prefix("gold.")) else {
                     continue;
                 };
                 marts
@@ -144,20 +155,20 @@ pub fn read(
                     .or_default()
                     .reconciliations
                     .push(MartRecon {
-                        measure: prop(&o, "measure").unwrap_or_default().into(),
-                        mart_total: prop(&o, "mart_total").unwrap_or_default().into(),
-                        silver_total: prop(&o, "silver_total").unwrap_or_default().into(),
+                        measure: prop(o, "measure").unwrap_or_default().into(),
+                        mart_total: prop(o, "mart_total").unwrap_or_default().into(),
+                        silver_total: prop(o, "silver_total").unwrap_or_default().into(),
                         equal: o
                             .properties
                             .get("equal")
                             .and_then(Value::as_bool)
                             .unwrap_or(false),
-                        gold_run_id: prop(&o, "gold_run_id").map(str::to_string),
-                        at: prop(&o, "at").unwrap_or_default().into(),
+                        gold_run_id: prop(o, "gold_run_id").map(str::to_string),
+                        at: prop(o, "at").unwrap_or_default().into(),
                     });
             }
             (APPROVAL_KIND, _, Some("mart requirement")) => {
-                let Some(mart) = prop(&o, "mart") else {
+                let Some(mart) = prop(o, "mart") else {
                     continue;
                 };
                 let needs = o
@@ -219,6 +230,7 @@ pub fn selected(s: &DashboardsSettings, dashboard_id: i64, datasets: &[Value]) -
 struct Relations {
     ctes: Vec<String>,
     names: Vec<String>,
+    columns: Vec<String>,
 }
 
 impl sqlparser::ast::Visitor for Relations {
@@ -228,6 +240,18 @@ impl sqlparser::ast::Visitor for Relations {
             for c in &w.cte_tables {
                 self.ctes.push(c.alias.name.value.to_ascii_lowercase());
             }
+        }
+        std::ops::ControlFlow::Continue(())
+    }
+    fn pre_visit_expr(&mut self, e: &sqlparser::ast::Expr) -> std::ops::ControlFlow<()> {
+        use sqlparser::ast::Expr;
+        let name = match e {
+            Expr::Identifier(i) => Some(i.value.to_ascii_lowercase()),
+            Expr::CompoundIdentifier(p) => p.last().map(|i| i.value.to_ascii_lowercase()),
+            _ => None,
+        };
+        if let Some(n) = name.filter(|n| !self.columns.contains(n)) {
+            self.columns.push(n);
         }
         std::ops::ControlFlow::Continue(())
     }
@@ -244,15 +268,27 @@ impl sqlparser::ast::Visitor for Relations {
     }
 }
 
-/// The tables a dataset's SQL reads, lower case, without CTE names; a one-part name is qualified
-/// with the dataset's schema.
-pub fn sql_reads(sql: &str, schema: Option<&str>) -> Result<Vec<String>, String> {
+fn relations(sql: &str) -> Result<Relations, String> {
     use sqlparser::ast::Visit;
     let dialect = sqlparser::dialect::GenericDialect {};
     let statements =
         sqlparser::parser::Parser::parse_sql(&dialect, sql).map_err(|e| e.to_string())?;
     let mut v = Relations::default();
     let _ = statements.visit(&mut v);
+    Ok(v)
+}
+
+/// The column names a dataset's SQL uses (identifiers, the last part of a qualified one), lower
+/// case, in order of first use. Aliases it defines are included: the trace only intersects these
+/// with a mart's measure names.
+pub fn sql_columns(sql: &str) -> Result<Vec<String>, String> {
+    Ok(relations(sql)?.columns)
+}
+
+/// The tables a dataset's SQL reads, lower case, without CTE names; a one-part name is qualified
+/// with the dataset's schema.
+pub fn sql_reads(sql: &str, schema: Option<&str>) -> Result<Vec<String>, String> {
+    let v = relations(sql)?;
     Ok(v.names
         .into_iter()
         .filter(|n| !v.ctes.contains(n))
@@ -298,18 +334,21 @@ pub fn chart_records(charts: &[Value], datasets: &[Value]) -> Vec<ChartRecord> {
                 Some(s) if !s.is_empty() => format!("{s}.{table}"),
                 _ => table.to_string(),
             };
-            let (reads, unreadable) = match ds["sql"].as_str().filter(|s| !s.trim().is_empty()) {
+            let sql = ds["sql"].as_str().filter(|s| !s.trim().is_empty());
+            let (reads, unreadable) = match sql {
                 Some(sql) => match sql_reads(sql, schema) {
                     Ok(r) => (r, None),
                     Err(e) => (vec![], Some(format!("its SQL does not parse: {e}"))),
                 },
                 None => (vec![dataset.to_ascii_lowercase()], None),
             };
+            let columns = sql.and_then(|s| sql_columns(s).ok()).unwrap_or_default();
             ChartRecord {
                 chart_id,
                 name,
                 dataset,
                 reads,
+                columns,
                 unreadable,
                 ..Default::default()
             }
@@ -378,6 +417,35 @@ pub fn with_header(position_json: Option<&str>, text: &str) -> anyhow::Result<Op
         "meta": {"width": 12, "height": 20, "code": text},
     });
     Ok(Some(serde_json::to_string(&doc)?))
+}
+
+/// The first words of the line EKOS keeps in a chart's description.
+pub const TRACE_LINE: &str = "Where this number comes from:";
+
+/// A chart's description with EKOS's trace line (one line, last, replaced when present). The rest
+/// is a person's text and is kept as written. `None` when nothing changes.
+pub fn with_trace_link(
+    description: Option<&str>,
+    trace_url: &str,
+    chart_id: i64,
+) -> Option<String> {
+    let current = description.unwrap_or_default();
+    let line = format!(
+        "{TRACE_LINE} {}?superset-chart={chart_id}",
+        trace_url.trim_end_matches('/')
+    );
+    let kept: Vec<&str> = current
+        .lines()
+        .filter(|l| !l.trim_start().starts_with(TRACE_LINE))
+        .collect();
+    let body = kept.join("\n");
+    let body = body.trim_end();
+    let next = if body.is_empty() {
+        line
+    } else {
+        format!("{body}\n\n{line}")
+    };
+    (next != current).then_some(next)
 }
 
 /// The certification to write: `Some((by, details))` sets it (`("", "")` removes EKOS's own),
@@ -662,6 +730,28 @@ pub fn publish(
             )),
             _ => {}
         }
+        if let Some(url) = s.console_trace_url.as_deref() {
+            for c in &d.charts {
+                let chart = sup.read(&format!("/api/v1/chart/{}", c.chart_id))?;
+                let desc = chart["result"]["description"].as_str();
+                if let Some(next) = with_trace_link(desc, url, c.chart_id) {
+                    said.push(format!(
+                        "{} ({}): chart {} — {} the trace link",
+                        d.title,
+                        d.dashboard_id,
+                        c.chart_id,
+                        if dry { "would write" } else { "wrote" }
+                    ));
+                    if !dry {
+                        sup.write(
+                            "PUT",
+                            &format!("/api/v1/chart/{}", c.chart_id),
+                            Some(&json!({"description": next})),
+                        )?;
+                    }
+                }
+            }
+        }
         if body.is_empty() {
             said.push(format!(
                 "{} ({}): {} — unchanged",
@@ -845,6 +935,43 @@ mod tests {
             ]
         );
         assert!(sql_reads("select from where", None).is_err());
+    }
+
+    #[test]
+    fn the_trace_link_is_one_line_kept_last_and_a_persons_text_stays() {
+        let url = "https://ekos.example/w/3/x/lakehouse/trace/";
+        let first = with_trace_link(None, url, 7).unwrap();
+        assert_eq!(
+            first,
+            "Where this number comes from: https://ekos.example/w/3/x/lakehouse/trace?superset-chart=7"
+        );
+        assert_eq!(
+            with_trace_link(Some(&first), url, 7),
+            None,
+            "a second run writes nothing"
+        );
+        let person = format!("Net of tax.\n\n{first}");
+        assert_eq!(with_trace_link(Some(&person), url, 7), None);
+        let moved = with_trace_link(Some(&person), "https://new.example/t", 7).unwrap();
+        assert_eq!(
+            moved,
+            "Net of tax.\n\nWhere this number comes from: https://new.example/t?superset-chart=7"
+        );
+        assert_eq!(
+            with_trace_link(Some("Net of tax."), url, 7).unwrap(),
+            format!("Net of tax.\n\n{first}")
+        );
+    }
+
+    #[test]
+    fn a_datasets_sql_names_its_columns() {
+        let sql = "select month, sum(m.Sales) as total from gold_doli.sales_by_product_month m \
+                   where m.customer = 'x' group by month";
+        assert_eq!(
+            sql_columns(sql).unwrap(),
+            ["month", "sales", "customer"],
+            "identifiers in order of first use; an alias is a name, not a column read"
+        );
     }
 
     #[test]

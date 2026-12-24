@@ -2018,6 +2018,14 @@ pub fn bundle_record(
                 target.catalog, target.gold_schema, c.mart
             )],
             mart_reads: mart_reads.get(&c.mart).cloned().unwrap_or_default(),
+            // The mart columns the bundle says the chart reads (`gold.<mart>.<column>`).
+            columns: c
+                .terms
+                .iter()
+                .filter_map(|t| t.served_by.strip_prefix("gold."))
+                .filter_map(|r| r.split('.').nth(1))
+                .map(str::to_ascii_lowercase)
+                .collect(),
             unreadable: None,
             drift: drifted
                 .iter()

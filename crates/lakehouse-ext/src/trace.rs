@@ -130,6 +130,92 @@ fn last(name: &str) -> &str {
     name.rsplit('.').next().unwrap_or(name).trim_matches('"')
 }
 
+/// A Superset chart the trace starts from (RFC 0319 P7.9): the mart it reads and the measures it
+/// shows, from `lakehouse dashboards sync`'s record. `marts` is every mart the pipeline repository
+/// describes with its measure names. The mart is the one table the chart reads that is a mart; the
+/// measures are the mart's measures the chart's SQL names. Nothing is guessed: a chart that reads
+/// no mart, or two, or names none of its measures, is an error saying so.
+pub fn chart_target(
+    chart: &ekos_lakehouse_health::dashboard::ChartRecord,
+    marts: &[(String, Vec<String>)],
+) -> Result<(String, Vec<String>), String> {
+    let read: Vec<&(String, Vec<String>)> = marts
+        .iter()
+        .filter(|(m, _)| chart.reads.iter().any(|r| same(last(r), m)))
+        .collect();
+    let (mart, measures) = match read.as_slice() {
+        [one] => *one,
+        [] => {
+            return Err(format!(
+                "chart {} ({}) reads no gold mart: {}",
+                chart.chart_id,
+                chart.name,
+                if chart.reads.is_empty() {
+                    chart
+                        .unreadable
+                        .clone()
+                        .unwrap_or_else(|| "no table recorded".into())
+                } else {
+                    chart.reads.join(", ")
+                }
+            ));
+        }
+        _ => {
+            return Err(format!(
+                "chart {} ({}) reads several marts: {}",
+                chart.chart_id,
+                chart.name,
+                read.iter()
+                    .map(|(m, _)| m.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+        }
+    };
+    let shown: Vec<String> = measures
+        .iter()
+        .filter(|m| chart.columns.iter().any(|c| same(c, m)))
+        .cloned()
+        .collect();
+    if shown.is_empty() {
+        return Err(format!(
+            "chart {} ({}) names none of {mart}'s measures ({}){}",
+            chart.chart_id,
+            chart.name,
+            measures.join(", "),
+            if chart.columns.is_empty() {
+                " — its columns were not recorded: run `lakehouse dashboards sync`"
+            } else {
+                ""
+            }
+        ));
+    }
+    Ok((mart.clone(), shown))
+}
+
+/// One row per recorded chart (dashboards not removed): what its trace follows, or why it cannot.
+pub fn chart_rows(
+    records: &[ekos_lakehouse_health::dashboard::DashboardRecord],
+    marts: &[(String, Vec<String>)],
+) -> Vec<Value> {
+    let mut rows = vec![];
+    for d in records.iter().filter(|d| !d.removed) {
+        for c in &d.charts {
+            let (mart, measures, why) = match chart_target(c, marts) {
+                Ok((m, ms)) => (Some(m), ms.join(", "), None),
+                Err(e) => (None, String::new(), Some(e)),
+            };
+            rows.push(json!({
+                "chart_id": c.chart_id, "name": c.name, "dashboard_id": d.dashboard_id,
+                "dashboard": d.title, "mart": mart, "measures": measures,
+                "traceable": why.is_none(), "why_not": why,
+            }));
+        }
+    }
+    rows.sort_by_key(|r| (r["dashboard_id"].as_i64(), r["chart_id"].as_i64()));
+    rows
+}
+
 pub fn trace(i: &Input) -> anyhow::Result<Trace> {
     let r = i
         .resolved
@@ -840,6 +926,60 @@ pub fn render(t: &Trace) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_superset_chart_names_its_mart_and_measures() {
+        use ekos_lakehouse_health::dashboard::ChartRecord;
+        let marts = vec![
+            (
+                "sales_by_product_month".to_string(),
+                vec!["sales".to_string(), "lines".to_string()],
+            ),
+            (
+                "receivables_by_customer".to_string(),
+                vec!["open_total".to_string()],
+            ),
+        ];
+        let chart = |reads: &[&str], columns: &[&str]| ChartRecord {
+            chart_id: 1,
+            name: "Sales Per Month".into(),
+            reads: reads.iter().map(|s| s.to_string()).collect(),
+            columns: columns.iter().map(|s| s.to_string()).collect(),
+            ..Default::default()
+        };
+        let c = chart(&["gold_doli.sales_by_product_month"], &["month", "sales"]);
+        assert_eq!(
+            chart_target(&c, &marts).unwrap(),
+            (
+                "sales_by_product_month".to_string(),
+                vec!["sales".to_string()]
+            )
+        );
+        let none = chart(&["silver.orders"], &["sales"]);
+        assert!(
+            chart_target(&none, &marts)
+                .unwrap_err()
+                .contains("reads no gold mart")
+        );
+        let two = chart(
+            &[
+                "gold_doli.sales_by_product_month",
+                "gold_doli.receivables_by_customer",
+            ],
+            &["sales"],
+        );
+        assert!(
+            chart_target(&two, &marts)
+                .unwrap_err()
+                .contains("several marts")
+        );
+        let old = chart(&["gold_doli.sales_by_product_month"], &[]);
+        assert!(
+            chart_target(&old, &marts)
+                .unwrap_err()
+                .contains("dashboards sync")
+        );
+    }
+
     use super::*;
     use serde_json::json;
 

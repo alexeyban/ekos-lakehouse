@@ -9,7 +9,10 @@
 //! - the owners: the data product's owner, else its domain's owners (ekos-govern), matched to
 //!   Superset users by name or e-mail; an owner Superset does not know is named, never guessed;
 //! - the certification: EKOS certifies a mart whose data product is published and was built from
-//!   its approved specification. A certification by anyone else is a person's and is left.
+//!   its approved specification. A certification by anyone else is a person's and is left;
+//! - the glossary in context (§4.4 point 6, P7.9): an approved term linked to the mart's table or
+//!   to one of its columns (`lakehouse/gold/gold__<mart>[.<column>]`) leads that description as
+//!   `[Term] `. A draft, changed or deprecated term is not shown.
 //!
 //! Description, column descriptions, EKOS's own metrics, owners and certification are EKOS's
 //! fields (RFC 0319 §4.5): a change made in Superset's screens is drift, reported and put back. A
@@ -17,6 +20,7 @@
 //! nothing. Planning is pure ([`desired`], [`plan`]); [`sync`] is the I/O.
 
 use crate::dashboard_change::SupersetApi;
+use ekos_govern::glossary::{self, Term as GlossaryTerm};
 use ekos_govern::{domains::Domain, products::Product};
 use ekos_lakehouse_gold::Term;
 use ekos_lakehouse_gold::dashboard::Mart;
@@ -130,10 +134,39 @@ pub fn certification_of(mart: &str, products: &[Product]) -> Option<(String, Str
     ))
 }
 
+/// The approved terms linked to `asset` (a qualified name), as `[A] [B] ` — empty when none.
+fn term_prefix(terms: &[GlossaryTerm], assets: &[String]) -> String {
+    let mut names: Vec<&str> = terms
+        .iter()
+        .filter(|t| t.status() == glossary::Status::Approved)
+        .filter(|t| t.links.iter().any(|l| assets.contains(&l.asset)))
+        .map(|t| t.name.as_str())
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    names.iter().map(|n| format!("[{n}] ")).collect()
+}
+
+/// The qualified names a gold mart's table (or one column of it) may be linked under.
+fn gold_assets(mart: &str, column: Option<&str>) -> Vec<String> {
+    let col = column.map(|c| format!(".{c}")).unwrap_or_default();
+    vec![
+        format!("lakehouse/gold/gold__{mart}{col}"),
+        format!("lakehouse/gold/{mart}{col}"),
+    ]
+}
+
 /// What the dataset of `mart` should say.
-pub fn desired(mart: &Mart, schema: &str, products: &[Product], domains: &[Domain]) -> Desired {
+pub fn desired(
+    mart: &Mart,
+    schema: &str,
+    products: &[Product],
+    domains: &[Domain],
+    terms: &[GlossaryTerm],
+) -> Desired {
     let spec = &mart.spec;
-    let mut description = spec.prose.trim().to_string();
+    let mut description = term_prefix(terms, &gold_assets(&spec.mart, None));
+    description.push_str(spec.prose.trim());
     if !description.is_empty() {
         description.push_str("\n\n");
     }
@@ -141,8 +174,15 @@ pub fn desired(mart: &Mart, schema: &str, products: &[Product], domains: &[Domai
         "{MAINTAINED} (marts/{}.md); a change made here is put back at the next sync.",
         spec.mart
     ));
-    let mut columns: Vec<(String, String)> = spec.dimensions.clone();
-    columns.extend(spec.measures.iter().cloned());
+    let columns: Vec<(String, String)> = spec
+        .dimensions
+        .iter()
+        .chain(spec.measures.iter())
+        .map(|(n, def)| {
+            let prefix = term_prefix(terms, &gold_assets(&spec.mart, Some(n)));
+            (n.clone(), format!("{prefix}{def}"))
+        })
+        .collect();
     let mut metrics = vec![];
     let mut skipped = vec![];
     for (name, def) in &spec.measures {

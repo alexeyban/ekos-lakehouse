@@ -1562,6 +1562,15 @@ impl EkosExtension for LakehouseExtension {
                         )
                         .arg(clap::Arg::new("chart").long("chart").help("The chart's title or key"))
                         .arg(
+                            clap::Arg::new("superset-chart")
+                                .long("superset-chart")
+                                .conflicts_with_all(["dashboard", "mart"])
+                                .help(
+                                    "A Superset chart's id: trace every measure it shows, from \
+                                     `dashboards sync`'s record (EKOS RFC 0319)",
+                                ),
+                        )
+                        .arg(
                             clap::Arg::new("json")
                                 .long("json")
                                 .action(clap::ArgAction::SetTrue)
@@ -1632,6 +1641,19 @@ impl EkosExtension for LakehouseExtension {
                                         .long("dry-run")
                                         .action(clap::ArgAction::SetTrue)
                                         .help("Say what would change; write nothing"),
+                                ),
+                        )
+                        .subcommand(
+                            clap::Command::new("charts")
+                                .about(
+                                    "Every recorded chart with the mart and measures its trace \
+                                     follows (EKOS RFC 0319; reads the ledger only)",
+                                )
+                                .arg(
+                                    clap::Arg::new("json")
+                                        .long("json")
+                                        .action(clap::ArgAction::SetTrue)
+                                        .help("Machine-readable output"),
                                 ),
                         )
                         .subcommand(
@@ -1875,6 +1897,8 @@ impl EkosExtension for LakehouseExtension {
                 Class::External,
                 false,
             ),
+            // EKOS RFC 0319 (P7.9): the recorded charts, from the ledger and the marts' files.
+            ("lakehouse dashboards charts", Class::Read, false),
             // EKOS RFC 0319 (P7.8): writes datasets in Superset from the ledger.
             ("lakehouse dashboards datasets", Class::External, false),
             // EKOS RFC 0258 phases 1, 2, 4, 5 (and RFC 0248 §2.4's bundle): every write reaches
@@ -3691,6 +3715,9 @@ fn trace_cmd(
         )
     })?;
     let arg = |k: &str| m.get_one::<String>(k).cloned();
+    if let Some(id) = arg("superset-chart") {
+        return trace_superset_chart(ctx, &repo, &plan, &id, arg("measure"), m.get_flag("json"));
+    }
     let bundle = match arg("dashboard") {
         Some(key) => Some((key.clone(), dashboard_change::bundle_now(&repo, &key)?)),
         None => None,
@@ -3707,10 +3734,48 @@ fn trace_cmd(
     let (mart, measure) = trace_target(chart, arg("mart"), arg("measure"))?;
     let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
     let objects = store.all_objects()?;
-    let notes = marts::notes(&objects, &plan);
-    let (_, resolved, _) = marts::compiled(&repo, &plan, &mart, &notes.instructions)?;
-    let facts = monitor::facts(store.as_ref())?;
-    let recon = marts::read_reconciliation(&marts::state_dir(ctx.config, ctx.cwd), &mart);
+    let chart_ref = match (&bundle, chart) {
+        (Some((key, _)), Some(c)) => Some(trace::ChartRef {
+            dashboard: key,
+            chart: c,
+        }),
+        _ => None,
+    };
+    let t = trace_one(
+        ctx,
+        store.as_ref(),
+        &objects,
+        &repo,
+        &plan,
+        &mart,
+        &[measure],
+        chart_ref,
+    )?
+    .remove(0);
+    if m.get_flag("json") {
+        println!("{}", serde_json::to_string_pretty(&t)?);
+    } else {
+        print!("{}", trace::render(&t));
+    }
+    Ok(())
+}
+
+/// Trace each of `measures` of one mart.
+#[allow(clippy::too_many_arguments)]
+fn trace_one(
+    ctx: &CommandContext<'_>,
+    store: &dyn ekos_ledger::KnowledgeStore,
+    objects: &[ekos_kir::KirObject],
+    repo: &std::path::Path,
+    plan: &ekos_lakehouse_bronze::plan::Plan,
+    mart: &str,
+    measures: &[String],
+    chart: Option<trace::ChartRef<'_>>,
+) -> anyhow::Result<Vec<trace::Trace>> {
+    let notes = marts::notes(objects, plan);
+    let (_, resolved, _) = marts::compiled(repo, plan, mart, &notes.instructions)?;
+    let facts = monitor::facts_from(objects)?;
+    let recon = marts::read_reconciliation(&marts::state_dir(ctx.config, ctx.cwd), mart);
     let file_of = |o: &ekos_kir::KirObject| -> Option<String> {
         o.evidence
             .iter()
@@ -3718,30 +3783,120 @@ fn trace_cmd(
             .map(|e| e.location.path)
     };
     let gold_schema = ekos_lakehouse_bronze::plan::gold_schema(&plan.settings.namespace_prefix);
-    let model_path = marts::model_path(plan.settings.gold_engine, &mart);
-    let t = trace::trace(&trace::Input {
-        mart: &mart,
-        measure: &measure,
-        gold_schema: &gold_schema,
-        model_path: &model_path,
-        resolved: &resolved,
-        plan: &plan,
-        chart: match (&bundle, chart) {
-            (Some((key, _)), Some(c)) => Some(trace::ChartRef {
-                dashboard: key,
-                chart: c,
-            }),
-            _ => None,
-        },
-        mart_reconciliation: recon.as_ref(),
-        bronze_reconciliations: &facts.reconciliations,
-        objects: &objects,
-        file_of: &file_of,
-    })?;
-    if m.get_flag("json") {
-        println!("{}", serde_json::to_string_pretty(&t)?);
+    let model_path = marts::model_path(plan.settings.gold_engine, mart);
+    measures
+        .iter()
+        .map(|measure| {
+            trace::trace(&trace::Input {
+                mart,
+                measure,
+                gold_schema: &gold_schema,
+                model_path: &model_path,
+                resolved: &resolved,
+                plan,
+                chart: chart.as_ref().map(|c| trace::ChartRef {
+                    dashboard: c.dashboard,
+                    chart: c.chart,
+                }),
+                mart_reconciliation: recon.as_ref(),
+                bronze_reconciliations: &facts.reconciliations,
+                objects,
+                file_of: &file_of,
+            })
+        })
+        .collect()
+}
+
+/// Every mart the pipeline repository describes, with its measure names.
+fn mart_measures(repo: &std::path::Path) -> Vec<(String, Vec<String>)> {
+    ask_cmd::existing_marts(repo)
+        .0
+        .into_iter()
+        .map(|s| {
+            let ms = s.measures.iter().map(|(n, _)| n.clone()).collect();
+            (s.mart, ms)
+        })
+        .collect()
+}
+
+/// `lakehouse trace --superset-chart <id>` (EKOS RFC 0319, P7.9): every measure a Superset chart
+/// shows, from `dashboards sync`'s record. The JSON holds the chart, each measure's trace, and all
+/// hops in one list (with their measure) for a table view.
+fn trace_superset_chart(
+    ctx: &CommandContext<'_>,
+    repo: &std::path::Path,
+    plan: &ekos_lakehouse_bronze::plan::Plan,
+    id: &str,
+    measure: Option<String>,
+    json_out: bool,
+) -> anyhow::Result<()> {
+    let id: i64 = id
+        .parse()
+        .map_err(|_| anyhow::anyhow!("--superset-chart takes a chart id (a number): {id}"))?;
+    let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+    let objects = store.all_objects()?;
+    let (records, _) = dashboards::read_from(&objects)?;
+    let (dash, chart) = records
+        .iter()
+        .filter(|d| !d.removed)
+        .find_map(|d| d.charts.iter().find(|c| c.chart_id == id).map(|c| (d, c)))
+        .ok_or_else(|| {
+            anyhow::anyhow!("no recorded dashboard has chart {id}: run `lakehouse dashboards sync`")
+        })?;
+    let marts = mart_measures(repo);
+    let (mart, mut measures) =
+        trace::chart_target(chart, &marts).map_err(|e| anyhow::anyhow!(e))?;
+    if let Some(want) = measure {
+        anyhow::ensure!(
+            measures.contains(&want),
+            "chart {id} shows {} of {mart}, not {want}",
+            measures.join(", ")
+        );
+        measures = vec![want];
+    }
+    let traces = trace_one(
+        ctx,
+        store.as_ref(),
+        &objects,
+        repo,
+        plan,
+        &mart,
+        &measures,
+        None,
+    )?;
+    if json_out {
+        let hops: Vec<serde_json::Value> = traces
+            .iter()
+            .flat_map(|t| {
+                t.hops.iter().map(|h| {
+                    serde_json::json!({
+                        "measure": t.measure, "layer": h.layer, "name": h.name,
+                        "status": h.status, "detail": h.detail.join("; "),
+                        "evidence": h.evidence.join("; "),
+                        "items": h.total.unwrap_or(h.items.len()),
+                    })
+                })
+            })
+            .collect();
+        let v = serde_json::json!({
+            "chart": {"id": chart.chart_id, "name": chart.name, "dashboard_id": dash.dashboard_id,
+                      "dashboard": dash.title, "dataset": chart.dataset},
+            "mart": mart, "measures": measures, "hops": hops, "traces": traces,
+            "text": traces.iter().map(trace::render).collect::<Vec<_>>().join("\n"),
+        });
+        println!("{}", serde_json::to_string_pretty(&v)?);
     } else {
-        print!("{}", trace::render(&t));
+        println!(
+            "chart {} \"{}\" on dashboard \"{}\" reads {mart}: {}",
+            chart.chart_id,
+            chart.name,
+            dash.title,
+            measures.join(", ")
+        );
+        for t in &traces {
+            println!();
+            print!("{}", trace::render(t));
+        }
     }
     Ok(())
 }
@@ -5416,6 +5571,30 @@ fn dashboards_cmd(
             })?;
             for s in &said {
                 println!("{s}");
+            }
+            Ok(())
+        }
+        Some(("charts", m)) => {
+            let repo = pipeline_dir(&settings, ctx);
+            let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
+            let (records, _) = dashboards::read(store.as_ref())?;
+            let marts = mart_measures(&repo);
+            let rows = trace::chart_rows(&records, &marts);
+            if m.get_flag("json") {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({"charts": rows}))?
+                );
+            } else {
+                for r in &rows {
+                    println!(
+                        "{:<6} {:<40} {:<32} {}",
+                        r["chart_id"],
+                        r["name"].as_str().unwrap_or_default(),
+                        r["mart"].as_str().unwrap_or("-"),
+                        r["measures"].as_str().unwrap_or_default()
+                    );
+                }
             }
             Ok(())
         }

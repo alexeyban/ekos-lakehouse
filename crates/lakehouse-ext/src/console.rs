@@ -238,11 +238,81 @@ pub fn pages() -> Vec<ConsolePage> {
         docs_page(),
         requirements_page(),
         marts_page(),
+        trace_page(),
         extraction_page(),
         pentaho_page(),
         talend_page(),
         migration_page(),
     ]
+}
+
+/// EKOS RFC 0319 §4.3 (P7.9): where a dashboard number comes from. Stage 1's lineage panel is
+/// this console page; a Superset chart's description links to it with `?superset-chart=<id>`
+/// (`publish-health`), and in stage 2 the same command feeds the extension's `explore.panel`.
+fn trace_page() -> ConsolePage {
+    ConsolePage {
+        id: "trace",
+        title: "Where a number comes from",
+        description: "Pick a chart: each measure it shows is traced from the gold mart through \
+                      silver and bronze to the source column, the code that writes it, and the \
+                      migration scripts that changed it. Verified means a recorded check says so; \
+                      stated means a file or the ledger says so; missing means it should be \
+                      recorded and is not.",
+        params: vec![PageParam {
+            name: "superset-chart",
+            label: "Chart",
+            source: "charts",
+            rows: "/charts",
+            key: "/chart_id",
+        }],
+        panels: vec![
+            Panel {
+                id: "charts",
+                title: "Charts (click one)",
+                command: vec!["lakehouse", "dashboards", "charts", "--json"],
+                view: View::Table {
+                    rows: "/charts",
+                    columns: vec![
+                        Column::new("/chart_id", "Chart"),
+                        Column::new("/name", "Title"),
+                        Column::new("/dashboard", "Dashboard"),
+                        Column::new("/mart", "Mart"),
+                        Column::new("/measures", "Measures"),
+                        Column::new("/why_not", "Why no trace"),
+                    ],
+                },
+                empty: "No chart recorded: run `lakehouse dashboards sync`.",
+                ..Default::default()
+            },
+            Panel {
+                id: "hops",
+                title: "The chain",
+                command: vec!["lakehouse", "trace", "--json"],
+                params: vec!["superset-chart"],
+                view: View::Table {
+                    rows: "/hops",
+                    columns: vec![
+                        Column::new("/measure", "Measure"),
+                        Column::new("/layer", "Layer"),
+                        Column::new("/name", "What"),
+                        Column::badge("/status", "Status"),
+                        Column::new("/detail", "Facts"),
+                        Column::new("/evidence", "From"),
+                    ],
+                },
+                empty: "",
+            },
+            Panel {
+                id: "text",
+                title: "In full: writers and schema changes",
+                command: vec!["lakehouse", "trace", "--json"],
+                params: vec!["superset-chart"],
+                view: View::Text { pointer: "/text" },
+                empty: "",
+            },
+        ],
+        ..Default::default()
+    }
 }
 
 /// EKOS RFC 0288: where each Talend project and Pentaho package stands in the migration workflow.
@@ -1568,6 +1638,7 @@ mod tests {
                 "docs",
                 "requirements",
                 "marts",
+                "trace",
                 "extraction",
                 "pentaho",
                 "talend",

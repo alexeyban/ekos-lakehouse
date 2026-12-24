@@ -64,6 +64,11 @@ pub struct ChartRecord {
     pub dataset: String,
     /// `schema.table` or `catalog.schema.table`, as written; lower case.
     pub reads: Vec<String>,
+    /// EKOS RFC 0319 (P7.9): the column names the dataset's SQL uses, lower case (empty: a
+    /// physical dataset, or a chart recorded before this was read). The trace takes a chart's
+    /// measures from these.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub columns: Vec<String>,
     /// Why the dataset's tables could not be read (unparsable SQL, no dataset).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unreadable: Option<String>,

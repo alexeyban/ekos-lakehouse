@@ -16,8 +16,13 @@ fn s(v: &Value, k: &str) -> Option<String> {
 
 /// Everything health needs, read from the ledger (RFC 0196 §1).
 pub fn facts(store: &dyn KnowledgeStore) -> anyhow::Result<Facts> {
+    facts_from(&store.all_objects()?)
+}
+
+/// [`facts`] over objects already read (a caller that reads the ledger once).
+pub fn facts_from(objects: &[ekos_kir::KirObject]) -> anyhow::Result<Facts> {
     let mut f = Facts::default();
-    for o in store.all_objects()? {
+    for o in objects {
         let ekos_kir::ObjectKind::Custom(kind) = &o.kind else {
             continue;
         };

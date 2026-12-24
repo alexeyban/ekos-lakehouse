@@ -201,18 +201,19 @@ pub fn datasets(
         .superset_schema
         .clone()
         .unwrap_or_else(|| p.target.gold_schema.clone());
-    let (products, domains) = {
+    let (products, domains, terms) = {
         let store = ekos::commands::store::open_store_read_only(ctx.config, ctx.cwd)?;
         let objects = store.all_objects()?;
         (
             ekos_govern::products::latest(&objects),
             ekos_govern::domains::latest(&objects),
+            ekos_govern::glossary::latest(&objects),
         )
     };
     let marts = dash::marts_of(&crate::ask_cmd::existing_marts(repo).0, &p.plan);
     let wanted: Vec<sync::Desired> = marts
         .iter()
-        .map(|m| sync::desired(m, &schema, &products, &domains))
+        .map(|m| sync::desired(m, &schema, &products, &domains, &terms))
         .collect();
     let settings = p.settings.clone();
     let out = crate::off_runtime(move || {

@@ -85,7 +85,7 @@ fn product(published: bool, matches: bool) -> Product {
 
 #[test]
 fn the_dataset_says_what_the_specification_says() {
-    let d = desired(&mart(), "gold", &[], &[]);
+    let d = desired(&mart(), "gold", &[], &[], &[]);
     assert!(
         d.description
             .starts_with("Invoiced sales per month.\n\nMaintained by EKOS")
@@ -293,7 +293,7 @@ impl SupersetApi for Fake {
 #[test]
 fn a_second_run_writes_nothing() {
     let sup = Fake::new();
-    let d = desired(&mart(), "gold", &[product(true, true)], &[]);
+    let d = desired(&mart(), "gold", &[product(true, true)], &[], &[]);
     let first = sync(&sup, 1, std::slice::from_ref(&d), false).unwrap();
     assert!(first[0].created && first[0].wrote);
     for want in [
@@ -336,7 +336,7 @@ fn a_second_run_writes_nothing() {
 #[test]
 fn drift_is_put_back_and_a_persons_work_is_kept() {
     let sup = Fake::new();
-    let d = desired(&mart(), "gold", &[], &[]);
+    let d = desired(&mart(), "gold", &[], &[], &[]);
     sync(&sup, 1, std::slice::from_ref(&d), false).unwrap();
     {
         let mut ds = sup.datasets.borrow_mut();
@@ -377,8 +377,65 @@ fn drift_is_put_back_and_a_persons_work_is_kept() {
 #[test]
 fn a_dry_run_writes_nothing() {
     let sup = Fake::new();
-    let d = desired(&mart(), "gold", &[], &[]);
+    let d = desired(&mart(), "gold", &[], &[], &[]);
     let out = sync(&sup, 1, &[d], true).unwrap();
     assert_eq!(out[0].changes, vec!["dataset: created"]);
     assert!(sup.writes.borrow().is_empty());
+}
+
+fn term(name: &str, asset: &str, approved: bool) -> GlossaryTerm {
+    let mut t = GlossaryTerm {
+        domain: "Finance".into(),
+        name: name.into(),
+        definition: "d".into(),
+        synonyms: vec![],
+        parent: None,
+        owner: None,
+        links: vec![glossary::Link {
+            asset: asset.into(),
+            how: "person".into(),
+        }],
+        source: "person".into(),
+        approval: None,
+        deprecated: None,
+        changed_by: "sam".into(),
+    };
+    if approved {
+        t.approval = Some(glossary::Approval {
+            by: "sam".into(),
+            at: "2026-12-01".into(),
+            digest: t.digest(),
+        });
+    }
+    t
+}
+
+#[test]
+fn an_approved_term_leads_its_description_and_a_draft_does_not() {
+    let terms = vec![
+        term(
+            "Net sales",
+            "lakehouse/gold/gold__sales_by_month.sales",
+            true,
+        ),
+        term(
+            "Invoice line",
+            "lakehouse/gold/gold__sales_by_month.lines",
+            false,
+        ),
+        term("Sales mart", "lakehouse/gold/sales_by_month", true),
+    ];
+    let d = desired(&mart(), "gold", &[], &[], &terms);
+    assert!(
+        d.description
+            .starts_with("[Sales mart] Invoiced sales per month.")
+    );
+    let col = |n: &str| d.columns.iter().find(|(c, _)| c == n).unwrap().1.clone();
+    assert_eq!(col("sales"), "[Net sales] sum of llx_facture.total_ht");
+    assert_eq!(
+        col("lines"),
+        "count of llx_facturedet",
+        "a draft term is not shown"
+    );
+    assert_eq!(col("month"), "month of llx_facture.datef");
 }
