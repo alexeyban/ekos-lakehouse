@@ -5,6 +5,7 @@
 //! data and the orchestrator schedules it; nothing here ever moves a row.
 
 pub mod ask_cmd;
+pub mod bi_assets;
 pub mod capabilities;
 pub mod cdc;
 pub mod check;
@@ -5532,8 +5533,11 @@ fn dashboards_cmd(
                         }
                     }
                 }
-                dashboards::read_superset(&ds, &sup, &with_bundles)
+                // EKOS RFC 0319 P7.10: every dashboard and chart, whoever made them, for the catalog.
+                let all = bi_assets::read_all(&sup)?;
+                Ok((dashboards::read_superset(&ds, &sup, &with_bundles)?, all))
             })?;
+            let (read, (bi_dashboards, bi_charts)) = read;
             for (key, r) in &recorded {
                 match r {
                     Ok(c) => println!("bundle {key}: committed as {}", &c[..12.min(c.len())]),
@@ -5552,6 +5556,28 @@ fn dashboards_cmd(
                 );
             }
             println!("recorded {n} dashboard(s), {removed} no longer in Superset");
+            let objects = store.all_objects()?;
+            let refs: Vec<&ekos_kir::KirObject> = objects.iter().collect();
+            let marts: Vec<String> = mart_measures(&repo).into_iter().map(|(m, _)| m).collect();
+            let edge_exists = |r: &ekos_kir::KirRelationship| {
+                store
+                    .relationships_for(&r.from)
+                    .map(|v| v.iter().any(|e| e.id == r.id))
+                    .unwrap_or(false)
+            };
+            let bi = bi_assets::plan(&bi_dashboards, &bi_charts, &refs, &marts, &edge_exists);
+            bi_assets::write(store.as_ref(), &run, &bi)?;
+            println!(
+                "catalog: {} dashboard(s), {} chart(s) in Superset; wrote {} object(s), {} edge(s); {} removed",
+                bi.dashboards,
+                bi.charts,
+                bi.objects.len(),
+                bi.relationships.len(),
+                bi.removed
+            );
+            for u in &bi.unresolved {
+                println!("  no ledger table for {u}");
+            }
             Ok(())
         }
         Some(("publish-health", m)) => {
