@@ -1,0 +1,125 @@
+# Sail in `kubernetes-cluster` mode, after the manifest in Sail's Kubernetes guide, with three changes:
+# three workers started at once and kept (no idle shutdown during a check), spread one per node, and the object
+# store's address and keys given to the driver and — through the worker pod template — to every worker.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sail
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sail-user
+  namespace: sail
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sail-spark-server
+  namespace: sail
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["*"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sail-spark-server
+  namespace: sail
+subjects:
+  - kind: ServiceAccount
+    name: sail-user
+    namespace: sail
+roleRef:
+  kind: Role
+  name: sail-spark-server
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: object-store
+  namespace: sail
+stringData:
+  AWS_ACCESS_KEY_ID: lakehouse
+  AWS_SECRET_ACCESS_KEY: lakehouse-local-only
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sail-spark-server
+  namespace: sail
+  labels:
+    app.kubernetes.io/name: sail
+    app.kubernetes.io/component: spark-server
+spec:
+  replicas: 1   # a Spark session lives in one pod
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sail
+      app.kubernetes.io/component: spark-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sail
+        app.kubernetes.io/component: spark-server
+    spec:
+      serviceAccountName: sail-user
+      containers:
+        - name: server
+          image: sail:0.8.0
+          imagePullPolicy: IfNotPresent
+          command: ["sail"]
+          args: ["spark", "server", "--ip", "0.0.0.0", "--port", "50051"]
+          ports:
+            - containerPort: 50051
+          envFrom:
+            - secretRef:
+                name: object-store
+          env:
+            - {name: RUST_LOG, value: info}
+            - {name: SAIL_MODE, value: kubernetes-cluster}
+            - {name: SAIL_CLUSTER__DRIVER_LISTEN_HOST, value: "0.0.0.0"}
+            - name: SAIL_CLUSTER__DRIVER_EXTERNAL_HOST
+              valueFrom: {fieldRef: {fieldPath: status.podIP}}
+            - {name: SAIL_CLUSTER__WORKER_INITIAL_COUNT, value: "3"}
+            - {name: SAIL_CLUSTER__WORKER_MAX_COUNT, value: "3"}
+            - {name: SAIL_CLUSTER__WORKER_TASK_SLOTS, value: "4"}
+            - {name: SAIL_CLUSTER__WORKER_MAX_IDLE_TIME_SECS, value: "86400"}
+            - {name: SAIL_EXECUTION__DEFAULT_PARALLELISM, value: "12"}
+            - {name: SAIL_KUBERNETES__IMAGE, value: "sail:0.8.0"}
+            - {name: SAIL_KUBERNETES__NAMESPACE, value: sail}
+            - name: SAIL_KUBERNETES__DRIVER_POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - {name: SAIL_KUBERNETES__WORKER_SERVICE_ACCOUNT_NAME, value: sail-user}
+            - name: SAIL_KUBERNETES__WORKER_POD_TEMPLATE
+              value: >-
+                {"metadata": {"labels": {"ekos/role": "sail-worker"}},
+                 "spec": {
+                   "topologySpreadConstraints": [{"maxSkew": 1, "topologyKey": "kubernetes.io/hostname",
+                     "whenUnsatisfiable": "DoNotSchedule", "labelSelector": {"matchLabels": {"ekos/role": "sail-worker"}}}],
+                   "containers": [{"name": "worker",
+                     "envFrom": [{"secretRef": {"name": "object-store"}}],
+                     "env": [{"name": "AWS_REGION", "value": "us-east-1"},
+                             {"name": "AWS_ENDPOINT", "value": "http://ekos-distributed-ln-rustfs-1:9000"},
+                             {"name": "AWS_ALLOW_HTTP", "value": "true"}],
+                     "resources": {"limits": {"cpu": "4", "memory": "10Gi"}}}]}}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_ENDPOINT, value: "http://ekos-distributed-ln-rustfs-1:9000"}
+            - {name: AWS_ALLOW_HTTP, value: "true"}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sail-spark-server
+  namespace: sail
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: sail
+    app.kubernetes.io/component: spark-server
+  ports:
+    - port: 50051
+      targetPort: 50051
+      nodePort: 30051

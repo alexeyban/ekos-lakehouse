@@ -1,0 +1,11 @@
+# Three nodes, each a container on one host; the control-plane node also takes pods (its taint is removed after
+# creation), so Sail's driver and its three workers run on three nodes. A fourth node does not start on a host with
+# the default `fs.inotify.max_user_instances = 128`: its kube-proxy fails with "too many open files", and pods on
+# that node then reach neither the cluster's DNS nor any service.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ekos-sail
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker

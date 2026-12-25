@@ -1,0 +1,56 @@
+# Spike P8.1 (Phase 8, stage A): a Ballista cluster beside the Phase 4 base — RustFS and Lakekeeper from
+# deploy/docker-compose.native.yml, started under the same project name so the services share one network.
+#
+#   docker compose -p ekos-distributed -f deploy/docker-compose.native.yml up -d ln-warehouse     # from the repo root
+#   docker compose -p ekos-distributed -f spikes/distributed/docker-compose.ballista.yml up -d
+#   docker compose -p ekos-distributed -f spikes/distributed/docker-compose.ballista.yml down
+#
+# One scheduler and three executors, the upstream release images pinned by digest. All four are containers on one
+# host: they share its disk, memory bus and CPU, so nothing measured here is a distributed-system benchmark.
+# Each executor gets 4 task slots and 8 GB of an 10 GB container; the host has 12 cores.
+name: ekos-distributed
+
+x-executor: &executor
+  image: ghcr.io/apache/datafusion-ballista-executor:56.0.0@sha256:d18f72d1bc3db301eeb9a69140f2dd28282a48e5bbcce8ad6235c3a4cc6b4e3e
+  depends_on:
+    - ballista-scheduler
+  environment:
+    AWS_ACCESS_KEY_ID: ${EKOS_LH_S3_KEY:-lakehouse}
+    AWS_SECRET_ACCESS_KEY: ${EKOS_LH_S3_SECRET:-lakehouse-local-only}
+    AWS_REGION: us-east-1
+    RUST_LOG: ${EKOS_BALLISTA_LOG:-info}
+  cpus: 4
+  mem_limit: 10g
+  restart: "no"
+
+services:
+  ballista-scheduler:
+    image: ghcr.io/apache/datafusion-ballista-scheduler:56.0.0@sha256:1e77b7a494f20f8f2ddfae469b9dd03076487c922fe9048c3a4a65008028420a
+    command: ["--bind-host", "0.0.0.0", "--external-host", "ballista-scheduler"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${EKOS_LH_S3_KEY:-lakehouse}
+      AWS_SECRET_ACCESS_KEY: ${EKOS_LH_S3_SECRET:-lakehouse-local-only}
+      AWS_REGION: us-east-1
+      RUST_LOG: ${EKOS_BALLISTA_LOG:-info}
+    ports:
+      - "127.0.0.1:58050:50050"   # gRPC: clients and executors; loopback only, no sign-in
+    mem_limit: 2g
+    restart: "no"
+
+  ballista-executor-1:
+    <<: *executor
+    command: ["--bind-host", "0.0.0.0", "--external-host", "ballista-executor-1", "--scheduler-host", "ballista-scheduler", "--vcores", "4", "--memory-pool-size", "8GB", "--work-dir", "/work"]
+    volumes: ["executor-1-work:/work"]
+  ballista-executor-2:
+    <<: *executor
+    command: ["--bind-host", "0.0.0.0", "--external-host", "ballista-executor-2", "--scheduler-host", "ballista-scheduler", "--vcores", "4", "--memory-pool-size", "8GB", "--work-dir", "/work"]
+    volumes: ["executor-2-work:/work"]
+  ballista-executor-3:
+    <<: *executor
+    command: ["--bind-host", "0.0.0.0", "--external-host", "ballista-executor-3", "--scheduler-host", "ballista-scheduler", "--vcores", "4", "--memory-pool-size", "8GB", "--work-dir", "/work"]
+    volumes: ["executor-3-work:/work"]
+
+volumes:
+  executor-1-work:
+  executor-2-work:
+  executor-3-work:
