@@ -1,0 +1,14 @@
+# Spike P8.2: the base stack on a copy of an estate that the native profile already built, so that the cluster
+# reads the same bronze and the native build's silver is there to compare with.
+#
+#   docker volume create ekos-distributed-estate-s3 && docker volume create ekos-distributed-estate-catalog
+#   # copy a stopped native stack's two volumes into them (see README), then
+#   docker compose -p ekos-distributed -f deploy/docker-compose.native.yml \
+#     -f spikes/distributed/docker-compose.estate.yml up -d ln-lakekeeper
+volumes:
+  ln-s3-data:
+    external: true
+    name: ekos-distributed-estate-s3
+  ln-catalog-data:
+    external: true
+    name: ekos-distributed-estate-catalog

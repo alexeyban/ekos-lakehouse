@@ -1,0 +1,42 @@
+# Spike P8.2: the same cluster shape as docker-compose.ballista.yml, from the spike's own binaries: Ballista
+# 54.1.0 built with ekos-lake's functions (spikes/distributed/cluster). Build them and the image first:
+#
+#   (cd spikes/distributed/cluster && cargo build --release)
+#   docker build -t ekos-p82-ubuntu spikes/distributed/cluster/image
+#   docker compose -p ekos-distributed -f spikes/distributed/docker-compose.ekos-ballista.yml up -d
+name: ekos-distributed
+
+x-node: &node
+  image: ekos-p82-ubuntu
+  volumes:
+    - ./cluster/target/release:/opt/spike:ro
+  environment:
+    AWS_ACCESS_KEY_ID: ${EKOS_LH_S3_KEY:-lakehouse}
+    AWS_SECRET_ACCESS_KEY: ${EKOS_LH_S3_SECRET:-lakehouse-local-only}
+    AWS_REGION: us-east-1
+    RUST_LOG: ${EKOS_BALLISTA_LOG:-info}
+  restart: "no"
+
+x-executor: &executor
+  <<: *node
+  depends_on:
+    - ekos-scheduler
+  cpus: 4
+  mem_limit: 10g
+
+services:
+  ekos-scheduler:
+    <<: *node
+    command: ["/opt/spike/ekos-ballista-scheduler", "--bind-host", "0.0.0.0", "--external-host", "ekos-scheduler"]
+    ports:
+      - "127.0.0.1:58051:50050"   # loopback only, no sign-in
+    mem_limit: 2g
+  ekos-executor-1:
+    <<: *executor
+    command: ["/opt/spike/ekos-ballista-executor", "--bind-host", "0.0.0.0", "--external-host", "ekos-executor-1", "--scheduler-host", "ekos-scheduler", "--concurrent-tasks", "4", "--memory-pool-size", "8GB", "--work-dir", "/tmp"]
+  ekos-executor-2:
+    <<: *executor
+    command: ["/opt/spike/ekos-ballista-executor", "--bind-host", "0.0.0.0", "--external-host", "ekos-executor-2", "--scheduler-host", "ekos-scheduler", "--concurrent-tasks", "4", "--memory-pool-size", "8GB", "--work-dir", "/tmp"]
+  ekos-executor-3:
+    <<: *executor
+    command: ["/opt/spike/ekos-ballista-executor", "--bind-host", "0.0.0.0", "--external-host", "ekos-executor-3", "--scheduler-host", "ekos-scheduler", "--concurrent-tasks", "4", "--memory-pool-size", "8GB", "--work-dir", "/tmp"]

@@ -17,6 +17,8 @@ between the engines.
 | Sail | `pysail` 0.8.0 with `pyspark-client` 4.2.1 on Python 3.12 | `sail/Dockerfile` |
 | Kubernetes for Sail | kind 0.33.0, node image Kubernetes 1.37.0, kubectl 1.38.0 | downloaded into `.local/bin`, checksums checked |
 | Catalog and object store | Lakekeeper 0.15.3, RustFS 1.1.0 | `deploy/docker-compose.native.yml` |
+| Ballista built here (P8.2) | 54.1.0 on DataFusion 54.2, with `lakehouse-engine` of this repository | `cluster/Cargo.lock` |
+| Clients of the model run | `pyiceberg` 0.10.0, `pyarrow` 27.0.0 | `models/Dockerfile`, `cluster/image/Dockerfile` |
 | TPC-H data | `tpchgen-cli` 4.0.0, scale factor 1, Parquet, six files per table | — |
 
 The plan named Ballista 55.0.0 and Sail 0.7.3; these are the releases the registries had on 2026-12-25.
@@ -99,9 +101,107 @@ Both engines returned the same rows for all three queries, with one difference i
 - The catalog's and the object store's containers had to be connected to kind's Docker network by hand.
 - The control-plane node's taint had to be removed so three nodes carry three workers.
 
+## P8.2 The generated models, unchanged (2026-12-25)
+
+Input: the iDempiere demo's dbt project (`ekos-lakehouse-oracle/pipeline/dbt`) as `ekos-lake translate` writes it
+for the `native` profile, 849 silver and 4 gold models, and the bronze tables an earlier native build loaded from
+Oracle: 901 tables, 183,672 rows. The reference is `ekos-lake build` of the same files (852 built in 69 s with their
+tests; the one it skipped on a failed source test was built again without tests).
+
+```bash
+# the base on a copy of the estate; the reference; what the clusters read; the client image
+docker compose -p ekos-distributed -f deploy/docker-compose.native.yml \
+  -f spikes/distributed/docker-compose.estate.yml up -d --force-recreate ln-catalog-db ln-rustfs ln-lakekeeper
+ekos-lake translate --project $PIPE/dbt --to $OUT/dbt && ekos-lake parse --project $OUT/dbt > $OUT/parse.json
+EKOS_LH_PII_KEY=spike-key ekos-lake build --project $OUT/dbt
+docker build -t ekos-p82-client spikes/distributed/models
+RUN="docker run --rm --network ekos-distributed_default -e AWS_ACCESS_KEY_ID=lakehouse \
+  -e AWS_SECRET_ACCESS_KEY=lakehouse-local-only -v $PWD/spikes/distributed/models:/spike:ro -v $OUT:/out"
+$RUN ekos-p82-client python /spike/prepare.py bronze_idem_adempiere /out/bronze.json
+
+# every model as one query; then against the reference, column by column and row by row
+$RUN ekos-p82-client python /spike/run_models.py ballista df://ballista-scheduler:50050 /out/dbt /out/bronze.json /out/ballista
+$RUN ekos-p82-client python /spike/compare.py /out/parse.json /out/ballista
+# Sail: the same script from the `sail:0.8.0` image on the `kind` network, `sail sc://$NODE:30051`; `--adapt`
+# applies the listed changes to a model that failed without them
+
+# Ballista built with ekos-lake's functions, and V1–V3 with the planted change
+(cd spikes/distributed/cluster && cargo build --release) && docker build -t ekos-p82-ubuntu spikes/distributed/cluster/image
+docker compose -p ekos-distributed -f spikes/distributed/docker-compose.ekos-ballista.yml up -d
+# run_models.py ekos df://ekos-scheduler:50050 … from the ekos-p82-ubuntu image, EKOS_BALLISTA_CLIENT set; then
+ekos-ballista-client tiers df://ekos-scheduler:50050 /out/ekos/results.json s3://lakehouse/p82/ekos <ekos-lake> <lake.toml>
+```
+
+What the harness does in dbt's place, and nothing else: `config()` is dropped, `source()` and `ref()` become the name
+of a registered table, `var()` its value. No stock build was given the catalog (that is P8.3): a bronze table is
+registered as the Parquet file of its current snapshot, taken from the table's metadata; every one of the 901 has one
+file and no delete file, and a table with no row gets an empty file with its columns. A model's rows come back to the
+client, which writes them as one Parquet file; a gold model reads the silver the same cluster made.
+
+### What was recorded
+
+| Cluster | Runs as written | Runs after the listed changes | Fails | Rows equal to the native build |
+|---|---|---|---|---|
+| Ballista 56.0.0, stock images | 848 | 4 | 1 | 852 of 852 |
+| Sail 0.8.0 | 0 | 852 | 1 | 848; the 4 gold models differ in one column's type |
+| Ballista 54.1.0 built with `lakehouse-engine`'s functions | 853 | — | 0 | 853 of 853 |
+
+On the third cluster, reconciliation V1–V3 (EKOS RFC 0156, through `ekos-migrate-validate` unchanged, the cluster as one
+reader and `ekos-lake` as the other): 853 of 853 equal, and the planted change, one row's last column, found on 468 of
+the 468 tables that have a row. The other 385 are empty.
+
+The runs took 92 s, 98 s and 133 s, one model after another through one client. That is not a measurement of the
+engines: the largest table has a few thousand rows, and the time is the cost of a job, 0.1 s to 0.15 s, times 853.
+
+### The listed changes
+
+| Cluster | Change | Models |
+|---|---|---|
+| Ballista, stock | `ekos_date_trunc`, `ekos_sum` written as `date_trunc`, `sum` | 4 gold |
+| Sail | a quoted name `"x"` written as `` `x` `` | all 853 |
+| Sail | the same two functions | 4 gold |
+
+### Findings
+
+10. **Stock Ballista runs every model that uses no function of ekos-lake's own.** 848 of 853, rows equal to the native
+    build. The five others call `ekos_date_trunc`, `ekos_sum`, `ekos_lower`, `ekos_text`, `to_utf8`, `to_hex` or
+    `hmac_sha256`, which `lakehouse-engine` registers in its session (`functions.rs`, `trino/`): Trino's meaning of
+    the operation, which generated SQL relies on.
+11. **The four gold models are equal after two renames, on this data.** That is no proof the functions are the same:
+    `ekos_date_trunc` of a date gives a date and DataFusion's gives a timestamp, and these columns are timestamps.
+12. **The masking model cannot run on a stock build.** `AD_ORGINFO` masks `email` with `hmac_sha256`; DataFusion has
+    `sha256` and no HMAC, Sail stops earlier at `to_utf8`. A masked column is where a silent substitute would be worst.
+13. **Sail reads a double-quoted name as text.** Every generated model fails as written, at the first quoted name after
+    `AS` (`found "_ekos_rn" … expected identifier`). With backticks 848 are equal to the native build. Spark's setting
+    for double-quoted identifiers was not tried.
+14. **Sail gives a zone to a timestamp that has none.** The gold models' `month` is `timestamp` in the native build and
+    comes back from Sail as `timestamp` with zone UTC: Spark's `TIMESTAMP` is an instant. The values are the same.
+15. **Ballista built with the engine's functions runs all 853 unchanged,** and reconciliation passes on it. The build
+    is `cluster/`: Ballista's own scheduler and executor entry points with one session builder and one function
+    registry replaced, about 60 lines, plus a client. Ballista 54.1.0 was used because it is on DataFusion 54, as
+    `lakehouse-engine` is; 56.0.0 needs the engine moved to DataFusion 56 first.
+16. **Ballista replaces a client state's functions.** `SessionContext::remote_with_state` (54.1.0) builds the remote
+    state with Ballista's own function lists (`upgrade_for_ballista`), so functions registered in the state passed in
+    are gone and planning fails with `Invalid function`. Registered on the returned context, they stay.
+17. **A function has to be in three processes.** The client plans with it, the scheduler reads the plan with it, the
+    executors run it. A profile therefore ships its own scheduler and executor binaries or images; the upstream
+    release images are enough only for SQL without the engine's functions.
+18. **Option names differ between Ballista releases.** Task slots are `--vcores` in 56.0.0 and `--concurrent-tasks` in
+    54.1.0. An executor given the wrong one exits, the scheduler logs `no alive executors` and the client waits
+    without an error: a first run with no executor hangs.
+19. **`ekos-lake`'s query path was not used on the cluster.** `ekos-lake` passes a statement through its own parse step
+    (`parse::query`, not public) before DataFusion; the spike's client calls `SessionContext::sql`. The 853 models
+    gave equal rows without it. The cast rule of `casts.rs` is registered; whether any model here has a cast it
+    changes was not checked.
+20. **Sail was not reconciled.** V1–V3 need a canonical form per engine (EKOS RFC 0155); there is one for DataFusion
+    and none for Spark SQL.
+21. **Two zone spellings for one zone.** The bronze files carry `+00:00`; an Iceberg table read back says `UTC`. The
+    comparison treats them as one type.
+
 ## Not checked yet
 
-- P8.2: the generated silver and gold models and reconciliation V1–V3 on either engine.
+- P8.2: the 15,790 generated dbt tests on a cluster; reconciliation on Sail; Spark's setting for double-quoted names;
+  a load from the source through a cluster (bronze here was loaded by `ekos-lake`).
 - P8.3: every Iceberg operation, on either engine; reading a table another engine wrote.
 - P8.4: TPC-H beyond three queries at scale factor 1; memory under load; cold start as the plan defines it.
 - Two writers at once; an executor or worker stopped during a query.
