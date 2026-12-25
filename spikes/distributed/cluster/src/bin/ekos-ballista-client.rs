@@ -3,21 +3,32 @@
 //! `serve <scheduler>`: one JSON object a line on standard input, one answer a line:
 //!   {"register": "name", "files": ["s3://…"]}      a table over Parquet files
 //!   {"sql": "SELECT …", "out": "/path/file.parquet"}  a query, its rows written there
+//!   {"sql": "SELECT …", "table": "ns.name", "mode": "replace" | "append"}
+//!       P8.3, design 2: the cluster computes, this one process writes the rows as data files and commits
+//!       them to the Iceberg table (`lakehouse-engine`'s own write), which it creates when it is missing
+//!   {"iceberg": "ns.name", "as": "name"}
+//!       an Iceberg table as a table of the session: the data files of its current snapshot, found here,
+//!       read by the executors. Refused when the snapshot has delete files
+//! The last two need `LAKE_CONFIG`, a `lake.toml`.
 //!
 //! `tiers <scheduler> <results.json> <s3 prefix> <ekos-lake> <lake.toml>`: V1–V3 of EKOS RFC 0156 for every
 //! model of a run, the cluster reading what it built and `ekos-lake` what it built, then a planted change in
 //! one row on the cluster's side, which V3 has to find.
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use ballista::prelude::SessionContextExt;
 use datafusion::arrow::datatypes::{DataType, SchemaRef};
 use datafusion::parquet::arrow::ArrowWriter;
 use datafusion::prelude::{ParquetReadOptions, SessionContext};
+use ekos_lakehouse_engine::catalog::LakeCatalog;
+use ekos_lakehouse_engine::{session, write};
+use ekos_lakehouse_lake_client::config::LakeConfig;
 use ekos_lakehouse_lake_client::{NativeReader, canon};
 use ekos_migrate_validate::EngineReader;
 use ekos_migrate_validate::dialect::{ColumnRule, Dialect, canon_expr};
 use ekos_migrate_validate::reader::ReadError;
 use ekos_migrate_validate::tiers::{TierOutcome, UnitPlan, run_v1, run_v2, run_v3};
+use iceberg::TableIdent;
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -67,6 +78,47 @@ async fn run(ctx: &SessionContext, sql: &str, out: &str) -> Result<usize> {
     Ok(batches.iter().map(|b| b.num_rows()).sum())
 }
 
+async fn lake() -> Result<Arc<dyn LakeCatalog>> {
+    let path = std::env::var("LAKE_CONFIG").context("LAKE_CONFIG")?;
+    ekos_lakehouse_engine::catalog::open(&LakeConfig::read(Path::new(&path))?).await
+}
+
+fn ident(name: &str) -> Result<TableIdent> {
+    let (ns, t) = name.split_once('.').context("namespace.table")?;
+    Ok(TableIdent::from_strs([ns, t])?)
+}
+
+async fn write(ctx: &SessionContext, sql: &str, table: &str, mode: &str) -> Result<Value> {
+    let (catalog, id) = (lake().await?, ident(table)?);
+    let rows = ctx.sql(sql).await?;
+    let columns = write::schema_of(&session::columns(&rows).await?)?;
+    let t = match catalog.find(&id).await? {
+        Some(t) => t,
+        None => catalog.create(&id, columns.clone(), None).await?,
+    };
+    let stream = rows.execute_stream().await?;
+    let w = match mode {
+        "append" => write::append(catalog.as_ref(), &t, stream).await?,
+        "replace" => write::replace_as(catalog.as_ref(), &t, Some(&columns), stream).await?,
+        other => bail!("{other}: replace or append"),
+    };
+    Ok(json!({"rows": w.rows, "files": w.files, "snapshot": w.snapshot_id}))
+}
+
+async fn read_iceberg(ctx: &SessionContext, table: &str, name: &str) -> Result<Value> {
+    let t = lake().await?.load(&ident(table)?).await?;
+    let (data, deletes) = write::live_files(&t).await?;
+    ensure!(
+        deletes.is_empty(),
+        "{table}: {} delete file(s); its data files alone are not its rows",
+        deletes.len()
+    );
+    ensure!(!data.is_empty(), "{table}: no data file");
+    let files: Vec<String> = data.iter().map(|f| f.file_path().to_string()).collect();
+    register(ctx, name, &files).await?;
+    Ok(json!({"registered": name, "files": files.len()}))
+}
+
 fn serve(rt: &Runtime, ctx: &SessionContext) -> Result<()> {
     let out = std::io::stdout();
     for line in std::io::stdin().lock().lines() {
@@ -77,6 +129,11 @@ fn serve(rt: &Runtime, ctx: &SessionContext) -> Result<()> {
                 register(ctx, name, &files)
                     .await
                     .map(|_| json!({"registered": name}))
+            } else if let Some(table) = ask["iceberg"].as_str() {
+                read_iceberg(ctx, table, ask["as"].as_str().context("as")?).await
+            } else if let Some(table) = ask["table"].as_str() {
+                let sql = ask["sql"].as_str().context("sql")?;
+                write(ctx, sql, table, ask["mode"].as_str().unwrap_or("replace")).await
             } else {
                 let (sql, to) = (
                     ask["sql"].as_str().context("sql")?,

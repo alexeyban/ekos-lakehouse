@@ -1,0 +1,8 @@
+{"iceberg": "silver_adempiere.c_order", "as": "c_order"}
+{"iceberg": "silver_adempiere.c_orderline", "as": "c_orderline"}
+{"sql": "SELECT o.c_order_id, o.documentno, o.issotrx, o.dateordered, o.grandtotal, count(l.c_orderline_id) AS lines FROM c_order o LEFT JOIN c_orderline l ON l.c_order_id = o.c_order_id GROUP BY 1, 2, 3, 4, 5", "table": "p83.orders_by_ballista", "mode": "replace"}
+{"sql": "SELECT o.c_order_id + 9000000 AS c_order_id, o.documentno, o.issotrx, o.dateordered, o.grandtotal, CAST(0 AS BIGINT) AS lines FROM c_order o WHERE o.issotrx", "table": "p83.orders_by_ballista", "mode": "append"}
+{"iceberg": "p83.orders_by_ballista", "as": "mine"}
+{"sql": "SELECT count(*) AS n, sum(grandtotal) AS total, sum(lines) AS lines FROM mine", "out": "/out/p83-ballista.parquet"}
+{"iceberg": "p83.orders_by_sail", "as": "sails"}
+{"sql": "SELECT count(*) AS n, sum(grandtotal) AS total FROM sails", "out": "/out/p83-ballista-sail.parquet"}

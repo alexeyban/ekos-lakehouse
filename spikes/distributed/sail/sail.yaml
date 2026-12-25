@@ -86,8 +86,14 @@ spec:
             - {name: SAIL_CLUSTER__WORKER_INITIAL_COUNT, value: "3"}
             - {name: SAIL_CLUSTER__WORKER_MAX_COUNT, value: "3"}
             - {name: SAIL_CLUSTER__WORKER_TASK_SLOTS, value: "4"}
-            - {name: SAIL_CLUSTER__WORKER_MAX_IDLE_TIME_SECS, value: "86400"}
+            - {name: SAIL_CLUSTER__WORKER_MAX_IDLE_TIME_SECS, value: "60"}
             - {name: SAIL_EXECUTION__DEFAULT_PARALLELISM, value: "12"}
+            # P8.3: the Phase 4 catalog beside Sail's own in-memory one, which stays the default.
+            - name: SAIL_CATALOG__LIST
+              value: >-
+                [{name="sail", type="memory", initial_database=["default"]},
+                 {name="lake", type="iceberg-rest", uri="http://ln-lakekeeper:8181/catalog", warehouse="lakehouse"}]
+            - {name: SAIL_CATALOG__DEFAULT_CATALOG, value: sail}
             - {name: SAIL_KUBERNETES__IMAGE, value: "sail:0.8.0"}
             - {name: SAIL_KUBERNETES__NAMESPACE, value: sail}
             - name: SAIL_KUBERNETES__DRIVER_POD_NAME

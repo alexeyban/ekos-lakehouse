@@ -2620,6 +2620,7 @@ dependencies = [
  "ekos-lakehouse-engine",
  "ekos-lakehouse-lake-client",
  "ekos-migrate-validate",
+ "iceberg",
  "serde_json",
  "tokio",
  "tracing-subscriber",
