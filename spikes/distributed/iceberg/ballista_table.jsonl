@@ -4,5 +4,5 @@
 {"sql": "SELECT o.c_order_id + 9000000 AS c_order_id, o.documentno, o.issotrx, o.dateordered, o.grandtotal, CAST(0 AS BIGINT) AS lines FROM c_order o WHERE o.issotrx", "table": "p83.orders_by_ballista", "mode": "append"}
 {"iceberg": "p83.orders_by_ballista", "as": "mine"}
 {"sql": "SELECT count(*) AS n, sum(grandtotal) AS total, sum(lines) AS lines FROM mine", "out": "/out/p83-ballista.parquet"}
-{"iceberg": "p83.orders_by_sail", "as": "sails"}
+{"iceberg": "p83.orders_by_sail_2", "as": "sails"}
 {"sql": "SELECT count(*) AS n, sum(grandtotal) AS total FROM sails", "out": "/out/p83-ballista-sail.parquet"}

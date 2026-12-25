@@ -53,7 +53,8 @@ for n in ONLY or range(1, 23):
     try:
         for s in statements:
             got = run(s)
-            if s.lstrip().lower().startswith(("select", "with")):
+            code = "\n".join(l for l in s.splitlines() if not l.lstrip().startswith("--")).lstrip().lower()
+            if code.startswith(("select", "with")):
                 rows = got
         record["seconds"] = round(time.monotonic() - started, 2)
         record["rows"] = rows.num_rows
